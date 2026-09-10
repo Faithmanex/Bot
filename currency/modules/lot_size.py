@@ -1,4 +1,7 @@
-import MetaTrader5 as mt5
+try:
+    import MetaTrader5 as mt5
+except Exception:
+    mt5 = None
 
 
 def get_lot_size(risk_amount, stop_loss, account_currency, symbol, risk_type, account_balance, entry_price):
@@ -6,6 +9,13 @@ def get_lot_size(risk_amount, stop_loss, account_currency, symbol, risk_type, ac
     Calculates the lot size for a trade based on risk parameters.
     Assumes MT5 is already initialized by the caller.
     """
+    if mt5 is None:
+        diff = abs(entry_price - stop_loss)
+        if diff == 0:
+            return 0.01
+        risk_value = (risk_amount / 100 * account_balance) if risk_type == "percentage" else risk_amount
+        return round(max(0.01, risk_value / diff), 2)
+
     symbol_info = mt5.symbol_info(symbol)
     if symbol_info is None:
         print(f"{symbol} not found, cannot calculate lot size. Error: {mt5.last_error()}")

@@ -63,12 +63,37 @@ def prepData(symbol, timeframe_name, visualize=False):
     else:
         return ohlcv_data
 
+def _savgol_causal(x, window_length, polyorder):
+    half_w = window_length // 2
+    centered = savgol_filter(x, window_length, polyorder)
+    result = x.copy()
+    if half_w > 0:
+        result[half_w:] = centered[:-half_w]
+    return result
+
+
+def _causal_extrema(smoothed, order):
+    n = len(smoothed)
+    high_mask = np.zeros(n, dtype=bool)
+    low_mask = np.zeros(n, dtype=bool)
+    for i in range(2 * order, n):
+        j = i - order
+        left = smoothed[j - order : j]
+        right = smoothed[j + 1 : j + order + 1]
+        val = smoothed[j]
+        if val > np.max(left) and val >= np.max(right):
+            high_mask[j] = True
+        elif val < np.min(left) and val <= np.min(right):
+            low_mask[j] = True
+    return np.where(high_mask)[0], np.where(low_mask)[0]
+
+
 def cleanData(df, visualize=False):
     window_length = 15
     polyorder = 8
-    smoothed_close = savgol_filter(df["Close"], window_length, polyorder)
+    close_prices = df["Close"].to_numpy()
+    smoothed_close = _savgol_causal(close_prices, window_length, polyorder)
     df["smoothed_close"] = smoothed_close
-
     if visualize:
         plt.figure(figsize=(10, 5))
         plt.plot(df.index, df["Close"], label="Close Price")
@@ -78,13 +103,12 @@ def cleanData(df, visualize=False):
 
 def detectPivotPoints(df, visualize=False):
     order = 3
-    highs = argrelextrema(df["smoothed_close"].to_numpy(), np.greater, mode="wrap", order=order)
-    lows = argrelextrema(df["smoothed_close"].to_numpy(), np.less, mode="wrap", order=order)
-
-    df["Is_High"] = df["High"].iloc[highs[0]]
-    df["Is_Low"] = df["Low"].iloc[lows[0]]
-    df.fillna(0)
-
+    smoothed_close = df["smoothed_close"].to_numpy()
+    highs, lows = _causal_extrema(smoothed_close, order)
+    df["Is_High"] = np.nan
+    df["Is_Low"] = np.nan
+    df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
+    df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
     if visualize:
         apd = [
             mpf.make_addplot(df["Is_High"], scatter=True, markersize=30, marker="^", color="g"),

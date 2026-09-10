@@ -1,0 +1,11 @@
+{"type": "session_start", "symbols": ["EURUSD", "GBPUSD", "USDJPY"], "balance": 534.19, "magic": 20260910, "stop_at_local": "2026-09-10 17:00:00", "t": "12:30:13"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16229, "zone": "discount", "eq": "1.16336", "sessions": [], "t": "12:30:14"}
+{"type": "rto_pending", "symbol": "EURUSD", "setup": "SH+BMS+RTO", "dir": -1, "entry": 1.16386, "sl": 1.1641224799999998, "tp": 1.16355, "rr": 1.18, "volume": 0.2, "factors": ["h1-bias-align", "liq-pool-sig>=2", "ob-retest"], "ok": false, "retcode": null, "order": null, "t": "12:30:14"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.35309, "zone": "discount", "eq": "1.35467", "sessions": [], "t": "12:30:14"}
+{"type": "rto_pending", "symbol": "GBPUSD", "setup": "SH+BMS+RTO", "dir": -1, "entry": 1.3554599999999999, "sl": 1.35578424, "tp": 1.3550900000000001, "rr": 1.14, "volume": 0.16, "factors": ["h1-bias-align", "liq-pool-sig>=2", "ob-retest"], "ok": false, "retcode": null, "order": null, "t": "12:30:14"}
+{"type": "rto_pending", "symbol": "GBPUSD", "setup": "SH+BMS+RTO", "dir": -1, "entry": 1.3553199999999999, "sl": 1.3558603999999999, "tp": 1.35469, "rr": 1.17, "volume": 0.09, "factors": ["h1-bias-align", "liq-pool-sig>=2", "ob-retest"], "ok": false, "retcode": null, "order": null, "t": "12:30:14"}
+{"type": "rto_pending", "symbol": "GBPUSD", "setup": "SH+BMS+RTO", "dir": -1, "entry": 1.35504, "sl": 1.3554105600000002, "tp": 1.35445, "rr": 1.59, "volume": 0.14, "factors": ["h1-bias-align", "liq-pool-sig>=2", "ob-retest"], "ok": false, "retcode": null, "order": null, "t": "12:30:14"}
+{"type": "status", "symbol": "USDJPY", "price": 154.098, "zone": "premium", "eq": "153.512", "sessions": [], "t": "12:30:15"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": 1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}

@@ -1,9 +1,76 @@
-import MetaTrader5 as mt5
+try:
+    import MetaTrader5 as mt5
+except (ImportError, ModuleNotFoundError, Exception):
+    class MockMT5:
+        TIMEFRAME_M1 = 1
+        TIMEFRAME_M5 = 5
+        TIMEFRAME_M10 = 10
+        TIMEFRAME_M15 = 15
+        TIMEFRAME_M30 = 30
+        TIMEFRAME_H1 = 16385
+        TIMEFRAME_H4 = 16388
+        TIMEFRAME_D1 = 16408
+        TRADE_ACTION_REMOVE = 8
+        TRADE_RETCODE_DONE = 10009
+        
+        @staticmethod
+        def initialize(*args, **kwargs):
+            return False
+        
+        @staticmethod
+        def shutdown():
+            pass
+
+        @staticmethod
+        def symbol_info(symbol):
+            return None
+
+        @staticmethod
+        def last_error():
+            return "MT5 C-extension library not available on this Python runtime"
+            
+        @staticmethod
+        def copy_rates_range(symbol, timeframe, start, end):
+            return None
+
+        @staticmethod
+        def orders_get(symbol=None):
+            return []
+
+    mt5 = MockMT5()
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning)
+
 import pandas as pd
-import mplfinance as mpf
-import matplotlib.pyplot as plt
-from scipy.signal import savgol_filter, argrelextrema
+try:
+    import matplotlib
+    import matplotlib.pyplot as plt
+    import mplfinance as mpf
+except Exception:
+    mpf = None
+    plt = None
 import numpy as np
+try:
+    from scipy.signal import savgol_filter, argrelextrema
+except Exception:
+    def savgol_filter(x, window_length, polyorder):
+        s = pd.Series(x)
+        return s.rolling(window_length, min_periods=1, center=True).mean().to_numpy()
+
+    def argrelextrema(data, comparator, order=1, mode='clip'):
+        res = []
+        n = len(data)
+        for i in range(order, n - order):
+            val = data[i]
+            is_extrema = True
+            for j in range(1, order + 1):
+                if not comparator(val, data[i - j]) or not comparator(val, data[i + j]):
+                    is_extrema = False
+                    break
+            if is_extrema:
+                res.append(i)
+        return (np.array(res, dtype=int),)
+
 from datetime import datetime, timedelta
 import os
 import time
@@ -17,38 +84,77 @@ from .modules.lot_size import get_lot_size
 settings = load_settings()
 
 timeframes = {
-    "M5": mt5.TIMEFRAME_M5,
+    "M1": getattr(mt5, "TIMEFRAME_M1", 1),
+    "M5": getattr(mt5, "TIMEFRAME_M5", 5),
+    "M10": getattr(mt5, "TIMEFRAME_M10", 10),
+    "M15": getattr(mt5, "TIMEFRAME_M15", 15),
+    "M30": getattr(mt5, "TIMEFRAME_M30", 30),
+    "H1": getattr(mt5, "TIMEFRAME_H1", 16385),
+    "H4": getattr(mt5, "TIMEFRAME_H4", 16388),
+    "D1": getattr(mt5, "TIMEFRAME_D1", 16408),
 }
 start_time = datetime(2024, 1, 1, 0, 0, 0)
 end_time = datetime.now()
 
 
-def initialize_mt5():
-    if not mt5.initialize():
-        print(f"MT5 initialization failed, error code = {mt5.last_error()}")
+def initialize_mt5(silent=False):
+    try:
+        if not mt5.initialize():
+            if not silent:
+                print(f"MT5 initialization failed, error code = {mt5.last_error()}")
+            return False
+        return True
+    except Exception as e:
+        if not silent:
+            print(f"MT5 initialization error: {e}")
         return False
-    return True
 
 
 def shutdown_mt5():
-    mt5.shutdown()
-
-
-def get_historical_data(symbol, timeframe, timeframe_name, start, end):
-    rates = None
     try:
-        rates = mt5.copy_rates_range(symbol, timeframe, start, end)
+        mt5.shutdown()
     except Exception:
         pass
 
-    if rates is None or len(rates) == 0:
-        # Check if local CSV file already exists for offline/no-internet mode
-        filename = os.path.join(HISTORY_DATA_DIR, f"{symbol}_data_{timeframe_name}.csv")
-        if os.path.exists(filename):
-            print(f"[INFO] MT5 copy_rates failed (possible offline mode). Falling back to local CSV for {symbol}.")
+
+def get_historical_data(symbol, timeframe, timeframe_name, start, end, prefer_local=True):
+    filename = os.path.join(HISTORY_DATA_DIR, f"{symbol}_data_{timeframe_name}.csv")
+
+    # 1. Primary: Use local CSV if available and valid
+    if prefer_local and os.path.exists(filename) and os.path.getsize(filename) > 64:
+        try:
+            df_check = pd.read_csv(filename, nrows=5)
+            if not df_check.empty and any(c.lower() == "time" for c in df_check.columns):
+                print(f"[INFO] Using local CSV for {symbol} ({timeframe_name}).")
+                return True
+        except Exception as e:
+            print(f"[WARN] Local CSV for {symbol} ({timeframe_name}) is invalid ({e}). Falling back to MT5.")
+
+    # 2. Fallback: Fetch from MetaTrader 5
+    print(f"[INFO] Local CSV not available for {symbol} ({timeframe_name}). Falling back to MetaTrader 5...")
+    if not initialize_mt5(silent=False):
+        # Last resort check if an existing CSV file exists
+        if os.path.exists(filename) and os.path.getsize(filename) > 0:
+            print(f"[INFO] Using existing local CSV as last resort for {symbol} ({timeframe_name}).")
             return True
         print(f"No data retrieved for {symbol}, error code = {mt5.last_error() if hasattr(mt5, 'last_error') else 'N/A'}")
         return False
+
+    rates = None
+    try:
+        rates = mt5.copy_rates_range(symbol, timeframe, start, end)
+        if (rates is None or len(rates) == 0) and hasattr(mt5, "copy_rates_from_pos"):
+            rates = mt5.copy_rates_from_pos(symbol, timeframe, 0, 50000)
+    except Exception as e:
+        print(f"[WARN] MT5 copy_rates failed: {e}")
+
+    if rates is None or len(rates) == 0:
+        if os.path.exists(filename) and os.path.getsize(filename) > 0:
+            print(f"[INFO] MT5 copy_rates returned no data. Falling back to existing local CSV for {symbol}.")
+            return True
+        print(f"No data retrieved for {symbol}, error code = {mt5.last_error() if hasattr(mt5, 'last_error') else 'N/A'}")
+        return False
+
     df = pd.DataFrame(rates)
     df["time"] = pd.to_datetime(df["time"], unit="s")
     
@@ -63,8 +169,8 @@ def get_historical_data(symbol, timeframe, timeframe_name, start, end):
     }
     df.rename(columns=rename_map, inplace=True)
     
-    filename = os.path.join(HISTORY_DATA_DIR, f"{symbol}_data_{timeframe_name}.csv")
     df.to_csv(filename, index=False)
+    print(f"[SUCCESS] Downloaded {len(df)} candles from MT5 and saved to {filename}.")
     return True
 
 
@@ -119,6 +225,186 @@ def detect_pivot_points(df, symbol, timeframe=None, visualize=False):
         mpf.plot(df, type="candle", addplot=apd, style="charles", title=f"{symbol} Pivots")
 
 
+def get_htf_data(symbol, ltf_df, htf="H4"):
+    """
+    Load or resample Higher Timeframe (HTF) candles for multi-timeframe analysis.
+    Checks for dedicated CSV in history_data, MT5, or resamples directly from ltf_df.
+    """
+    htf_clean = htf.upper()
+    csv_path = os.path.join(HISTORY_DATA_DIR, f"{symbol}_data_{htf_clean}.csv")
+    df_htf = None
+    if os.path.exists(csv_path):
+        try:
+            df_htf = pd.read_csv(csv_path)
+            col_map = {col.lower(): col for col in df_htf.columns}
+            time_col = col_map.get("time", "time")
+            df_htf["time"] = pd.to_datetime(df_htf[time_col])
+            df_htf.set_index("time", inplace=True)
+            rename_map = {
+                col_map.get("open", "open"): "Open",
+                col_map.get("high", "high"): "High",
+                col_map.get("low", "low"): "Low",
+                col_map.get("close", "close"): "Close",
+                col_map.get("tick_volume", col_map.get("volume", "tick_volume")): "Volume"
+            }
+            df_htf.rename(columns=rename_map, inplace=True)
+            df_htf = df_htf[["Open", "High", "Low", "Close", "Volume"]].copy()
+        except Exception as e:
+            print(f"[WARN] Error reading {csv_path}: {e}")
+            df_htf = None
+
+    if df_htf is None or df_htf.empty:
+        htf_rules = {
+            "M10": "10min", "M15": "15min", "M30": "30min",
+            "H1": "1h", "H2": "2h", "H4": "4h", "H8": "8h", "D1": "1D"
+        }
+        rule = htf_rules.get(htf_clean, "4h")
+        df_htf = ltf_df[["Open", "High", "Low", "Close", "Volume"]].resample(rule).agg({
+            "Open": "first",
+            "High": "max",
+            "Low": "min",
+            "Close": "last",
+            "Volume": "sum"
+        }).dropna()
+
+    if len(df_htf) > 10:
+        clean_data(df_htf, symbol, timeframe=htf_clean)
+        detect_pivot_points(df_htf, symbol, timeframe=htf_clean)
+
+    return df_htf
+
+
+def detect_and_align_htf_order_blocks(ltf_df, htf_df):
+    """
+    Identifies 4H Break of Structure (BOS) and registers 4H Order Block (OB) demand/supply zones.
+    Aligns active zones onto the Lower Timeframe (LTF) candles without lookahead bias.
+    """
+    ltf_df["in_htf_bull_ob"] = False
+    ltf_df["htf_bull_ob_low"] = np.nan
+    ltf_df["htf_bull_ob_high"] = np.nan
+
+    ltf_df["in_htf_bear_ob"] = False
+    ltf_df["htf_bear_ob_low"] = np.nan
+    ltf_df["htf_bear_ob_high"] = np.nan
+
+    if htf_df is None or len(htf_df) < 10:
+        return ltf_df
+
+    mask = htf_df["Is_High"].notna() | htf_df["Is_Low"].notna()
+    htf_pivots = htf_df[mask].copy()
+    if len(htf_pivots) < 4:
+        return ltf_df
+
+    htf_pivots["high_shift_0"] = htf_pivots["Is_High"]
+    htf_pivots["low_shift_1"] = htf_pivots["Is_Low"].shift(1)
+    htf_pivots["high_shift_2"] = htf_pivots["Is_High"].shift(2)
+
+    htf_pivots["low_shift_0"] = htf_pivots["Is_Low"]
+    htf_pivots["high_shift_1"] = htf_pivots["Is_High"].shift(1)
+    htf_pivots["low_shift_2"] = htf_pivots["Is_Low"].shift(2)
+
+    bull_htf = htf_pivots[
+        htf_pivots["high_shift_0"].notna() &
+        htf_pivots["low_shift_1"].notna() &
+        htf_pivots["high_shift_2"].notna() &
+        (htf_pivots["high_shift_0"] > htf_pivots["high_shift_2"]) &
+        (htf_pivots["high_shift_0"] > htf_pivots["low_shift_1"]) &
+        (htf_pivots["low_shift_1"] < htf_pivots["high_shift_2"])
+    ]
+
+    bear_htf = htf_pivots[
+        htf_pivots["low_shift_0"].notna() &
+        htf_pivots["high_shift_1"].notna() &
+        htf_pivots["low_shift_2"].notna() &
+        (htf_pivots["low_shift_0"] < htf_pivots["low_shift_2"]) &
+        (htf_pivots["low_shift_0"] < htf_pivots["high_shift_1"]) &
+        (htf_pivots["high_shift_1"] > htf_pivots["low_shift_2"])
+    ]
+
+    zones = []
+    for t_idx, row in bull_htf.iterrows():
+        l1 = row["low_shift_1"]
+        h0 = row["high_shift_0"]
+        rng = h0 - l1
+        ob_low = l1
+        ob_high = l1 + (rng * 0.382)
+        zones.append({"time": t_idx, "type": "bull", "low": ob_low, "high": ob_high, "inval": ob_low})
+
+    for t_idx, row in bear_htf.iterrows():
+        h1 = row["high_shift_1"]
+        l0 = row["low_shift_0"]
+        rng = h1 - l0
+        ob_high = h1
+        ob_low = h1 - (rng * 0.382)
+        zones.append({"time": t_idx, "type": "bear", "low": ob_low, "high": ob_high, "inval": ob_high})
+
+    if not zones:
+        return ltf_df
+
+    zones.sort(key=lambda x: x["time"])
+
+    ltf_times = ltf_df.index
+    ltf_highs = ltf_df["High"].to_numpy()
+    ltf_lows = ltf_df["Low"].to_numpy()
+
+    in_bull = np.zeros(len(ltf_df), dtype=bool)
+    bull_lows = np.full(len(ltf_df), np.nan)
+    bull_highs = np.full(len(ltf_df), np.nan)
+
+    in_bear = np.zeros(len(ltf_df), dtype=bool)
+    bear_lows = np.full(len(ltf_df), np.nan)
+    bear_highs = np.full(len(ltf_df), np.nan)
+
+    active_bull_zones = []
+    active_bear_zones = []
+    z_idx = 0
+    num_zones = len(zones)
+
+    for i, t in enumerate(ltf_times):
+        while z_idx < num_zones and zones[z_idx]["time"] <= t:
+            z = zones[z_idx]
+            if z["type"] == "bull":
+                active_bull_zones.append(z)
+            else:
+                active_bear_zones.append(z)
+            z_idx += 1
+
+        hi = ltf_highs[i]
+        lo = ltf_lows[i]
+
+        rem_bull = []
+        for bz in active_bull_zones:
+            if lo < bz["inval"]:
+                continue
+            rem_bull.append(bz)
+            if lo <= bz["high"] and hi >= bz["low"]:
+                in_bull[i] = True
+                bull_lows[i] = bz["low"]
+                bull_highs[i] = bz["high"]
+        active_bull_zones = rem_bull
+
+        rem_bear = []
+        for bz in active_bear_zones:
+            if hi > bz["inval"]:
+                continue
+            rem_bear.append(bz)
+            if hi >= bz["low"] and lo <= bz["high"]:
+                in_bear[i] = True
+                bear_lows[i] = bz["low"]
+                bear_highs[i] = bz["high"]
+        active_bear_zones = rem_bear
+
+    ltf_df["in_htf_bull_ob"] = in_bull
+    ltf_df["htf_bull_ob_low"] = bull_lows
+    ltf_df["htf_bull_ob_high"] = bull_highs
+
+    ltf_df["in_htf_bear_ob"] = in_bear
+    ltf_df["htf_bear_ob_low"] = bear_lows
+    ltf_df["htf_bear_ob_high"] = bear_highs
+
+    return ltf_df
+
+
 def _get_pending_entry_prices(symbol):
     """Return a set of entry prices for all currently pending orders on this symbol."""
     orders = mt5.orders_get(symbol=symbol)
@@ -130,14 +416,17 @@ def _get_pending_entry_prices(symbol):
 def get_symbol_min_stop_distance(symbol, sample_price=None):
     """
     Get the minimum stop loss/take profit distance in price for the symbol.
-    Strictly queries MT5 online. Raises RuntimeError if offline.
+    Queries MT5 if available; falls back gracefully to 0.0 if offline during backtest.
     """
-    symbol_info = mt5.symbol_info(symbol)
-    if symbol_info is None:
-        raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
-    stops_level = symbol_info.trade_stops_level
-    point = symbol_info.point
-    return stops_level * point
+    try:
+        symbol_info = mt5.symbol_info(symbol)
+        if symbol_info is not None:
+            stops_level = symbol_info.trade_stops_level
+            point = symbol_info.point
+            return stops_level * point
+    except Exception:
+        pass
+    return 0.0
 
 
 def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbol, live_trading=False):
@@ -158,10 +447,17 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
     high_arr = df["High"].to_numpy()
     low_arr = df["Low"].to_numpy()
     
-    symbol_info = mt5.symbol_info(symbol)
-    if symbol_info is None:
-        raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
-    point_size = symbol_info.point
+    point_size = 0.01
+    try:
+        symbol_info = mt5.symbol_info(symbol)
+        if symbol_info is not None:
+            point_size = symbol_info.point
+        elif live_trading:
+            raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
+    except Exception as e:
+        if live_trading:
+            raise e
+        point_size = 0.01
         
     raw_spreads = df["spread"].to_numpy() if "spread" in df.columns else np.zeros_like(low_arr)
     spread_arr = raw_spreads * point_size
@@ -503,82 +799,139 @@ def analyze_symbol(symbol, live_trading=False, config=None):
         config = {}
 
     summary_results = []
-    strategies = [config.get("strategy", "Noir")]
-    timeframe_name = config.get("timeframe", "M5")
+    strategies = [config.get("strategy", "Structure2")]
+    
+    tf_param = config.get("timeframe", "M5")
+    if isinstance(tf_param, str):
+        tf_clean = tf_param.strip()
+        if tf_clean.lower() in ["all", "all timeframes", "all_timeframes"]:
+            timeframe_list = ["M1", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]
+        elif "," in tf_clean:
+            timeframe_list = [t.strip() for t in tf_clean.split(",") if t.strip()]
+        else:
+            timeframe_list = [tf_clean]
+    elif isinstance(tf_param, (list, tuple)):
+        timeframe_list = list(tf_param)
+    else:
+        timeframe_list = ["M5"]
 
     tf_map = {
-        "M1": mt5.TIMEFRAME_M1,
-        "M5": mt5.TIMEFRAME_M5,
-        "M10": mt5.TIMEFRAME_M10,
-        "M15": mt5.TIMEFRAME_M15,
-        "M30": mt5.TIMEFRAME_M30,
-        "H1": mt5.TIMEFRAME_H1,
-        "H4": mt5.TIMEFRAME_H4,
-        "D1": mt5.TIMEFRAME_D1,
+        "M1": getattr(mt5, "TIMEFRAME_M1", 1),
+        "M5": getattr(mt5, "TIMEFRAME_M5", 5),
+        "M10": getattr(mt5, "TIMEFRAME_M10", 10),
+        "M15": getattr(mt5, "TIMEFRAME_M15", 15),
+        "M30": getattr(mt5, "TIMEFRAME_M30", 30),
+        "H1": getattr(mt5, "TIMEFRAME_H1", 16385),
+        "H4": getattr(mt5, "TIMEFRAME_H4", 16388),
+        "D1": getattr(mt5, "TIMEFRAME_D1", 16408),
     }
-    timeframe = tf_map.get(timeframe_name, mt5.TIMEFRAME_M5)
 
     start = config.get("start_time", start_time)
     end = config.get("end_time", end_time)
 
-    if not get_historical_data(symbol, timeframe, timeframe_name, start, end):
-        print(f"Skipping {symbol} {timeframe_name} — no data available.")
-        return
+    for timeframe_name in timeframe_list:
+        timeframe = tf_map.get(timeframe_name, getattr(mt5, "TIMEFRAME_M5", 5))
 
-    df = prep_data(symbol, timeframe_name)
-    clean_data(df, symbol, timeframe=timeframe_name)
-    detect_pivot_points(df, symbol, timeframe=timeframe_name)
+        prefer_local = config.get("prefer_local_csv", True)
+        if not get_historical_data(symbol, timeframe, timeframe_name, start, end, prefer_local=prefer_local):
+            print(f"Skipping {symbol} {timeframe_name} — no data available.")
+            continue
 
-    for strategy_name in strategies:
-        strategy = Strategy(df, symbol=symbol, timeframe=timeframe_name)
-        rr = config.get("rr", 5.0)
-        plot_df = getattr(strategy, strategy_name)(RR=rr)
+        try:
+            df = prep_data(symbol, timeframe_name)
+            clean_data(df, symbol, timeframe=timeframe_name)
+            detect_pivot_points(df, symbol, timeframe=timeframe_name)
+        except Exception as e:
+            print(f"[ERROR] Failed preparing data for {symbol} {timeframe_name}: {e}")
+            continue
 
-        # Filter allowed setup direction (Both, Buys Only, Sells Only)
-        direction = config.get("direction", "Both")
-        if not plot_df.empty:
-            if direction == "Buys Only":
-                plot_df = plot_df[plot_df["Stop_Loss"] < plot_df["Entry"]].copy()
-            elif direction == "Sells Only":
-                plot_df = plot_df[plot_df["Stop_Loss"] > plot_df["Entry"]].copy()
+        for strategy_name in strategies:
+            if strategy_name == "Structure2_MTF" or config.get("mtf", False):
+                htf_name = config.get("htf", "H4")
+                htf_df = get_htf_data(symbol, df, htf=htf_name)
+                detect_and_align_htf_order_blocks(df, htf_df)
 
-        initial_balance = config.get("initial_balance", 1000.0)
-        risk_amount = config.get("risk_amount", 25.0)
-        risk_type = config.get("risk_type", "fixed")
+            rr = config.get("rr", 5.0)
 
-        backtest_results_df, wins, losses, neither = run_strategy(
-            df, plot_df, RR=rr, initial_balance=initial_balance,
-            risk_amount=risk_amount, risk_type=risk_type,
-            symbol=symbol, live_trading=live_trading,
-        )
+            # Custom strategies (created in the web Strategy Lab) take priority
+            custom_def = None
+            try:
+                from custom_strategies.engine import get_custom_strategy, generate_signals, get_strategy_params_for
+                custom_def = get_custom_strategy(strategy_name)
+            except Exception:
+                custom_def = None
 
-        if not backtest_results_df.empty:
-            # Save detailed trade results for plotting the equity curve in GUI
-            detailed_filename = f"detailed_results_{symbol}.csv"
-            backtest_results_df.to_csv(os.path.join(BACKTEST_SUMMARY_DIR, detailed_filename), index=False)
-            
-            final_balance = backtest_results_df.iloc[-1]["Balance"]
-            win_rate = (wins / (wins + losses)) * 100 if (wins + losses) > 0 else 0
-            summary_results.append({
-                "Symbol": symbol, "Timeframe": timeframe_name, "Strategy": strategy_name,
-                "Wins": wins, "Losses": losses, "Neither": neither,
-                "Final Balance": final_balance, "Win Rate": win_rate,
-            })
+            if custom_def is not None:
+                plot_df = generate_signals(
+                    custom_def, df, rr=rr,
+                    params=get_strategy_params_for(strategy_name, symbol, timeframe_name),
+                )
+            else:
+                strategy = Strategy(df, symbol=symbol, timeframe=timeframe_name)
+                if not hasattr(strategy, strategy_name):
+                    print(f"[WARN] Strategy {strategy_name} not found on Strategy class.")
+                    continue
 
-    summary_df = pd.DataFrame(summary_results)
-    summary_filename = "live_trading_summary.csv" if live_trading else "backtest_summary.csv"
-    summary_df.to_csv(os.path.join(BACKTEST_SUMMARY_DIR, summary_filename), index=False)
-    print(summary_df)
+                if strategy_name == "Structure2_MTF":
+                    plot_df = strategy.Structure2_MTF(RR=rr, htf=config.get("htf", "H4"))
+                else:
+                    plot_df = getattr(strategy, strategy_name)(RR=rr)
+
+            # Filter allowed setup direction (Both, Buys Only, Sells Only)
+            direction = config.get("direction", "Both")
+            if not plot_df.empty:
+                if direction == "Buys Only":
+                    plot_df = plot_df[plot_df["Stop_Loss"] < plot_df["Entry"]].copy()
+                elif direction == "Sells Only":
+                    plot_df = plot_df[plot_df["Stop_Loss"] > plot_df["Entry"]].copy()
+
+            initial_balance = config.get("initial_balance", 1000.0)
+            risk_amount = config.get("risk_amount", 25.0)
+            risk_type = config.get("risk_type", "fixed")
+
+            backtest_results_df, wins, losses, neither = run_strategy(
+                df, plot_df, RR=rr, initial_balance=initial_balance,
+                risk_amount=risk_amount, risk_type=risk_type,
+                symbol=symbol, live_trading=live_trading,
+            )
+
+            if not backtest_results_df.empty:
+                detailed_filename = f"detailed_results_{symbol}_{timeframe_name}.csv"
+                backtest_results_df.to_csv(os.path.join(BACKTEST_SUMMARY_DIR, detailed_filename), index=False)
+                # Also save standard filename for backward compatibility with GUI single-symbol view
+                backtest_results_df.to_csv(os.path.join(BACKTEST_SUMMARY_DIR, f"detailed_results_{symbol}.csv"), index=False)
+                
+                final_balance = backtest_results_df.iloc[-1]["Balance"]
+                win_rate = (wins / (wins + losses)) * 100 if (wins + losses) > 0 else 0
+                total_trades = wins + losses + neither
+                summary_results.append({
+                    "Symbol": symbol, "Timeframe": timeframe_name, "Strategy": strategy_name,
+                    "Total Trades": total_trades, "Wins": wins, "Losses": losses, "Neither": neither,
+                    "Final Balance": round(final_balance, 2), "Win Rate (%)": round(win_rate, 2),
+                })
+            else:
+                summary_results.append({
+                    "Symbol": symbol, "Timeframe": timeframe_name, "Strategy": strategy_name,
+                    "Total Trades": 0, "Wins": 0, "Losses": 0, "Neither": 0,
+                    "Final Balance": round(initial_balance, 2), "Win Rate (%)": 0.0,
+                })
+
+    return summary_results
 
 
 def main(live_trading=False, stop_event=None, config=None):
     os.makedirs(HISTORY_DATA_DIR, exist_ok=True)
     os.makedirs(BACKTEST_SUMMARY_DIR, exist_ok=True)
 
-    mt5_ok = initialize_mt5()
-    if live_trading and not mt5_ok:
-        print("[ERROR] Cannot run live trading: MetaTrader 5 initialization failed.")
-        return
+    mt5_ok = False
+    if live_trading:
+        mt5_ok = initialize_mt5(silent=False)
+        if not mt5_ok:
+            print("[ERROR] Cannot run live trading: MetaTrader 5 initialization failed.")
+            return
+    else:
+        # In backtest mode, MT5 acts as a fallback if local CSV is missing
+        mt5_ok = initialize_mt5(silent=True)
 
     if config is None:
         config = {}
@@ -600,8 +953,17 @@ def main(live_trading=False, stop_event=None, config=None):
                         break
                     time.sleep(1)
         else:
+            all_summary = []
             for symbol in symbols_list:
-                analyze_symbol(symbol, live_trading=False, config=config)
+                res = analyze_symbol(symbol, live_trading=False, config=config)
+                if res:
+                    all_summary.extend(res)
+            if all_summary:
+                summary_df = pd.DataFrame(all_summary)
+                summary_filename = "backtest_summary.csv"
+                summary_df.to_csv(os.path.join(BACKTEST_SUMMARY_DIR, summary_filename), index=False)
+                print("\n=== CONSOLIDATED BACKTEST SUMMARY ===")
+                print(summary_df.to_string(index=False))
     finally:
         if mt5_ok:
             shutdown_mt5()

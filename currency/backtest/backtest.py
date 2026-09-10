@@ -307,29 +307,47 @@ def plot_balance_graph(backtest_results_df):
 def plot(trade, df, symbol):
     specific_datetime = trade.Occurence
     dfpl = df[specific_datetime - timedelta(days=7):specific_datetime + timedelta(days=20)]
-    apd = [
-        mpf.make_addplot(dfpl["Is_High"], scatter=True, markersize=30, marker="x", color="b"),
-        mpf.make_addplot(dfpl["Is_Low"], scatter=True, markersize=30, marker="x", color="r"),
-    ]
+    
+    # Determine the key swing points that count for this trade
+    pivots_before_trig = df.loc[:specific_datetime][df["Is_High"].notna() | df["Is_Low"].notna()]
+    trade_pivot_timestamps = set(pivots_before_trig.index[-3:]) if len(pivots_before_trig) >= 3 else set(pivots_before_trig.index)
+
+    trade_swings_series = pd.Series(np.nan, index=dfpl.index)
+    other_swings_series = pd.Series(np.nan, index=dfpl.index)
+
+    for t_idx in dfpl.index:
+        val = np.nan
+        if "Is_High" in df.columns and pd.notna(df.at[t_idx, "Is_High"]):
+            val = df.at[t_idx, "Is_High"]
+        elif "Is_Low" in df.columns and pd.notna(df.at[t_idx, "Is_Low"]):
+            val = df.at[t_idx, "Is_Low"]
+
+        if pd.notna(val):
+            if t_idx in trade_pivot_timestamps:
+                trade_swings_series[t_idx] = val
+            else:
+                other_swings_series[t_idx] = val
+
+    apd = []
+    if other_swings_series.notna().any():
+        apd.append(mpf.make_addplot(other_swings_series, scatter=True, markersize=16, marker="o", color="#FF5252"))
+    if trade_swings_series.notna().any():
+        apd.append(mpf.make_addplot(trade_swings_series, scatter=True, markersize=80, marker="x", color="#FF1744"))
+
+    mc = mpf.make_marketcolors(up="#00A3FF", down="#FF1744", edge="inherit", wick="inherit")
+    style = mpf.make_mpf_style(marketcolors=mc, facecolor="#121212", edgecolor="#2C2C2C", figcolor="#121212", gridcolor="#222222")
+
     fig, axes = mpf.plot(
         dfpl,
         type="candle",
-        style="nightclouds",
+        style=style,
         title=f"{symbol}",
         warn_too_much_data=9999999999,
-        addplot=apd,
+        addplot=apd if apd else None,
         vlines=[specific_datetime],
         hlines=dict(hlines=[trade.Stop_Loss, trade.Take_Profit, trade.Entry], colors=['r','g','b'], linestyle='-'),
         returnfig=True,
     )
-    ax0 = axes[0]
-    import matplotlib.lines as mlines
-    legend_handles = [
-        mlines.Line2D([], [], color="b", linestyle="-", label="Entry Price"),
-        mlines.Line2D([], [], color="r", linestyle="-", label="Stop Loss (SL)"),
-        mlines.Line2D([], [], color="g", linestyle="-", label="Take Profit (TP)"),
-    ]
-    ax0.legend(handles=legend_handles, loc="upper left", fontsize=8)
     plt.show()
 
 def main():

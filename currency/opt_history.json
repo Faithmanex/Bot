@@ -1,0 +1,260 @@
+[
+  {
+    "id": "20260910_123317",
+    "timestamp": "2026-09-10T12:33:17.093464",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "OB_Retest_Example"
+    ],
+    "n_iterations": 40,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 14,
+      "window_length": 17,
+      "order": 12,
+      "strategy": "OB_Retest_Example",
+      "strategy_params": {
+        "min_expansion_ratio": 0.4884637571168976,
+        "ob_retrace_level": 0.5333258985640204,
+        "sl_fib": 0.45419950575930623
+      },
+      "wins": 116,
+      "losses": 520,
+      "neither": 25,
+      "total_trades": 636,
+      "final_balance": 2500.0,
+      "profit": 1500.0,
+      "win_rate": 0.1824,
+      "profit_factor": 1.1154,
+      "score": 1500.0
+    }
+  },
+  {
+    "id": "20260901_001104",
+    "timestamp": "2026-09-01T00:11:04.628190",
+    "symbol": "Volatility 10 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 8,
+      "window_length": 17,
+      "order": 12,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.38984550013638464,
+        "ob_retrace_level": 0.7984250789732434,
+        "sl_fib": 0.250624738784116
+      },
+      "wins": 96,
+      "losses": 460,
+      "neither": 20,
+      "total_trades": 556,
+      "final_balance": 1500.0,
+      "profit": 500.0,
+      "win_rate": 0.1727,
+      "profit_factor": 1.0435,
+      "score": 500.0
+    }
+  },
+  {
+    "id": "20260901_001050",
+    "timestamp": "2026-09-01T00:10:50.161899",
+    "symbol": "Volatility 10 Index",
+    "timeframe": "M10",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 8,
+      "window_length": 17,
+      "order": 12,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.38984550013638464,
+        "ob_retrace_level": 0.7984250789732434,
+        "sl_fib": 0.250624738784116
+      },
+      "wins": 50,
+      "losses": 219,
+      "neither": 12,
+      "total_trades": 269,
+      "final_balance": 1775.0,
+      "profit": 775.0,
+      "win_rate": 0.1859,
+      "profit_factor": 1.1416,
+      "score": 775.0
+    }
+  },
+  {
+    "id": "20260901_001040",
+    "timestamp": "2026-09-01T00:10:40.485140",
+    "symbol": "Volatility 50 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 6,
+      "window_length": 9,
+      "order": 12,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.3056785065491912,
+        "ob_retrace_level": 0.9820270650657447,
+        "sl_fib": 0.09300850144817052
+      },
+      "wins": 89,
+      "losses": 347,
+      "neither": 19,
+      "total_trades": 436,
+      "final_balance": 3450.0,
+      "profit": 2450.0,
+      "win_rate": 0.2041,
+      "profit_factor": 1.2824,
+      "score": 2450.0
+    }
+  },
+  {
+    "id": "20260901_001027",
+    "timestamp": "2026-09-01T00:10:27.069725",
+    "symbol": "Volatility 50 Index",
+    "timeframe": "M10",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 11,
+      "window_length": 13,
+      "order": 10,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.35239791806609333,
+        "ob_retrace_level": 0.9525390638972406,
+        "sl_fib": 0.24557344424026406
+      },
+      "wins": 36,
+      "losses": 139,
+      "neither": 14,
+      "total_trades": 175,
+      "final_balance": 2025.0,
+      "profit": 1025.0,
+      "win_rate": 0.2057,
+      "profit_factor": 1.295,
+      "score": 1025.0
+    }
+  },
+  {
+    "id": "20260901_001017",
+    "timestamp": "2026-09-01T00:10:17.872073",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 9,
+      "window_length": 15,
+      "order": 12,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.475386353865669,
+        "ob_retrace_level": 0.8512702507674035,
+        "sl_fib": 0.1841234938877494
+      },
+      "wins": 93,
+      "losses": 421,
+      "neither": 32,
+      "total_trades": 514,
+      "final_balance": 2100.0,
+      "profit": 1100.0,
+      "win_rate": 0.1809,
+      "profit_factor": 1.1045,
+      "score": 1100.0
+    }
+  },
+  {
+    "id": "20260901_001003",
+    "timestamp": "2026-09-01T00:10:03.565951",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M10",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 15,
+    "start_date": "2026-03-05",
+    "end_date": "2026-09-01",
+    "best": {
+      "polyorder": 13,
+      "window_length": 15,
+      "order": 5,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.34665660420432687,
+        "ob_retrace_level": 0.9442102387547493,
+        "sl_fib": 0.21647343318909407
+      },
+      "wins": 121,
+      "losses": 587,
+      "neither": 34,
+      "total_trades": 708,
+      "final_balance": 1450.0,
+      "profit": 450.0,
+      "win_rate": 0.1709,
+      "profit_factor": 1.0307,
+      "score": 450.0
+    }
+  },
+  {
+    "id": "20260724_041905",
+    "timestamp": "2026-07-24T04:19:05.932908",
+    "symbol": "Crash 300 Index",
+    "timeframe": "M10",
+    "strategies": [
+      "Noir"
+    ],
+    "n_iterations": 60,
+    "start_date": "2026-04-25",
+    "end_date": "2026-07-24",
+    "best": {
+      "polyorder": 13,
+      "window_length": 17,
+      "order": 2,
+      "strategy": "Noir",
+      "strategy_params": {
+        "min_swing_low_ratio": 1.6006447010702178,
+        "max_swing_low_ratio": 3.937820512284033,
+        "min_swing_high_ratio": 1.3667450710885962,
+        "max_swing_high_ratio": 4.8109282691314394,
+        "sl_mult": 1.0689585808007191
+      },
+      "wins": 11,
+      "losses": 27,
+      "neither": 1,
+      "total_trades": 38,
+      "final_balance": 1700.0,
+      "profit": 700.0,
+      "win_rate": 0.2895,
+      "profit_factor": 2.037,
+      "score": 700.0
+    }
+  }
+]

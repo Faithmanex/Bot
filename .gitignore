@@ -160,3 +160,11 @@ cython_debug/
 #.idea/
 nul
 /backtest_summary
+/history_data
+
+# Test / tooling artifacts
+node_modules/
+gui-test-screenshots/
+.uitest/package*.json
+.uitest/package-lock.json
+mt5_live/trader_stdout.log

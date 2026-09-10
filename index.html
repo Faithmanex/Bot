@@ -1,0 +1,3058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Echelnet Unified Algorithmic Trading Terminal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <!-- TradingView Lightweight Charts (Local + CDN Fallback) -->
+  <script src="./lightweight-charts.standalone.production.js"></script>
+  <script>
+    if (typeof LightweightCharts === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
+      document.head.appendChild(s);
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #121212;
+      --card-bg: #1E1E1E;
+      --accent: #00ADB5;
+      --accent-hover: #00F5FF;
+      --text: #EEEEEE;
+      --text-muted: #888888;
+      --success: #00E676;
+      --danger: #FF1744;
+      --warning: #FFD600;
+      --border: #2C2C2C;
+      --input-bg: #2A2A2A;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #141414;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #2C2C2C;
+      border-radius: 3px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+    .gui-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .gui-tab {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 8px 18px;
+      background-color: #1A1A1A;
+      color: var(--text-muted);
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .gui-tab:hover {
+      background-color: #252525;
+      color: var(--text);
+    }
+    .gui-tab.active {
+      background-color: var(--card-bg);
+      color: var(--accent);
+      border-top: 2px solid var(--accent);
+    }
+    .gui-input {
+      background-color: var(--input-bg);
+      color: var(--text);
+      border: 1px solid #3A3A3A;
+      border-radius: 3px;
+      font-size: 12px;
+      padding: 5px 8px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .gui-input:focus {
+      border-color: var(--accent);
+    }
+    .action-btn {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      padding: 8px 14px;
+      border-radius: 3px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .action-btn:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      color: #121212;
+    }
+    .action-btn:disabled {
+      background-color: #333333;
+      color: #666666;
+      cursor: not-allowed;
+    }
+    .stop-btn {
+      background-color: var(--danger);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      padding: 8px 14px;
+      border-radius: 3px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .stop-btn:hover:not(:disabled) {
+      background-color: #FF5252;
+    }
+    .stop-btn:disabled {
+      background-color: #333333;
+      color: #666666;
+      cursor: not-allowed;
+    }
+    .preset-btn {
+      background-color: #222831;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--accent);
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .preset-btn:hover {
+      background-color: var(--accent);
+      color: #222831;
+    }
+    .seek-marker {
+      position: absolute;
+      top: -3px;
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.1s;
+      z-index: 5;
+    }
+    .seek-marker:hover {
+      transform: scale(1.6);
+      background: #FFFFFF !important;
+      z-index: 10;
+    }
+    .chart-overlay-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col p-3.5 custom-scroll">
+
+  <!-- MAIN 2-COLUMN DESKTOP LAYOUT (MATCHING GUI.PY) -->
+  <div class="flex-1 flex flex-col lg:flex-row gap-3.5 items-stretch">
+
+    <!-- ============================================================= -->
+    <!-- LEFT PANEL: CONTROLS & STRATEGY FORM (2/5 WIDTH)              -->
+    <!-- ============================================================= -->
+    <div class="w-full lg:w-[380px] xl:w-[410px] flex flex-col gap-3 flex-shrink-0">
+      <!-- Title Block -->
+      <div class="flex items-center justify-between pb-1">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center border border-cyan-500/40 text-sm">
+            E
+          </div>
+          <h1 class="text-sm font-bold tracking-wider text-cyan-400 font-mono uppercase">ECHELNET TRADING ENGINE</h1>
+        </div>
+        <div id="engineStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-400 border border-gray-700">
+          IDLE
+        </div>
+      </div>
+
+      <!-- CARD 1: STRATEGY PARAMETERS -->
+      <div class="gui-card p-3.5 flex flex-col gap-2.5 shadow-md">
+        <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5 flex items-center justify-between">
+          <span>STRATEGY PARAMETERS</span>
+          <span class="text-[10px] text-gray-500 font-mono">Structure 2 Engine</span>
+        </div>
+
+        <!-- Symbols -->
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] text-gray-300 font-medium">Symbols (comma list):</label>
+          <input type="text" id="cfgSymbols" class="gui-input font-mono text-cyan-300" value="Volatility 100 Index">
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <button id="btnAllVols" class="preset-btn">&#9889; Volatility Indices (All)</button>
+            <button id="btnAllTfs" class="preset-btn">&#9201; All Timeframes</button>
+          </div>
+        </div>
+
+        <!-- Timeframe -->
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Timeframe:</label>
+          <select id="cfgTimeframe" class="gui-input flex-1 font-mono cursor-pointer">
+            <option value="M5" selected>M5</option>
+            <option value="M1">M1</option>
+            <option value="M10">M10</option>
+            <option value="M15">M15</option>
+            <option value="M30">M30</option>
+            <option value="H1">H1</option>
+            <option value="H4">H4</option>
+            <option value="D1">D1</option>
+            <option value="All Timeframes">All Timeframes</option>
+          </select>
+        </div>
+
+        <!-- Dates -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">Start Date:</label>
+            <input type="date" id="cfgStartDate" class="gui-input text-[11px]" value="2026-07-01">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">End Date:</label>
+            <input type="date" id="cfgEndDate" class="gui-input text-[11px]" value="2026-08-31">
+          </div>
+        </div>
+
+        <!-- Strategy Model -->
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Strategy Model:</label>
+          <select id="cfgStrategy" class="gui-input flex-1 font-mono cursor-pointer">
+            <option value="Structure2" selected>Structure2</option>
+            <option value="Structure2_MTF">Structure2_MTF</option>
+            <option value="Noir">Noir</option>
+            <option value="BreakerBlock">BreakerBlock</option>
+            <option value="DoubleTop">DoubleTop</option>
+            <option value="TripleTop">TripleTop</option>
+          </select>
+        </div>
+
+        <!-- Balance & Risk -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">Initial Balance ($):</label>
+            <input type="number" id="cfgBalance" class="gui-input font-mono" value="1000.0" step="100">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">Risk Value:</label>
+            <input type="number" id="cfgRiskAmount" class="gui-input font-mono" value="25.0" step="5">
+          </div>
+        </div>
+
+        <!-- Risk Metric & RR -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">Risk Type:</label>
+            <select id="cfgRiskType" class="gui-input font-mono cursor-pointer">
+              <option value="fixed" selected>fixed ($)</option>
+              <option value="percentage">percentage (%)</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-[10px] text-gray-400">Reward:Risk (RR):</label>
+            <input type="number" id="cfgRr" class="gui-input font-mono" value="5.0" step="0.5">
+          </div>
+        </div>
+
+        <!-- Allowed Direction -->
+        <div class="flex items-center justify-between gap-2">
+          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Allowed Direction:</label>
+          <select id="cfgDirection" class="gui-input flex-1 font-mono cursor-pointer">
+            <option value="Both" selected>Both</option>
+            <option value="Buys Only">Buys Only</option>
+            <option value="Sells Only">Sells Only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CARD 2: OPERATIONAL CONTROLS -->
+      <div class="gui-card p-3.5 flex flex-col gap-2.5 shadow-md">
+        <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5">
+          OPERATIONAL CONTROLS
+        </div>
+
+        <div class="flex items-center gap-4 text-xs">
+          <label class="flex items-center gap-1.5 text-gray-200 cursor-pointer">
+            <input type="radio" name="opMode" value="backtest" checked class="accent-cyan-500">
+            <span>Run Backtest Simulation</span>
+          </label>
+          <label class="flex items-center gap-1.5 text-gray-400 cursor-pointer">
+            <input type="radio" name="opMode" value="live" class="accent-cyan-500">
+            <span>Execute Live Market</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnStartBot" class="action-btn text-center">
+            START BOT ENGINE
+          </button>
+          <button id="btnStopBot" class="stop-btn text-center" disabled>
+            FORCE SHUTDOWN
+          </button>
+        </div>
+      </div>
+
+      <!-- SAVED BACKTESTS LOADER -->
+      <div class="gui-card p-3 flex flex-col gap-1.5 shadow-sm">
+        <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Load Existing Backtest Run:</label>
+        <select id="savedBacktestsSelect" class="gui-input font-mono text-cyan-300 cursor-pointer text-xs">
+          <option value="">Loading backtest files...</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- RIGHT PANEL: NOTEBOOK DASHBOARD TABS (3/5 WIDTH)             -->
+    <!-- ============================================================= -->
+    <div class="flex-1 flex flex-col gui-card overflow-hidden shadow-lg">
+
+      <!-- NOTEBOOK TAB BAR (EXACT TABS FROM GUI.PY) -->
+      <div class="flex items-center bg-[#141414] border-b border-[#2C2C2C] px-2 pt-2 gap-1 overflow-x-auto custom-scroll">
+        <button data-tab="console" class="gui-tab active flex items-center gap-1.5">
+          <span>LOG TERMINAL</span>
+        </button>
+        <button data-tab="strategylab" class="gui-tab flex items-center gap-1.5">
+          <span>STRATEGY LAB</span>
+        </button>
+        <button data-tab="equity" class="gui-tab flex items-center gap-1.5">
+          <span>EQUITY GRAPH</span>
+        </button>
+        <button data-tab="patterns" class="gui-tab flex items-center gap-1.5">
+          <span>PATTERN CHARTS</span>
+        </button>
+        <button data-tab="replay" class="gui-tab flex items-center gap-1.5">
+          <span>LIVE REPLAY</span>
+        </button>
+        <button data-tab="leaderboard" class="gui-tab flex items-center gap-1.5">
+          <span>BATCH LEADERBOARD</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: LOG TERMINAL -->
+      <div id="tabContentConsole" class="flex-1 flex flex-col p-3 bg-[#0B0B0B]">
+        <div class="flex items-center justify-between pb-2 border-b border-gray-900 text-xs font-mono text-gray-500">
+          <span>TERMINAL STDOUT / STDERR STREAM</span>
+          <span id="logCounter" class="text-cyan-500 font-semibold">0 Lines</span>
+        </div>
+        <div id="terminalLogArea" class="flex-1 font-mono text-xs text-[#00FF66] overflow-y-auto custom-scroll p-2 leading-relaxed whitespace-pre-wrap select-text h-[520px]">
+[INFO] Echelnet Unified Algorithmic Trading Terminal initialized.
+[INFO] Ready to launch backtests or review past performance setups.
+        </div>
+      </div>
+
+      <!-- TAB: STRATEGY LAB -->
+      <div id="tabContentStrategyLab" class="hidden flex-1 flex-col p-3.5 gap-3 bg-[#121212] overflow-hidden">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+            <h2 class="text-sm font-bold text-cyan-400 uppercase tracking-wider font-mono">Strategy Lab &mdash; Create &middot; Modify &middot; Optimize</h2>
+          </div>
+          <span id="labStatus" class="text-xs font-mono"></span>
+          <div class="flex gap-2">
+            <button id="btnLabNew" class="action-btn py-1 px-3 text-xs font-bold">&#65291; NEW STRATEGY</button>
+            <button id="btnLabRefresh" class="action-btn py-1 px-3 text-xs">&#8635; REFRESH</button>
+          </div>
+        </div>
+
+        <div class="flex-1 grid grid-cols-12 gap-3 min-h-0 overflow-hidden max-lg:overflow-y-auto">
+          <!-- COL 1: strategy list -->
+          <div class="col-span-12 lg:col-span-2 flex flex-col gap-2 min-h-0">
+            <span class="text-[10px] text-gray-400 uppercase tracking-wider">Strategies</span>
+            <div id="labList" class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 pr-1"></div>
+          </div>
+
+          <!-- COL 2: editor -->
+          <div class="col-span-12 lg:col-span-6 flex flex-col min-h-0 overflow-y-auto custom-scroll pr-1">
+            <div class="flex flex-col gap-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Name:</label>
+                  <input id="labName" class="gui-input font-mono text-cyan-300" placeholder="My_Breakout">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Direction:</label>
+                  <select id="labDirection" class="gui-input font-mono cursor-pointer">
+                    <option value="both" selected>Both (auto)</option>
+                    <option value="long">Longs Only</option>
+                    <option value="short">Shorts Only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-gray-400">Description:</label>
+                <input id="labDesc" class="gui-input text-gray-300" placeholder="What does this strategy trade?">
+              </div>
+
+              <div id="labBuiltinInfo" class="hidden px-3 py-2 rounded bg-[#1A1A1A] border border-[#2C2C2C] text-[11px] text-gray-400 font-mono leading-relaxed"></div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] text-gray-400 uppercase tracking-wider">Optimizable Parameters (default / min / max)</label>
+                  <button id="btnLabAddParam" class="text-[10px] text-cyan-400 hover:text-cyan-300 font-mono">&#65291; add param</button>
+                </div>
+                <div id="labParamsRows" class="flex flex-col gap-1.5"></div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] text-gray-400 uppercase tracking-wider">Conditions (ALL must be true)</label>
+                  <button id="btnLabAddCond" class="text-[10px] text-cyan-400 hover:text-cyan-300 font-mono">&#65291; add condition</button>
+                </div>
+                <div id="labCondRows" class="flex flex-col gap-1.5"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Entry Price Expression:</label>
+                  <input id="labEntry" class="gui-input lab-expr font-mono text-[11px] text-emerald-300" placeholder="high_0 - retrace * (high_0 - low_0)">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Stop Loss Expression:</label>
+                  <input id="labStop" class="gui-input lab-expr font-mono text-[11px] text-rose-300" placeholder="low_0 - sl_fib * (high_0 - low_0)">
+                </div>
+              </div>
+
+              <div class="text-[10px] text-gray-500 font-mono leading-relaxed">
+                TP is automatic: entry &plusmn; risk &times; RR (risk = |entry &minus; stop|; stop &lt; entry &rArr; LONG).<br>
+                Tokens: <span class="text-cyan-500">high_0..5</span>/<span class="text-cyan-500">low_0..5</span> = k-th most recent swing high/low &bull;
+                <span class="text-cyan-500">is_high</span>/<span class="text-cyan-500">is_low</span> &bull; your params &bull;
+                ops + - * / &gt; &gt;= &lt; &lt;= == != &amp; | and or not &bull; abs() min() max() where(cond, a, b)
+              </div>
+
+              <div id="labPalette" class="flex flex-wrap gap-1"></div>
+
+              <div class="flex gap-2 flex-wrap pt-1">
+                <button id="btnLabSave" class="action-btn py-1.5 px-4 text-xs font-bold">SAVE STRATEGY</button>
+                <button id="btnLabDuplicate" class="action-btn py-1.5 px-3 text-xs" disabled>DUPLICATE</button>
+                <button id="btnLabDelete" class="stop-btn py-1.5 px-3 text-xs" disabled>DELETE</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- COL 3: test / tuning / optimizer -->
+          <div class="col-span-12 lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-y-auto custom-scroll">
+            <!-- Quick Test -->
+            <div class="gui-card p-3 flex flex-col gap-2">
+              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Quick Test (local data)</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Symbol:</label>
+                  <input id="labTestSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Timeframe:</label>
+                  <select id="labTestTf" class="gui-input font-mono text-[11px] cursor-pointer">
+                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                  </select>
+                </div>
+              </div>
+              <button id="btnLabTest" class="action-btn py-1.5 text-xs font-bold">&#9654; RUN TEST</button>
+              <div id="labTestResults" class="hidden flex-col gap-1.5 text-[11px] font-mono text-gray-300"></div>
+            </div>
+
+            <!-- Built-in per-symbol tuning -->
+            <div id="labTuneCard" class="gui-card p-3 flex-col gap-2 hidden">
+              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Built-in Params (per symbol)</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Symbol:</label>
+                  <input id="labTuneSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Timeframe:</label>
+                  <select id="labTuneTf" class="gui-input font-mono text-[11px] cursor-pointer">
+                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                  </select>
+                </div>
+              </div>
+              <div id="labTuneRows" class="flex flex-col gap-1.5"></div>
+              <button id="btnLabTuneSave" class="action-btn py-1.5 text-xs font-bold">SAVE PARAMS</button>
+            </div>
+
+            <!-- Optimizer -->
+            <div class="gui-card p-3 flex flex-col gap-2">
+              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Parameter Optimizer (Bayesian)</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Symbol:</label>
+                  <input id="labOptSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Timeframe:</label>
+                  <select id="labOptTf" class="gui-input font-mono text-[11px] cursor-pointer">
+                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Start Date:</label>
+                  <input type="date" id="labOptStart" class="gui-input text-[11px]" value="2026-07-01">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">End Date:</label>
+                  <input type="date" id="labOptEnd" class="gui-input text-[11px]" value="2026-08-31">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="text-[10px] text-gray-400">Iterations:</label>
+                  <input type="number" id="labOptIters" class="gui-input font-mono text-[11px]" value="40" min="6" max="500">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-gray-400">Scope:</label>
+                <select id="labOptScope" class="gui-input font-mono text-[11px] cursor-pointer">
+                  <option value="selected" selected>Selected strategy only</option>
+                  <option value="all">All built-ins + custom</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <button id="btnLabOptimize" class="action-btn py-1.5 px-3 text-xs font-bold flex-1">&#9889; RUN OPTIMIZER</button>
+                <button id="btnLabOptStop" class="stop-btn py-1.5 px-3 text-xs" disabled>STOP</button>
+              </div>
+              <div id="labOptBest" class="hidden px-3 py-2 rounded bg-[#102010] border border-emerald-800 text-[11px] font-mono text-emerald-300 leading-relaxed"></div>
+              <div id="labOptLog" class="font-mono text-[10px] text-[#00FF66] bg-[#0B0B0B] rounded p-2 h-[200px] overflow-y-auto custom-scroll whitespace-pre-wrap select-text leading-relaxed">Optimizer idle.</div>
+            </div>
+
+            <!-- Optimization history -->
+            <div class="gui-card p-3 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Optimization History</h3>
+                <button id="btnLabOptHistory" class="action-btn py-0.5 px-2 text-[10px]">&#8635;</button>
+              </div>
+              <div id="labOptHistory" class="flex flex-col gap-1.5 text-[11px] font-mono text-gray-400"></div>
+            </div>
+          </div>
+        </div>
+        <datalist id="labSymbolList"></datalist>
+      </div>
+
+      <!-- TAB 2: EQUITY GRAPH -->
+      <div id="tabContentEquity" class="hidden flex-1 flex flex-col lg:flex-row p-3.5 gap-3 bg-[#121212]">
+        <!-- Chart Canvas -->
+        <div class="flex-1 flex flex-col gui-card p-3">
+          <div class="flex items-center justify-between pb-2 border-b border-gray-800 text-xs font-bold text-cyan-400 font-mono uppercase">
+            <span id="equityChartTitle">ACCOUNT EQUITY GROWTH: Volatility 100 Index</span>
+            <span class="text-gray-500 font-sans text-[11px]">Compounding Balance Curve</span>
+          </div>
+          <div id="tvEquityChart" class="flex-1 w-full min-h-[440px] relative"></div>
+        </div>
+
+        <!-- Sidebar Quantitative Stats Panel -->
+        <div class="w-full lg:w-[260px] gui-card p-3.5 flex flex-col gap-3 flex-shrink-0">
+          <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5">
+            TERMINAL METRICS
+          </div>
+
+          <!-- Segmented Filter -->
+          <div class="grid grid-cols-3 gap-1 bg-[#141414] p-0.5 rounded border border-[#2C2C2C] text-center text-xs">
+            <button data-eq-filter="All" class="eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#252525]">ALL</button>
+            <button data-eq-filter="Buys" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white">BUYS</button>
+            <button data-eq-filter="Sells" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white">SELLS</button>
+          </div>
+
+          <!-- Metric Cards -->
+          <div class="flex flex-col gap-2.5 text-xs font-mono">
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Net P&amp;L</span>
+              <span id="mPnl" class="text-base font-bold text-emerald-400 font-mono">+$0.00</span>
+            </div>
+
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Win Rate</span>
+              <span id="mWinRate" class="text-base font-bold text-cyan-300 font-mono">0.0%</span>
+            </div>
+
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Profit Factor</span>
+              <span id="mProfitFactor" class="text-base font-bold text-amber-400 font-mono">0.00</span>
+            </div>
+
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Total Trades</span>
+              <span id="mTotalTrades" class="text-base font-bold text-white font-mono">0</span>
+              <span id="mWinLoss" class="text-[10px] text-gray-400 block mt-0.5">0W &bull; 0L &bull; 0 Neither</span>
+            </div>
+
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Max Drawdown</span>
+              <span id="mDrawdown" class="text-base font-bold text-rose-400 font-mono">0.0%</span>
+              <span id="mDrawdownAmt" class="text-[10px] text-rose-500 block mt-0.5">-$0.00</span>
+            </div>
+
+            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
+              <span class="text-[10px] uppercase text-gray-400 block">Final Balance</span>
+              <span id="mFinalBalance" class="text-base font-bold text-white font-mono">$1,000.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PATTERN CHARTS (VIEW TRADES ONE BY ONE WITH VERTICAL LINES!) -->
+      <div id="tabContentPatterns" class="hidden flex-1 flex flex-col p-3.5 gap-3 bg-[#121212]">
+        <!-- Top Trade Selector Bar -->
+        <div class="gui-card p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-cyan-400">Select Trade Setup:</span>
+            <select id="patternTradeSelect" class="gui-input text-xs font-mono min-w-[280px] max-w-full text-white cursor-pointer">
+              <option value="">-- Choose Trade Setup --</option>
+            </select>
+
+            <span class="text-xs font-bold text-cyan-400 ml-2">Filter:</span>
+            <select id="patternFilterSelect" class="gui-input text-xs font-mono cursor-pointer">
+              <option value="All" selected>All</option>
+              <option value="Buys">Buys</option>
+              <option value="Sells">Sells</option>
+              <option value="Profits">Profits (TP)</option>
+              <option value="Losses">Losses (SL)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs">
+            <button id="btnPrevTrade" class="action-btn py-1 px-3" title="Previous trade">
+              &#9664; PREV
+            </button>
+            <button id="btnNextTrade" class="action-btn py-1 px-3" title="Next trade">
+              NEXT &#9654;
+            </button>
+            <span class="text-[11px] text-gray-400 font-sans ml-2">&larr; &rarr; keys to navigate</span>
+          </div>
+        </div>
+
+        <!-- Selected Trade Details Banner Pill -->
+        <div id="patternTradeBanner" class="px-3 py-2 rounded bg-[#1A1A1A] border border-[#2C2C2C] flex flex-wrap items-center justify-between text-xs font-mono text-gray-300">
+          <div class="flex items-center gap-3">
+            <span id="ptbIndex" class="font-bold text-white">Trade #--</span>
+            <span id="ptbTime" class="text-gray-400">Time: --</span>
+            <span id="ptbType" class="text-cyan-300 font-bold">TYPE: --</span>
+            <span id="ptbEntry" class="text-white">Entry: --</span>
+            <span id="ptbSl" class="text-rose-400">SL: --</span>
+            <span id="ptbTp" class="text-emerald-400">TP: --</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="ptbResult" class="font-bold">Result: --</span>
+            <span id="ptbBalance" class="text-white font-bold">Balance: --</span>
+          </div>
+          <div class="w-full flex items-center gap-2 mt-1.5 pt-1.5 border-t border-gray-800 text-[11px]">
+            <span id="ptbSwings" class="text-gray-400">Cause Swings: --</span>
+          </div>
+        </div>
+
+        <!-- Candlestick Trade Plot Canvas (Lightweight Charts + Vertical Line Canvas Overlay) -->
+        <div class="flex-1 gui-card p-3 flex flex-col relative min-h-[420px]">
+          <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-gray-800 text-xs font-bold text-cyan-400 font-mono">
+            <div class="flex items-center gap-2">
+              <span>CANDLESTICK TRADE PLOT</span>
+              <span class="text-[10px] text-gray-500 font-mono">(Vertical lines &amp; Swing Points)</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-sans text-gray-400">
+              <span class="text-rose-400 font-mono font-bold">&#10005; Swing High</span>
+              <span class="text-emerald-400 font-mono font-bold">&#10005; Swing Low</span>
+              <span class="text-amber-400 font-mono">&#9474; Start</span>
+              <span class="text-cyan-400 font-mono">&#9474; Entry</span>
+              <span class="text-emerald-400 font-mono">&#9474; Exit (TP)</span>
+              <span class="text-rose-400 font-mono">&#9474; Exit (SL)</span>
+              <button id="btnPatternZoomFit" class="text-xs text-gray-300 hover:text-white px-2 py-0.5 bg-gray-800 rounded ml-2">Fit Zoom</button>
+            </div>
+          </div>
+          <div class="relative flex-1 w-full h-full min-h-[380px]">
+            <div id="tvPatternChart" class="w-full h-full absolute inset-0"></div>
+            <canvas id="tvPatternOverlayCanvas" class="chart-overlay-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: LIVE REPLAY (FULL RICH FEATURE ENGINE FROM GUI.PY + VERTICAL LINES) -->
+      <div id="tabContentReplay" class="hidden flex-1 flex flex-col p-3.5 gap-2.5 bg-[#121212]">
+        <!-- Live Replay Metrics Strip (from user's replay code) -->
+        <div id="rep-metrics" class="flex flex-wrap items-center bg-[#111] py-1.5 px-4 gap-6 border border-[#1E1E1E] rounded text-xs font-mono shadow-sm">
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Balance</span><span class="text-sm font-bold text-gray-200" id="rep-bal">$1,000.00</span></div>
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Net P&amp;L</span><span class="text-sm font-bold text-emerald-400" id="rep-pnl">+$0.00</span></div>
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Wins</span><span class="text-sm font-bold text-emerald-400" id="rep-wins">0</span></div>
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Losses</span><span class="text-sm font-bold text-rose-500" id="rep-losses">0</span></div>
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Win Rate</span><span class="text-sm font-bold text-cyan-300" id="rep-wr">0.0%</span></div>
+          <div class="flex flex-col"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Drawdown</span><span class="text-sm font-bold text-rose-400" id="rep-dd">0.0%</span></div>
+          <div class="flex flex-col ml-auto"><span class="text-[9px] text-gray-500 uppercase tracking-wider">Last Trade</span><span class="text-sm font-bold text-gray-300" id="rep-last">—</span></div>
+        </div>
+
+        <!-- Live Replay Controls & Seek Bar with Markers (from user's replay code) -->
+        <div class="gui-card p-2.5 flex flex-wrap items-center gap-2.5 text-xs shadow-sm">
+          <button id="btnReplayReset" class="stop-btn py-1 px-3">◀◀ RESET</button>
+          <button id="btnReplayPlay" class="action-btn py-1 px-3.5 font-bold">▶ PLAY</button>
+          
+          <span class="text-gray-500 text-[11px] ml-1">Filter</span>
+          <select id="sel-filter" class="gui-input text-[11px] py-0.5 px-1.5 cursor-pointer">
+            <option value="all">All Setups</option>
+            <option value="buys">Buys Only</option>
+            <option value="sells">Sells Only</option>
+          </select>
+
+          <span class="text-gray-500 text-[11px] ml-1">Jump to</span>
+          <select id="sel-trade" class="gui-input text-[11px] py-0.5 px-1.5 cursor-pointer max-w-[170px]">
+            <option value="">-- Choose Setup --</option>
+          </select>
+
+          <button id="btnPrevReplayTrade" class="stop-btn py-1 px-2.5 text-[11px]" title="Previous trade">◀ TRADE</button>
+          <button id="btnNextReplayTrade" class="action-btn py-1 px-2.5 text-[11px]" title="Next trade">TRADE ▶</button>
+
+          <span class="text-gray-500 text-[11px] ml-1">Speed</span>
+          <div class="inline-flex rounded bg-[#141414] p-0.5 border border-[#2C2C2C] text-[11px] font-mono">
+            <button data-rep-spd="1" class="rep-spd-btn px-2 py-0.5 rounded text-cyan-300 bg-[#252525] font-bold">1×</button>
+            <button data-rep-spd="5" class="rep-spd-btn px-2 py-0.5 rounded text-gray-400">5×</button>
+            <button data-rep-spd="25" class="rep-spd-btn px-2 py-0.5 rounded text-gray-400">25×</button>
+            <button data-rep-spd="100" class="rep-spd-btn px-2 py-0.5 rounded text-gray-400">100×</button>
+            <button data-rep-spd="0" class="rep-spd-btn px-2 py-0.5 rounded text-gray-400">∞</button>
+          </div>
+
+          <div id="prog-wrap" class="flex-1 min-w-[140px] bg-[#1A1A1A] h-2 rounded cursor-pointer relative hover:bg-[#252525] transition">
+            <div id="prog" class="bg-cyan-500 h-full rounded transition-all duration-75" style="width: 0%;"></div>
+          </div>
+          <span id="prog-lbl" class="text-[11px] font-mono text-gray-400 whitespace-nowrap min-w-[90px] text-right">0 / 0</span>
+        </div>
+
+        <!-- Replay Candlestick Chart Area -->
+        <div class="flex-1 gui-card p-3 flex flex-col relative min-h-[400px]">
+          <div class="pb-1.5 mb-1.5 border-b border-gray-800 text-xs font-bold text-cyan-400 font-mono flex items-center justify-between">
+            <span id="replayChartTitle">LIVE BACKTEST REPLAY</span>
+            <div class="flex items-center gap-3 text-[11px] font-mono">
+              <span class="text-rose-400 font-semibold" id="repBidVal">BID: --</span>
+              <span class="text-cyan-400 font-semibold" id="repAskVal">ASK: --</span>
+              <span id="replayOhlcHud" class="text-gray-400">O: -- H: -- L: -- C: --</span>
+            </div>
+          </div>
+          <div class="relative flex-1 w-full h-full min-h-[360px]">
+            <div id="tvReplayChart" class="w-full h-full absolute inset-0"></div>
+            <canvas id="tvReplayOverlayCanvas" class="chart-overlay-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: BATCH LEADERBOARD -->
+      <div id="tabContentLeaderboard" class="hidden flex-1 flex flex-col p-4 bg-[#121212] overflow-y-auto custom-scroll">
+        <div class="pb-3 border-b border-gray-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-cyan-400 uppercase tracking-wider font-mono">Batch Backtest Summary Rankings</h2>
+            <p class="text-xs text-gray-400">Comparative multi-pair sweep across Volatility Indices &amp; Forex</p>
+          </div>
+          <button id="btnRefreshLeaderboard" class="action-btn py-1 px-3 text-xs">
+            &#8635; Refresh Leaderboard
+          </button>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll mt-3 max-h-[500px]">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#1A1A1A] text-[11px] font-bold text-cyan-400 uppercase border-b border-[#2C2C2C] sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Symbol</th>
+                <th class="py-2.5 px-3">Timeframe</th>
+                <th class="py-2.5 px-3">Strategy</th>
+                <th class="py-2.5 px-3">Total Trades</th>
+                <th class="py-2.5 px-3">Wins / Losses</th>
+                <th class="py-2.5 px-3">Win Rate %</th>
+                <th class="py-2.5 px-3">Final Balance</th>
+                <th class="py-2.5 px-3 text-right">Net P&amp;L ($)</th>
+                <th class="py-2.5 px-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-[#1E1E1E] font-mono text-gray-300">
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- APPLICATION JAVASCRIPT LOGIC -->
+  <script>
+    const API_BASE = (window.location.protocol.startsWith("http") && window.location.port === "5000")
+      ? window.location.origin
+      : "http://localhost:5000";
+
+    // -----------------------------------------------------------------
+    // TABS CONTROLLER
+    // -----------------------------------------------------------------
+    const tabs = document.querySelectorAll(".gui-tab");
+    const tabContents = {
+      console: document.getElementById("tabContentConsole"),
+      strategylab: document.getElementById("tabContentStrategyLab"),
+      equity: document.getElementById("tabContentEquity"),
+      patterns: document.getElementById("tabContentPatterns"),
+      replay: document.getElementById("tabContentReplay"),
+      leaderboard: document.getElementById("tabContentLeaderboard")
+    };
+
+    let activeTabName = "console";
+
+    function setTab(name) {
+      activeTabName = name;
+      tabs.forEach(t => {
+        if (t.dataset.tab === name) t.classList.add("active");
+        else t.classList.remove("active");
+      });
+      Object.keys(tabContents).forEach(k => {
+        if (k === name) tabContents[k].classList.remove("hidden");
+        else tabContents[k].classList.add("hidden");
+      });
+
+      if (name === "strategylab") {
+        initStrategyLab();
+      } else if (name === "equity") {
+        if (!eqChart) initEquityChart();
+        resizeEquityChart();
+      } else if (name === "patterns") {
+        if (!patternChart) initPatternChart();
+        resizePatternChart();
+        renderPatternVLines();
+      } else if (name === "replay") {
+        if (!replayChart) initReplayChart();
+        resizeReplayChart();
+        renderReplayVLines();
+      } else if (name === "leaderboard") {
+        loadLeaderboard();
+      }
+    }
+
+    tabs.forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
+
+    // -----------------------------------------------------------------
+    // GLOBAL STATE & DATA
+    // -----------------------------------------------------------------
+    let currentBacktest = null;
+    let backtestsList = [];
+    let allTradesList = [];
+    let filteredTradesList = [];
+    let currentTradeIndex = 0;
+    let activePriceLines = [];
+
+    // Helper: Parse date strings into epoch seconds
+    function parseToEpoch(dateStr) {
+      if (!dateStr) return 0;
+      if (typeof dateStr === "number") return dateStr;
+      const clean = dateStr.replace(" ", "T") + "Z";
+      const epoch = Math.floor(new Date(clean).getTime() / 1000);
+      return isNaN(epoch) ? Math.floor(new Date(dateStr).getTime() / 1000) : epoch;
+    }
+
+    // Number formatting matching gui.py
+    const fmt  = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtP = n => (n >= 0 ? '+$' : '-$') + fmt(Math.abs(n));
+    const fmtR = n => Number(n).toFixed(5);
+
+    // -----------------------------------------------------------------
+    // BACKTEST EXECUTION ENGINE & REAL-TIME LOG STREAMING
+    // -----------------------------------------------------------------
+    let logPollTimer = null;
+    let nextLogIndex = 0;
+
+    const btnStartBot = document.getElementById("btnStartBot");
+    const btnStopBot = document.getElementById("btnStopBot");
+    const terminalLogArea = document.getElementById("terminalLogArea");
+    const logCounter = document.getElementById("logCounter");
+    const engineStatusBadge = document.getElementById("engineStatusBadge");
+
+    function appendTerminalLog(line) {
+      const p = document.createElement("div");
+      if (line.includes("TP") || line.includes("Wins") || line.includes("completed")) {
+        p.className = "text-[#00E676] font-semibold";
+      } else if (line.includes("SL") || line.includes("losses") || line.includes("ERROR")) {
+        p.className = "text-[#FF1744] font-semibold";
+      } else if (line.includes("[WARN]")) {
+        p.className = "text-[#FFD600]";
+      } else if (line.includes("[INFO]")) {
+        p.className = "text-[#00ADB5]";
+      } else {
+        p.className = "text-[#EEEEEE]";
+      }
+      p.textContent = line;
+      terminalLogArea.appendChild(p);
+      terminalLogArea.scrollTop = terminalLogArea.scrollHeight;
+    }
+
+    async function pollLogs() {
+      try {
+        const res = await fetch(`${API_BASE}/api/backtest-logs?since=${nextLogIndex}`);
+        const data = await res.json();
+        if (data.logs && data.logs.length > 0) {
+          data.logs.forEach(l => appendTerminalLog(l));
+          nextLogIndex = data.nextIndex;
+          logCounter.textContent = `${nextLogIndex} Lines`;
+        }
+
+        if (data.status === "running") {
+          engineStatusBadge.textContent = "RUNNING";
+          engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-700 animate-pulse";
+        } else if (data.status === "finished") {
+          clearInterval(logPollTimer);
+          logPollTimer = null;
+          btnStartBot.disabled = false;
+          btnStopBot.disabled = true;
+          engineStatusBadge.textContent = "COMPLETED";
+          engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700";
+
+          await loadSavedBacktestsList();
+          if (data.result && data.result.file) {
+            loadBacktestDetail(data.result.file);
+          }
+          setTab("equity");
+        } else if (data.status === "error") {
+          clearInterval(logPollTimer);
+          logPollTimer = null;
+          btnStartBot.disabled = false;
+          btnStopBot.disabled = true;
+          engineStatusBadge.textContent = "ERROR";
+          engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-700";
+        }
+      } catch (err) {
+        console.error("Log poll error:", err);
+      }
+    }
+
+    btnStartBot.addEventListener("click", async () => {
+      const mode = document.querySelector('input[name="opMode"]:checked').value;
+      const symbols = document.getElementById("cfgSymbols").value.trim();
+      const timeframe = document.getElementById("cfgTimeframe").value;
+      const startDate = document.getElementById("cfgStartDate").value;
+      const endDate = document.getElementById("cfgEndDate").value;
+      const strategy = document.getElementById("cfgStrategy").value;
+      const balance = parseFloat(document.getElementById("cfgBalance").value) || 1000.0;
+      const riskAmount = parseFloat(document.getElementById("cfgRiskAmount").value) || 25.0;
+      const riskType = document.getElementById("cfgRiskType").value;
+      const rr = parseFloat(document.getElementById("cfgRr").value) || 5.0;
+      const direction = document.getElementById("cfgDirection").value;
+
+      btnStartBot.disabled = true;
+      btnStopBot.disabled = false;
+      terminalLogArea.innerHTML = "";
+      nextLogIndex = 0;
+      setTab("console");
+
+      try {
+        const res = await fetch(`${API_BASE}/api/run-backtest`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode, symbols, timeframe, start_date: startDate, end_date: endDate,
+            strategy, initial_balance: balance, risk_amount: riskAmount,
+            risk_type: riskType, rr, direction
+          })
+        });
+        const data = await res.json();
+        appendTerminalLog(`[INFO] Bot request dispatched: ${data.message || "OK"}`);
+        if (logPollTimer) clearInterval(logPollTimer);
+        logPollTimer = setInterval(pollLogs, 300);
+      } catch (err) {
+        appendTerminalLog(`[ERROR] Failed to start engine: ${err}`);
+        btnStartBot.disabled = false;
+        btnStopBot.disabled = true;
+      }
+    });
+
+    btnStopBot.addEventListener("click", async () => {
+      try {
+        await fetch(`${API_BASE}/api/stop-backtest`, { method: "POST" });
+        btnStopBot.disabled = true;
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    document.getElementById("btnAllVols").addEventListener("click", () => {
+      document.getElementById("cfgSymbols").value = "Volatility 10 Index, Volatility 25 Index, Volatility 50 Index, Volatility 75 Index, Volatility 100 Index";
+    });
+
+    document.getElementById("btnAllTfs").addEventListener("click", () => {
+      document.getElementById("cfgTimeframe").value = "All Timeframes";
+    });
+
+    // -----------------------------------------------------------------
+    // SAVED BACKTESTS LOADER
+    // -----------------------------------------------------------------
+    const savedBacktestsSelect = document.getElementById("savedBacktestsSelect");
+
+    async function loadSavedBacktestsList() {
+      try {
+        const res = await fetch(`${API_BASE}/api/backtests`);
+        backtestsList = await res.json();
+        savedBacktestsSelect.innerHTML = "";
+
+        backtestsList.forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b.file;
+          const sign = b.netProfit >= 0 ? "+" : "";
+          opt.textContent = `${b.symbol} (${b.timeframe}) | Win: ${b.winRate}% | ${sign}$${b.netProfit.toLocaleString()} [${b.totalTrades} Trades]`;
+          savedBacktestsSelect.appendChild(opt);
+        });
+
+        if (backtestsList.length > 0 && !currentBacktest) {
+          loadBacktestDetail(backtestsList[0].file);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    savedBacktestsSelect.addEventListener("change", (e) => {
+      if (e.target.value) loadBacktestDetail(e.target.value);
+    });
+
+    async function loadBacktestDetail(filename) {
+      try {
+        const res = await fetch(`${API_BASE}/api/backtest-detail?file=${encodeURIComponent(filename)}`);
+        currentBacktest = await res.json();
+        if (currentBacktest.error) {
+          alert(currentBacktest.error);
+          return;
+        }
+
+        allTradesList = currentBacktest.trades || [];
+        filteredTradesList = [...allTradesList];
+
+        updateMetricsSidebar();
+        populatePatternTradesDropdown();
+        renderEquityChart();
+        if (patternChart) {
+          loadPatternCandles();
+          renderSelectedPatternTrade();
+        }
+        initReplayEngineData();
+
+        document.getElementById("equityChartTitle").textContent = `ACCOUNT EQUITY GROWTH: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+        document.getElementById("replayChartTitle").textContent = `LIVE REPLAY: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+      } catch (err) {
+        console.error("Failed loading backtest detail:", err);
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // UNIVERSAL VERTICAL LINES CANVAS OVERLAY PLUGIN
+    // -----------------------------------------------------------------
+    function renderVerticalLinesOnCanvas(canvas, chart, vlines, swingPoints = [], candleSeries = null) {
+      if (!canvas || !chart) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Draw dashed vertical lines with top badges
+      if (vlines && vlines.length > 0) {
+        vlines.forEach(vl => {
+          if (!vl.time) return;
+          const x = chart.timeScale().timeToCoordinate(vl.time);
+          if (x === null || isNaN(x) || x < 0 || x > width) return;
+
+          // Draw dashed vertical line
+          ctx.beginPath();
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = vl.color;
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+
+          // Draw top badge pill
+          if (vl.label) {
+            ctx.font = "bold 10px 'Segoe UI', monospace, sans-serif";
+            const textWidth = ctx.measureText(vl.label).width;
+            const pillW = textWidth + 14;
+            const pillH = 18;
+            const pillX = Math.max(4, Math.min(width - pillW - 4, x - pillW / 2));
+            const pillY = vl.yOffset || 6;
+
+            // Background box
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#141414";
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(pillX, pillY, pillW, pillH, 3);
+            } else {
+              ctx.rect(pillX, pillY, pillW, pillH);
+            }
+            ctx.fill();
+
+            // Border
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = vl.color;
+            ctx.stroke();
+
+            // Text label
+            ctx.fillStyle = vl.color;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(vl.label, pillX + pillW / 2, pillY + pillH / 2);
+          }
+        });
+      }
+
+      // 2. Draw Swing Points with 'x' markers that caused the trade
+      if (swingPoints && swingPoints.length > 0 && candleSeries) {
+        const coords = [];
+        swingPoints.forEach(sw => {
+          const ep = parseToEpoch(sw.time);
+          if (!ep) return;
+          const x = chart.timeScale().timeToCoordinate(ep);
+          const y = candleSeries.priceToCoordinate(sw.price);
+          if (x !== null && y !== null && !isNaN(x) && !isNaN(y)) {
+            coords.push({ ...sw, x, y });
+          }
+        });
+
+        // Draw connecting structure trendline between cause swing points
+        if (coords.length > 1) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = 'rgba(255, 214, 0, 0.65)'; // structure guide line
+          ctx.beginPath();
+          ctx.moveTo(coords[0].x, coords[0].y);
+          for (let i = 1; i < coords.length; i++) {
+            ctx.lineTo(coords[i].x, coords[i].y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw prominent 'x' markers on each swing point
+        coords.forEach((sw, idx) => {
+          const x = sw.x;
+          const y = sw.y;
+          const isHigh = sw.type === 'High';
+          const color = isHigh ? '#FF1744' : '#00E676';
+
+          ctx.save();
+          ctx.setLineDash([]);
+
+          // Outer glowing halo
+          ctx.beginPath();
+          ctx.arc(x, y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = isHigh ? 'rgba(255, 23, 68, 0.18)' : 'rgba(0, 230, 118, 0.18)';
+          ctx.fill();
+          ctx.strokeStyle = isHigh ? 'rgba(255, 23, 68, 0.45)' : 'rgba(0, 230, 118, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Draw the 'x'
+          const arm = 8;
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x - arm, y - arm);
+          ctx.lineTo(x + arm, y + arm);
+          ctx.moveTo(x + arm, y - arm);
+          ctx.lineTo(x - arm, y + arm);
+          ctx.stroke();
+
+          // Pill tag displaying Swing Type, Index & Price
+          ctx.font = "bold 9px 'Segoe UI', monospace, sans-serif";
+          const tagText = `✕ ${sw.type.toUpperCase()} #${idx + 1} (${Number(sw.price).toFixed(2)})`;
+          const textW = ctx.measureText(tagText).width;
+          const tagW = textW + 10;
+          const tagH = 16;
+          const tagX = Math.max(4, Math.min(width - tagW - 4, x - tagW / 2));
+          const tagY = isHigh ? (y - arm - tagH - 6) : (y + arm + 6);
+
+          ctx.fillStyle = "#141414";
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(tagX, tagY, tagW, tagH, 3);
+          } else {
+            ctx.rect(tagX, tagY, tagW, tagH);
+          }
+          ctx.fill();
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(tagText, tagX + tagW / 2, tagY + tagH / 2);
+
+          ctx.restore();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------
+    // TAB 2: EQUITY GRAPH (LIGHTWEIGHT CHARTS)
+    // -----------------------------------------------------------------
+    let eqChart = null;
+    let eqSeries = null;
+    let eqFilterMode = "All";
+
+    function initEquityChart() {
+      const container = document.getElementById("tvEquityChart");
+      if (eqChart) eqChart.remove();
+
+      eqChart = LightweightCharts.createChart(container, {
+        layout: {
+          background: { type: 'solid', color: '#121212' },
+          textColor: '#EEEEEE',
+          fontSize: 10,
+          fontFamily: "'Segoe UI', sans-serif",
+        },
+        grid: {
+          vertLines: { color: '#1A1A1A' },
+          horzLines: { color: '#1A1A1A' },
+        },
+        rightPriceScale: {
+          borderColor: '#2C2C2C',
+          scaleMargins: { top: 0.1, bottom: 0.1 },
+        },
+        timeScale: {
+          borderColor: '#2C2C2C',
+          timeVisible: true,
+          secondsVisible: false,
+          rightOffset: 12,
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      });
+
+      eqSeries = eqChart.addAreaSeries({
+        topColor: 'rgba(0, 230, 118, 0.35)',
+        bottomColor: 'rgba(0, 230, 118, 0.0)',
+        lineColor: '#00E676',
+        lineWidth: 2,
+        crosshairMarkerVisible: true,
+      });
+
+      new ResizeObserver(() => resizeEquityChart()).observe(container);
+    }
+
+    function resizeEquityChart() {
+      if (eqChart) {
+        const c = document.getElementById("tvEquityChart");
+        eqChart.resize(c.clientWidth, c.clientHeight);
+      }
+    }
+
+    function renderEquityChart() {
+      if (!currentBacktest || !eqChart) return;
+
+      const raw = currentBacktest.equityCurve || [];
+      const data = [];
+      let lastTime = -1;
+
+      raw.forEach(p => {
+        let ep = parseToEpoch(p.time);
+        if (ep <= lastTime) ep = lastTime + 1;
+        data.push({ time: ep, value: p.balance });
+        lastTime = ep;
+      });
+
+      const finalBal = data.length > 0 ? data[data.length - 1].value : 1000;
+      const isProfit = finalBal >= 1000;
+      eqSeries.applyOptions({
+        topColor: isProfit ? 'rgba(0, 230, 118, 0.35)' : 'rgba(255, 23, 68, 0.35)',
+        lineColor: isProfit ? '#00E676' : '#FF1744',
+      });
+
+      eqSeries.setData(data);
+      eqChart.timeScale().fitContent();
+    }
+
+    function updateMetricsSidebar() {
+      if (!currentBacktest) return;
+      const m = currentBacktest.metrics;
+
+      const pnlEl = document.getElementById("mPnl");
+      const sign = m.netProfit >= 0 ? "+" : "";
+      pnlEl.textContent = `${sign}$${m.netProfit.toLocaleString()}`;
+      pnlEl.className = `text-base font-bold font-mono ${m.netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+
+      document.getElementById("mWinRate").textContent = `${m.winRate}%`;
+      document.getElementById("mProfitFactor").textContent = m.profitFactor > 50 ? "> 50" : m.profitFactor.toFixed(2);
+      document.getElementById("mTotalTrades").textContent = m.totalTrades;
+      document.getElementById("mWinLoss").textContent = `${m.wins}W \u2022 ${m.losses}L \u2022 ${m.pending} Neither`;
+      document.getElementById("mDrawdown").textContent = `${m.maxDrawdownPct}%`;
+      document.getElementById("mDrawdownAmt").textContent = `-$${m.maxDrawdown.toLocaleString()}`;
+      document.getElementById("mFinalBalance").textContent = `$${m.finalBalance.toLocaleString()}`;
+    }
+
+    document.querySelectorAll(".eq-filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".eq-filter").forEach(b => {
+          b.className = "eq-filter py-1 rounded font-medium text-gray-400 hover:text-white";
+        });
+        btn.className = "eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#252525]";
+        eqFilterMode = btn.dataset.eqFilter;
+      });
+    });
+
+    // -----------------------------------------------------------------
+    // TAB 3: PATTERN CHARTS (ONE-BY-ONE TRADE INSPECTOR WITH VERTICAL LINES)
+    // -----------------------------------------------------------------
+    let patternChart = null;
+    let patternCandleSeries = null;
+    let patternActiveVLines = [];
+    let patternActiveSwingPoints = [];
+
+    const patternTradeSelect = document.getElementById("patternTradeSelect");
+    const patternFilterSelect = document.getElementById("patternFilterSelect");
+    const btnPrevTrade = document.getElementById("btnPrevTrade");
+    const btnNextTrade = document.getElementById("btnNextTrade");
+    const tvPatternOverlayCanvas = document.getElementById("tvPatternOverlayCanvas");
+
+    function initPatternChart() {
+      const container = document.getElementById("tvPatternChart");
+      if (patternChart) patternChart.remove();
+
+      patternChart = LightweightCharts.createChart(container, {
+        layout: {
+          background: { type: 'solid', color: '#121212' },
+          textColor: '#EEEEEE',
+          fontSize: 11,
+          fontFamily: "'Segoe UI', sans-serif",
+        },
+        grid: {
+          vertLines: { color: '#1A1A1A' },
+          horzLines: { color: '#1A1A1A' },
+        },
+        rightPriceScale: {
+          borderColor: '#2C2C2C',
+          scaleMargins: { top: 0.15, bottom: 0.15 },
+        },
+        timeScale: {
+          borderColor: '#2C2C2C',
+          timeVisible: true,
+          secondsVisible: false,
+          rightOffset: 20,
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      });
+
+      patternCandleSeries = patternChart.addCandlestickSeries({
+        upColor: '#00E676', downColor: '#FF1744',
+        borderUpColor: '#00E676', borderDownColor: '#FF1744',
+        wickUpColor: '#00E676',   wickDownColor: '#FF1744',
+      });
+
+      // Synchronize canvas overlay on scroll, pan, zoom
+      patternChart.timeScale().subscribeVisibleTimeRangeChange(() => renderPatternVLines());
+      patternChart.timeScale().subscribeVisibleLogicalRangeChange(() => renderPatternVLines());
+
+      new ResizeObserver(() => {
+        resizePatternChart();
+        renderPatternVLines();
+      }).observe(container);
+
+      if (currentBacktest && currentBacktest.candles) {
+        loadPatternCandles();
+      }
+    }
+
+    function resizePatternChart() {
+      if (patternChart) {
+        const c = document.getElementById("tvPatternChart");
+        patternChart.resize(c.clientWidth, c.clientHeight);
+      }
+    }
+
+    function renderPatternVLines() {
+      renderVerticalLinesOnCanvas(tvPatternOverlayCanvas, patternChart, patternActiveVLines, patternActiveSwingPoints, patternCandleSeries);
+    }
+
+    function loadPatternCandles() {
+      if (!currentBacktest || !patternCandleSeries) return;
+      const raw = currentBacktest.candles || [];
+      const parsed = [];
+      let lastTime = -1;
+
+      raw.forEach(c => {
+        const ep = parseToEpoch(c.time);
+        if (ep > lastTime) {
+          parsed.push({
+            time: ep,
+            open: Number(c.Open || c.open),
+            high: Number(c.High || c.high),
+            low: Number(c.Low || c.low),
+            close: Number(c.Close || c.close),
+          });
+          lastTime = ep;
+        }
+      });
+
+      patternCandleSeries.setData(parsed);
+    }
+
+    function populatePatternTradesDropdown() {
+      if (!currentBacktest || !currentBacktest.trades) return;
+      patternTradeSelect.innerHTML = "";
+
+      const f = patternFilterSelect.value;
+      if (f === "Buys") {
+        filteredTradesList = allTradesList.filter(t => t.type === "BUY" || t.sl < t.entry);
+      } else if (f === "Sells") {
+        filteredTradesList = allTradesList.filter(t => t.type === "SELL" || t.sl > t.entry);
+      } else if (f === "Profits") {
+        filteredTradesList = allTradesList.filter(t => t.result === "TP");
+      } else if (f === "Losses") {
+        filteredTradesList = allTradesList.filter(t => t.result === "SL");
+      } else {
+        filteredTradesList = [...allTradesList];
+      }
+
+      filteredTradesList.forEach((t, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        const sign = t.pnl >= 0 ? "+" : "";
+        opt.textContent = `#${t.id}: ${t.time} | ${t.type} ${t.result} @ ${t.entry.toFixed(5)} (${sign}$${t.pnl})`;
+        patternTradeSelect.appendChild(opt);
+      });
+
+      if (filteredTradesList.length > 0) {
+        currentTradeIndex = 0;
+        patternTradeSelect.value = 0;
+        renderSelectedPatternTrade();
+      }
+    }
+
+    function renderSelectedPatternTrade() {
+      if (filteredTradesList.length === 0 || !patternChart) return;
+      const t = filteredTradesList[currentTradeIndex];
+      if (!t) return;
+
+      // Update banner pill
+      document.getElementById("ptbIndex").textContent = `Trade #${t.id}`;
+      document.getElementById("ptbTime").textContent = `Time: ${t.time}`;
+      document.getElementById("ptbType").textContent = `${t.type} LIMIT`;
+      document.getElementById("ptbType").className = t.type === "BUY" ? "text-emerald-400 font-bold" : "text-rose-400 font-bold";
+      document.getElementById("ptbEntry").textContent = `Entry: ${t.entry.toFixed(5)}`;
+      document.getElementById("ptbSl").textContent = `SL: ${t.sl.toFixed(5)}`;
+      document.getElementById("ptbTp").textContent = `TP: ${t.tp.toFixed(5)}`;
+      document.getElementById("ptbResult").textContent = `Result: ${t.result} (${t.pnl >= 0 ? "+" : ""}$${t.pnl})`;
+      document.getElementById("ptbResult").className = t.result === "TP" ? "font-bold text-emerald-400" : (t.result === "SL" ? "font-bold text-rose-400" : "font-bold text-cyan-300");
+      document.getElementById("ptbBalance").textContent = `Balance: $${t.balance.toLocaleString()}`;
+
+      // Remove prior price lines
+      activePriceLines.forEach(l => patternCandleSeries.removePriceLine(l));
+      activePriceLines = [];
+
+      // Create Horizontal Entry, TP, and SL lines (matching gui.py)
+      const entryLine = patternCandleSeries.createPriceLine({
+        price: t.entry,
+        color: '#00ADB5',
+        lineWidth: 1.5,
+        lineStyle: LightweightCharts.LineStyle.Solid,
+        axisLabelVisible: true,
+        title: `ENTRY #${t.id} (${t.entry.toFixed(5)})`,
+      });
+
+      const tpLine = patternCandleSeries.createPriceLine({
+        price: t.tp,
+        color: '#00E676',
+        lineWidth: 1.5,
+        lineStyle: LightweightCharts.LineStyle.Dashed,
+        axisLabelVisible: true,
+        title: `TP (${t.tp.toFixed(5)})`,
+      });
+
+      const slLine = patternCandleSeries.createPriceLine({
+        price: t.sl,
+        color: '#FF1744',
+        lineWidth: 1.5,
+        lineStyle: LightweightCharts.LineStyle.Dashed,
+        axisLabelVisible: true,
+        title: `SL (${t.sl.toFixed(5)})`,
+      });
+
+      activePriceLines.push(entryLine, tpLine, slLine);
+
+      // Single trade marker arrow on the entry/signal candle
+      const tEpoch = parseToEpoch(t.time);
+      const isBuy = t.type === "BUY" || t.sl < t.entry;
+      patternCandleSeries.setMarkers([{
+        time: tEpoch,
+        position: isBuy ? 'belowBar' : 'aboveBar',
+        color: isBuy ? '#00E676' : '#FF1744',
+        shape: isBuy ? 'arrowUp' : 'arrowDown',
+        text: `${t.type} #${t.id} [${t.result}] @ ${t.entry.toFixed(5)}`,
+      }]);
+
+      // ── CONSTRUCT THE 3 VERTICAL LINES (START, ENTRY, EXIT) ────────
+      patternActiveVLines = [];
+
+      // 1. Trade Start / Signal Time
+      const sigEpoch = parseToEpoch(t.sig_time || t.time);
+      if (sigEpoch) {
+        const d = new Date(sigEpoch * 1000);
+        const timeStr = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+        patternActiveVLines.push({
+          time: sigEpoch,
+          color: '#FFD600', // Yellow
+          label: t.result === 'Pending' ? `START (${timeStr}) · PENDING FILL` : `START (${timeStr})`,
+          yOffset: 6
+        });
+      }
+
+      // 2. Order Entry Fill Time
+      if (t.entry_time) {
+        const entryEpoch = parseToEpoch(t.entry_time);
+        if (entryEpoch) {
+          patternActiveVLines.push({
+            time: entryEpoch,
+            color: '#00B0FF', // Cyan
+            label: `ENTRY @ ${Number(t.entry).toFixed(2)}`,
+            yOffset: 28 // Staggered to prevent overlap with start pill
+          });
+        }
+      }
+
+      // 3. Position Exit Close Time (TP or SL)
+      if (t.exit_time) {
+        const exitEpoch = parseToEpoch(t.exit_time);
+        if (exitEpoch) {
+          const isTP = t.result === 'TP';
+          const exitP = t.exit_price || (isTP ? t.tp : t.sl);
+          patternActiveVLines.push({
+            time: exitEpoch,
+            color: isTP ? '#00E676' : '#FF1744', // Green for TP, Red for SL
+            label: `EXIT (${t.result}) @ ${Number(exitP).toFixed(2)}`,
+            yOffset: 6
+          });
+        }
+      }
+
+      // Key swing points that caused this resulting trade setup
+      patternActiveSwingPoints = t.swing_points || [];
+
+      // Update banner pill with Cause Swings sequence
+      const swingsEl = document.getElementById("ptbSwings");
+      if (swingsEl) {
+        if (patternActiveSwingPoints.length > 0) {
+          const swingSummary = patternActiveSwingPoints.map((sw, idx) => {
+            const ep = parseToEpoch(sw.time);
+            const d = new Date(ep * 1000);
+            const tStr = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+            const col = sw.type === 'High' ? 'text-rose-400' : 'text-emerald-400';
+            return `<span class="${col} font-bold">✕ ${sw.type} #${idx + 1}: ${Number(sw.price).toFixed(2)} <span class="text-gray-400 font-normal">(${tStr})</span></span>`;
+          }).join(' <span class="text-gray-600 font-bold">&rarr;</span> ');
+          swingsEl.innerHTML = `<span class="text-cyan-400 font-bold">Cause Swings:</span> ${swingSummary}`;
+        } else {
+          swingsEl.innerHTML = `<span class="text-cyan-400 font-bold">Cause Swings:</span> <span class="text-gray-500">None detected prior to breakout</span>`;
+        }
+      }
+
+      // Center chart range around the trade lifecycle AND its cause swing points
+      let earliestEpoch = sigEpoch || tEpoch;
+      if (patternActiveSwingPoints.length > 0) {
+        patternActiveSwingPoints.forEach(sw => {
+          const ep = parseToEpoch(sw.time);
+          if (ep && ep < earliestEpoch) earliestEpoch = ep;
+        });
+      }
+
+      const barSecs = 300; // 5m
+      const startRange = earliestEpoch ? earliestEpoch - 12 * barSecs : (tEpoch - 3600 * 4);
+      const endRange = (t.exit_time ? parseToEpoch(t.exit_time) : tEpoch) + 25 * barSecs;
+
+      patternChart.timeScale().setVisibleRange({
+        from: startRange,
+        to: endRange,
+      });
+
+      renderPatternVLines();
+    }
+
+    patternTradeSelect.addEventListener("change", (e) => {
+      currentTradeIndex = parseInt(e.target.value) || 0;
+      renderSelectedPatternTrade();
+    });
+
+    patternFilterSelect.addEventListener("change", () => {
+      populatePatternTradesDropdown();
+    });
+
+    btnPrevTrade.addEventListener("click", () => {
+      if (currentTradeIndex > 0) {
+        currentTradeIndex--;
+        patternTradeSelect.value = currentTradeIndex;
+        renderSelectedPatternTrade();
+      }
+    });
+
+    btnNextTrade.addEventListener("click", () => {
+      if (currentTradeIndex < filteredTradesList.length - 1) {
+        currentTradeIndex++;
+        patternTradeSelect.value = currentTradeIndex;
+        renderSelectedPatternTrade();
+      }
+    });
+
+    // Keyboard navigation (<- and -> arrow keys matching desktop gui.py)
+    window.addEventListener("keydown", (e) => {
+      if (activeTabName !== "patterns") return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        btnPrevTrade.click();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        btnNextTrade.click();
+      }
+    });
+
+    document.getElementById("btnPatternZoomFit").addEventListener("click", () => {
+      if (patternChart) patternChart.timeScale().fitContent();
+    });
+
+    // -----------------------------------------------------------------
+    // TAB 4: LIVE REPLAY (COMPLETE REPLAY CODE ARCHITECTURE FROM GUI.PY)
+    // -----------------------------------------------------------------
+    let replayChart = null;
+    let replayCandleSeries = null;
+    let rIdx = 0;
+    let replayIsPlaying = false;
+    let replaySpd = 1;
+    let replayTimer = null;
+    let repBal = 1000.0, peakRepBal = 1000.0, repWins = 0, repLosses = 0, lastRepTrade = null;
+    let repFilterType = 'all';
+    let activeReplayTrades = [];
+    let repCandles = [];
+    let repTrades = [];
+    let repTradeSeriesList = [];
+    let repBidLine = null, repAskLine = null;
+    let replayActiveVLines = [];
+    let replayActiveSwingPoints = [];
+
+    const tvReplayOverlayCanvas = document.getElementById("tvReplayOverlayCanvas");
+
+    function initReplayChart() {
+      const container = document.getElementById("tvReplayChart");
+      if (replayChart) replayChart.remove();
+
+      replayChart = LightweightCharts.createChart(container, {
+        layout: {
+          background: { type: 'solid', color: '#0D0D0D' },
+          textColor: '#888888',
+          fontSize: 11,
+          fontFamily: "'Segoe UI', sans-serif",
+        },
+        grid: { vertLines: { color: '#141414' }, horzLines: { color: '#141414' } },
+        rightPriceScale: { borderColor: '#1E1E1E' },
+        timeScale: {
+          borderColor: '#1E1E1E',
+          timeVisible: true,
+          secondsVisible: false,
+          rightOffset: 12,
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      });
+
+      replayCandleSeries = replayChart.addCandlestickSeries({
+        upColor: '#00E676', downColor: '#FF1744',
+        borderUpColor: '#00E676', borderDownColor: '#FF1744',
+        wickUpColor: '#00C853',   wickDownColor: '#D50000',
+      });
+
+      replayChart.timeScale().subscribeVisibleTimeRangeChange(() => renderReplayVLines());
+      replayChart.timeScale().subscribeVisibleLogicalRangeChange(() => renderReplayVLines());
+
+      new ResizeObserver(() => {
+        resizeReplayChart();
+        renderReplayVLines();
+      }).observe(container);
+
+      initReplayEngineData();
+    }
+
+    function resizeReplayChart() {
+      if (replayChart) {
+        const c = document.getElementById("tvReplayChart");
+        replayChart.resize(c.clientWidth, c.clientHeight);
+      }
+    }
+
+    function renderReplayVLines() {
+      renderVerticalLinesOnCanvas(tvReplayOverlayCanvas, replayChart, replayActiveVLines, replayActiveSwingPoints, replayCandleSeries);
+    }
+
+    function initReplayEngineData() {
+      if (!currentBacktest) return;
+      const rawC = currentBacktest.candles || [];
+      const rawT = currentBacktest.trades || [];
+
+      repCandles = [];
+      let lastT = -1;
+      rawC.forEach(c => {
+        const ep = parseToEpoch(c.time);
+        if (ep > lastT) {
+          const closeP = Number(c.Close || c.close);
+          repCandles.push({
+            time: ep,
+            open: Number(c.Open || c.open),
+            high: Number(c.High || c.high),
+            low: Number(c.Low || c.low),
+            close: closeP,
+            ask: Number((closeP + 0.05).toFixed(5)),
+          });
+          lastT = ep;
+        }
+      });
+
+      repTrades = rawT.map(t => {
+        const ep = parseToEpoch(t.time);
+        return {
+          id: t.id,
+          time: ep,
+          timeStr: t.time,
+          entry: Number(t.entry),
+          sl: Number(t.sl),
+          tp: Number(t.tp),
+          result: t.result,
+          balance: Number(t.balance),
+          pnl: Number(t.pnl),
+          entry_time: t.entry_time ? parseToEpoch(t.entry_time) : null,
+          exit_time: t.exit_time ? parseToEpoch(t.exit_time) : null,
+          sig_time: ep,
+          swing_points: t.swing_points || [],
+        };
+      });
+
+      // Map lifecycles across replay candles
+      initReplayTradeLifecycles();
+      drawReplaySeekMarkers();
+      drawReplayTradeDropdown();
+      resetReplay();
+    }
+
+    function initReplayTradeLifecycles() {
+      for (let t of repTrades) {
+        t.sigIdx = repCandles.findIndex(c => c.time === t.time);
+        if (t.sigIdx === -1) continue;
+
+        const isBuy = t.sl < t.entry;
+
+        // Entry index
+        t.entryIdx = -1;
+        for (let i = t.sigIdx + 1; i < repCandles.length; i++) {
+          const c = repCandles[i];
+          if (isBuy ? (c.low <= t.entry) : (c.high >= t.entry)) {
+            t.entryIdx = i;
+            break;
+          }
+        }
+
+        // Exit index
+        t.exitIdx = -1;
+        t.exitReason = null;
+        if (t.entryIdx !== -1) {
+          for (let i = t.entryIdx; i < repCandles.length; i++) {
+            const c = repCandles[i];
+            const hitSL = isBuy ? (c.low <= t.sl) : (c.high >= t.sl);
+            const hitTP = isBuy ? (c.high >= t.tp) : (c.low <= t.tp);
+
+            if (hitSL && t.result === 'SL') {
+              t.exitIdx = i;
+              t.exitReason = 'SL';
+              break;
+            } else if (hitTP && t.result === 'TP') {
+              t.exitIdx = i;
+              t.exitReason = 'TP';
+              break;
+            } else if (hitSL || hitTP) {
+              t.exitIdx = i;
+              t.exitReason = hitSL ? 'SL' : 'TP';
+              break;
+            }
+          }
+        }
+      }
+
+      activeReplayTrades = [...repTrades];
+    }
+
+    function drawReplaySeekMarkers() {
+      const progWrap = document.getElementById('prog-wrap');
+      document.querySelectorAll('.seek-marker').forEach(m => m.remove());
+
+      for (let t of activeReplayTrades) {
+        if (t.sigIdx === -1) continue;
+
+        const idx = t.entryIdx !== -1 ? t.entryIdx : t.sigIdx;
+        const pct = (idx / repCandles.length) * 100;
+
+        const marker = document.createElement('div');
+        marker.className = 'seek-marker';
+        marker.style.left = pct + '%';
+
+        const isTP = t.result === 'TP';
+        marker.style.background = t.entryIdx !== -1 ? (isTP ? '#00E676' : '#FF1744') : '#00B0FF';
+        marker.title = `${t.entryIdx !== -1 ? t.result : 'PENDING'} @ ${fmtR(t.entry)} (Click to jump)`;
+
+        marker.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const target = t.entryIdx !== -1 ? Math.max(0, t.entryIdx - 10) : Math.max(0, t.sigIdx - 5);
+          resetReplay();
+          advanceReplay(target);
+          if (replayChart) replayChart.timeScale().scrollToRealTime();
+        });
+
+        progWrap.appendChild(marker);
+      }
+    }
+
+    function changeReplayFilter(type) {
+      repFilterType = type;
+      if (type === 'all') {
+        activeReplayTrades = repTrades;
+      } else if (type === 'buys') {
+        activeReplayTrades = repTrades.filter(t => t.sl < t.entry);
+      } else if (type === 'sells') {
+        activeReplayTrades = repTrades.filter(t => t.sl > t.entry);
+      }
+      resetReplay();
+      drawReplaySeekMarkers();
+      drawReplayTradeDropdown();
+    }
+
+    function drawReplayTradeDropdown() {
+      const sel = document.getElementById('sel-trade');
+      sel.innerHTML = '<option value="">-- Choose Setup --</option>';
+
+      activeReplayTrades.forEach((t, i) => {
+        if (t.sigIdx === -1) return;
+        const isBuy = t.sl < t.entry;
+        const typeStr = isBuy ? 'BUY' : 'SELL';
+        const d = new Date(t.time * 1000);
+        const dateStr = d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0') + '-' + String(d.getUTCDate()).padStart(2,'0') + ' ' + String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `#${t.id || i+1}: ${typeStr} ${t.result} @ ${fmtR(t.entry)} (${dateStr})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function jumpToReplayTrade(idxStr) {
+      if (idxStr === '') return;
+      const idx = parseInt(idxStr);
+      const t = activeReplayTrades[idx];
+      if (!t) return;
+      const target = t.entryIdx !== -1 ? Math.max(0, t.entryIdx - 10) : Math.max(0, t.sigIdx - 5);
+      resetReplay();
+      advanceReplay(target);
+      if (replayChart) replayChart.timeScale().scrollToRealTime();
+      document.getElementById('sel-trade').value = '';
+    }
+
+    function nextReplayTrade() {
+      if (!activeReplayTrades.length) return;
+      const sorted = activeReplayTrades.filter(t => t.sigIdx !== -1).sort((a, b) => a.sigIdx - b.sigIdx);
+      const next = sorted.find(t => t.sigIdx > rIdx);
+      if (!next) return;
+      const target = next.entryIdx !== -1 ? Math.max(0, next.entryIdx - 10) : Math.max(0, next.sigIdx - 5);
+      resetReplay();
+      advanceReplay(target);
+      if (replayChart) replayChart.timeScale().scrollToRealTime();
+    }
+
+    function prevReplayTrade() {
+      if (!activeReplayTrades.length) return;
+      const sorted = activeReplayTrades.filter(t => t.sigIdx !== -1).sort((a, b) => a.sigIdx - b.sigIdx);
+      const prev = sorted.reverse().find(t => t.sigIdx < rIdx);
+      if (!prev) return;
+      const target = prev.entryIdx !== -1 ? Math.max(0, prev.entryIdx - 10) : Math.max(0, prev.sigIdx - 5);
+      resetReplay();
+      advanceReplay(target);
+      if (replayChart) replayChart.timeScale().scrollToRealTime();
+    }
+
+    function updReplayStateAndMetrics() {
+      repBal = 1000.0;
+      peakRepBal = 1000.0;
+      repWins = 0;
+      repLosses = 0;
+      lastRepTrade = null;
+
+      for (let t of activeReplayTrades) {
+        if (t.sigIdx === -1) continue;
+
+        if (t.exitIdx !== -1 && rIdx >= t.exitIdx) {
+          repBal = t.balance;
+          if (repBal > peakRepBal) peakRepBal = repBal;
+          if (t.result === 'TP') repWins++; else repLosses++;
+          lastRepTrade = t;
+        }
+      }
+
+      const pnl = repBal - 1000.0;
+      const tot = repWins + repLosses;
+      const wr = tot > 0 ? (repWins / tot * 100).toFixed(1) : '0.0';
+      const dd = peakRepBal > 0 ? ((peakRepBal - repBal) / peakRepBal * 100).toFixed(1) : '0.0';
+
+      document.getElementById('rep-bal').textContent = '$' + fmt(repBal);
+      const pe = document.getElementById('rep-pnl');
+      pe.textContent = fmtP(pnl);
+      pe.className = 'text-sm font-bold ' + (pnl >= 0 ? 'text-emerald-400' : 'text-rose-400');
+      document.getElementById('rep-wins').textContent = repWins;
+      document.getElementById('rep-losses').textContent = repLosses;
+      document.getElementById('rep-wr').textContent = wr + '%';
+      document.getElementById('rep-dd').textContent = dd + '%';
+
+      if (lastRepTrade) {
+        const le = document.getElementById('rep-last');
+        le.textContent = `${lastRepTrade.result} @ ${fmtR(lastRepTrade.entry)}`;
+        le.className = 'text-sm font-bold ' + (lastRepTrade.result === 'TP' ? 'text-emerald-400' : 'text-rose-400');
+      } else {
+        const le = document.getElementById('rep-last');
+        le.textContent = '—';
+        le.className = 'text-sm font-bold text-gray-400';
+      }
+
+      const pct = repCandles.length > 0 ? (rIdx / repCandles.length) * 100 : 0;
+      document.getElementById('prog').style.width = pct + '%';
+      document.getElementById('prog-lbl').textContent = rIdx.toLocaleString() + ' / ' + repCandles.length.toLocaleString();
+    }
+
+    function updReplayTradeSeries() {
+      if (!replayChart) return;
+      for (let t of repTrades) {
+        if (t.sigIdx === -1) continue;
+
+        const isActive = activeReplayTrades.includes(t);
+        if (rIdx < t.sigIdx || !isActive) {
+          if (t.seriesCreated) {
+            replayChart.removeSeries(t.entrySeries);
+            replayChart.removeSeries(t.tpSeries);
+            replayChart.removeSeries(t.slSeries);
+            t.seriesCreated = false;
+          }
+          continue;
+        }
+
+        if (!t.seriesCreated) {
+          t.entrySeries = replayChart.addLineSeries({
+            color: '#00B0FF',
+            lineWidth: 2,
+            lineStyle: LightweightCharts.LineStyle.Solid,
+            priceLineVisible: false,
+            lastPriceAnimationMode: LightweightCharts.LastPriceAnimationMode.Disabled,
+            crosshairMarkerVisible: false,
+          });
+          t.tpSeries = replayChart.addLineSeries({
+            color: '#00E676',
+            lineWidth: 1.5,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastPriceAnimationMode: LightweightCharts.LastPriceAnimationMode.Disabled,
+            crosshairMarkerVisible: false,
+          });
+          t.slSeries = replayChart.addLineSeries({
+            color: '#FF1744',
+            lineWidth: 1.5,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastPriceAnimationMode: LightweightCharts.LastPriceAnimationMode.Disabled,
+            crosshairMarkerVisible: false,
+          });
+          t.seriesCreated = true;
+          repTradeSeriesList.push(t);
+        }
+
+        const start = t.sigIdx;
+        let end = rIdx;
+        if (t.exitIdx !== -1 && rIdx >= t.exitIdx) {
+          end = t.exitIdx;
+        }
+
+        const entryData = [];
+        const tpData = [];
+        const slData = [];
+
+        for (let i = start; i <= end; i++) {
+          const time = repCandles[i].time;
+          entryData.push({ time: time, value: t.entry });
+          tpData.push({ time: time, value: t.tp });
+          slData.push({ time: time, value: t.sl });
+        }
+
+        t.entrySeries.setData(entryData);
+        t.tpSeries.setData(tpData);
+        t.slSeries.setData(slData);
+      }
+    }
+
+    function updReplayMarkersAndVLines() {
+      if (!replayCandleSeries) return;
+      const activeMarkers = [];
+      replayActiveVLines = [];
+      replayActiveSwingPoints = [];
+
+      for (let t of activeReplayTrades) {
+        if (t.sigIdx === -1) continue;
+
+        // Trade Start Signal reached: show cause swing points
+        if (rIdx >= t.sigIdx && (t.exitIdx === -1 || rIdx <= t.exitIdx + 25)) {
+          if (t.swing_points && t.swing_points.length > 0) {
+            replayActiveSwingPoints.push(...t.swing_points);
+          }
+        }
+
+        // Trade Start Signal reached
+        if (rIdx >= t.sigIdx) {
+          const isBuy = t.sl < t.entry;
+          activeMarkers.push({
+            time: t.time,
+            position: isBuy ? 'belowBar' : 'aboveBar',
+            color: '#00B0FF',
+            shape: isBuy ? 'arrowUp' : 'arrowDown',
+            text: (isBuy ? 'BUY' : 'SELL') + ' LIMIT @ ' + fmtR(t.entry),
+          });
+
+          // Draw Start Vertical Line
+          const d = new Date(t.time * 1000);
+          const timeStr = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+          replayActiveVLines.push({
+            time: t.time,
+            color: '#FFD600',
+            label: `START (${timeStr})`,
+            yOffset: 6,
+          });
+        }
+
+        // Trade Filled Entry reached
+        if (t.entryIdx !== -1 && rIdx >= t.entryIdx) {
+          const isBuy = t.sl < t.entry;
+          activeMarkers.push({
+            time: repCandles[t.entryIdx].time,
+            position: isBuy ? 'belowBar' : 'aboveBar',
+            color: '#FFD600',
+            shape: 'circle',
+            text: 'FILLED @ ' + fmtR(t.entry),
+          });
+
+          // Draw Entry Vertical Line
+          replayActiveVLines.push({
+            time: repCandles[t.entryIdx].time,
+            color: '#00B0FF',
+            label: `ENTRY @ ${Number(t.entry).toFixed(2)}`,
+            yOffset: 28,
+          });
+        }
+
+        // Trade Exit reached
+        if (t.exitIdx !== -1 && rIdx >= t.exitIdx) {
+          const isTP = t.exitReason === 'TP';
+          activeMarkers.push({
+            time: repCandles[t.exitIdx].time,
+            position: isTP ? 'aboveBar' : 'belowBar',
+            color: isTP ? '#00E676' : '#FF1744',
+            shape: isTP ? 'arrowUp' : 'arrowDown',
+            text: t.exitReason + ' @ ' + fmtR(isTP ? t.tp : t.sl),
+          });
+
+          // Draw Exit Vertical Line
+          replayActiveVLines.push({
+            time: repCandles[t.exitIdx].time,
+            color: isTP ? '#00E676' : '#FF1744',
+            label: `EXIT (${t.exitReason}) @ ${Number(isTP ? t.tp : t.sl).toFixed(2)}`,
+            yOffset: 6,
+          });
+        }
+      }
+
+      activeMarkers.sort((a, b) => a.time - b.time);
+      replayCandleSeries.setMarkers(activeMarkers);
+      renderReplayVLines();
+    }
+
+    function advanceReplay(n) {
+      rIdx = Math.min(Math.max(0, rIdx + n), repCandles.length);
+      if (replayCandleSeries) {
+        replayCandleSeries.setData(repCandles.slice(0, rIdx));
+      }
+
+      // Update ticking Bid and Ask lines
+      if (repBidLine) {
+        replayCandleSeries.removePriceLine(repBidLine);
+        repBidLine = null;
+      }
+      if (repAskLine) {
+        replayCandleSeries.removePriceLine(repAskLine);
+        repAskLine = null;
+      }
+
+      if (rIdx > 0) {
+        const c = repCandles[rIdx - 1];
+        repBidLine = replayCandleSeries.createPriceLine({
+          price: c.close,
+          color: '#FF1744',
+          lineWidth: 1.5,
+          lineStyle: LightweightCharts.LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: 'BID',
+        });
+        repAskLine = replayCandleSeries.createPriceLine({
+          price: c.ask,
+          color: '#00B0FF',
+          lineWidth: 1.5,
+          lineStyle: LightweightCharts.LineStyle.Dotted,
+          axisLabelVisible: true,
+          title: 'ASK',
+        });
+
+        document.getElementById('repBidVal').textContent = `BID: ${c.close.toFixed(2)}`;
+        document.getElementById('repAskVal').textContent = `ASK: ${c.ask.toFixed(2)}`;
+        document.getElementById('replayOhlcHud').textContent = `O: ${c.open.toFixed(2)} H: ${c.high.toFixed(2)} L: ${c.low.toFixed(2)} C: ${c.close.toFixed(2)}`;
+      }
+
+      updReplayTradeSeries();
+      updReplayMarkersAndVLines();
+      updReplayStateAndMetrics();
+    }
+
+    function replayTick() {
+      if (!replayIsPlaying) return;
+      if (rIdx >= repCandles.length) {
+        pauseReplay();
+        updReplayStateAndMetrics();
+        return;
+      }
+
+      if (replaySpd === 0) {
+        advanceReplay(repCandles.length - rIdx);
+        if (replayChart) replayChart.timeScale().scrollToRealTime();
+        pauseReplay();
+        return;
+      } else {
+        advanceReplay(replaySpd);
+        if (replayChart) replayChart.timeScale().scrollToRealTime();
+        const dl = replaySpd <= 1 ? 80 : replaySpd <= 5 ? 28 : replaySpd <= 25 ? 10 : 3;
+        replayTimer = setTimeout(replayTick, dl);
+      }
+    }
+
+    function togglePlay() {
+      replayIsPlaying = !replayIsPlaying;
+      const b = document.getElementById('btnReplayPlay');
+      if (replayIsPlaying) {
+        b.textContent = '⏸ PAUSE';
+        b.className = 'stop-btn py-1 px-3.5 font-bold';
+        replayTick();
+      } else {
+        b.textContent = '▶ PLAY';
+        b.className = 'action-btn py-1 px-3.5 font-bold';
+        clearTimeout(replayTimer);
+      }
+    }
+
+    function pauseReplay() {
+      replayIsPlaying = false;
+      clearTimeout(replayTimer);
+      const b = document.getElementById('btnReplayPlay');
+      b.textContent = '▶ PLAY';
+      b.className = 'action-btn py-1 px-3.5 font-bold';
+    }
+
+    function resetReplay() {
+      pauseReplay();
+      rIdx = 0;
+      if (replayChart) {
+        repTradeSeriesList.forEach(s => {
+          if (s.entrySeries) replayChart.removeSeries(s.entrySeries);
+          if (s.tpSeries) replayChart.removeSeries(s.tpSeries);
+          if (s.slSeries) replayChart.removeSeries(s.slSeries);
+        });
+      }
+      repTradeSeriesList = [];
+      for (let t of repTrades) {
+        t.seriesCreated = false;
+        t.entrySeries = null;
+        t.tpSeries = null;
+        t.slSeries = null;
+      }
+      advanceReplay(0);
+    }
+
+    function seekTo(event) {
+      const wrap = document.getElementById('prog-wrap');
+      const rect = wrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      const target = Math.floor(ratio * repCandles.length);
+      resetReplay();
+      advanceReplay(target);
+      if (replayChart) replayChart.timeScale().scrollToRealTime();
+    }
+
+    function setSpd(spd, btn) {
+      document.querySelectorAll('.rep-spd-btn').forEach(b => {
+        b.className = 'rep-spd-btn px-2 py-0.5 rounded text-gray-400';
+      });
+      btn.className = 'rep-spd-btn px-2 py-0.5 rounded text-cyan-300 bg-[#252525] font-bold';
+      replaySpd = spd;
+      if (replayIsPlaying) {
+        clearTimeout(replayTimer);
+        replayTick();
+      }
+    }
+
+    // Bind replay controls
+    document.getElementById('btnReplayReset').addEventListener('click', resetReplay);
+    document.getElementById('btnReplayPlay').addEventListener('click', togglePlay);
+    document.getElementById('sel-filter').addEventListener('change', e => changeReplayFilter(e.target.value));
+    document.getElementById('sel-trade').addEventListener('change', e => jumpToReplayTrade(e.target.value));
+    document.getElementById('btnPrevReplayTrade').addEventListener('click', prevReplayTrade);
+    document.getElementById('btnNextReplayTrade').addEventListener('click', nextReplayTrade);
+    document.querySelectorAll('.rep-spd-btn').forEach(btn => {
+      btn.addEventListener('click', () => setSpd(parseInt(btn.dataset.repSpd), btn));
+    });
+    document.getElementById('prog-wrap').addEventListener('click', seekTo);
+
+    // -----------------------------------------------------------------
+    // TAB 5: BATCH LEADERBOARD
+    // -----------------------------------------------------------------
+    async function loadLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
+      tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-gray-500">Loading batch summary records...</td></tr>';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/batch-summary`);
+        const rows = await res.json();
+        tbody.innerHTML = "";
+
+        rows.sort((a, b) => b["Final Balance"] - a["Final Balance"]);
+
+        rows.forEach((r, idx) => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-[#1E1E1E] transition";
+          const pnl = r["Final Balance"] - 1000.0;
+          const isProfitable = pnl >= 0;
+          const pnlColor = isProfitable ? "text-emerald-400" : "text-rose-400";
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 font-bold text-gray-400">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${r["Symbol"]}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-gray-800 text-cyan-300 font-bold border border-gray-700">${r["Timeframe"]}</span></td>
+            <td class="py-2.5 px-3 text-gray-400 font-sans">${r["Strategy"]}</td>
+            <td class="py-2.5 px-3">${r["Total Trades"]}</td>
+            <td class="py-2.5 px-3 text-gray-400">${r["Wins"]}W &bull; ${r["Losses"]}L</td>
+            <td class="py-2.5 px-3 font-bold ${r["Win Rate (%)"] >= 16 ? "text-emerald-400" : "text-amber-400"}">${r["Win Rate (%)"]}%</td>
+            <td class="py-2.5 px-3 font-semibold text-white">$${r["Final Balance"]}</td>
+            <td class="py-2.5 px-3 text-right font-bold ${pnlColor}">${isProfitable ? "+" : ""}$${pnl}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button class="view-btn px-2.5 py-1 rounded bg-cyan-950 text-cyan-400 hover:bg-cyan-900 border border-cyan-800 font-bold text-[11px] transition">
+                Analyze &rarr;
+              </button>
+            </td>
+          `;
+
+          tr.querySelector(".view-btn").addEventListener("click", () => {
+            const match = backtestsList.find(b => b.symbol === r["Symbol"] && b.timeframe === r["Timeframe"]);
+            if (match) {
+              savedBacktestsSelect.value = match.file;
+              loadBacktestDetail(match.file);
+              setTab("patterns");
+            }
+          });
+
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-4 text-center text-rose-400">Failed to load batch summary.</td></tr>';
+      }
+    }
+
+    document.getElementById("btnRefreshLeaderboard").addEventListener("click", loadLeaderboard);
+
+    // -----------------------------------------------------------------
+    // STRATEGY LAB — create / modify / optimize strategies from the UI
+    // -----------------------------------------------------------------
+    const BUILTIN_TEMPLATES = {
+      Noir: {
+        name: "Noir_Custom",
+        description: "Noir: short setup - lower low into a shrinking pullback after a down-leg.",
+        direction: "short",
+        params: [
+          { key: "min_swing_low_ratio", default: 1.1, min: 1.0, max: 2.0 },
+          { key: "max_swing_low_ratio", default: 3.0, min: 2.0, max: 5.0 },
+          { key: "min_swing_high_ratio", default: 1.2, min: 1.0, max: 2.5 },
+          { key: "max_swing_high_ratio", default: 3.0, min: 2.0, max: 5.0 },
+          { key: "sl_mult", default: 1.1, min: 1.0, max: 2.5 }
+        ],
+        conditions: [
+          "is_low",
+          "low_0 < low_1",
+          "low_2 > low_1",
+          "high_0 < high_1",
+          "(low_1 - low_0) > min_swing_low_ratio * (high_0 - low_1)",
+          "(low_1 - low_0) < max_swing_low_ratio * (high_0 - low_1)",
+          "(high_1 - low_1) > min_swing_high_ratio * (high_1 - low_2)",
+          "(high_1 - low_1) < max_swing_high_ratio * (high_1 - low_2)"
+        ],
+        entry: "high_2",
+        stop: "high_2 + sl_mult * (high_1 - low_2)"
+      },
+      Structure2: {
+        name: "Structure2_Custom",
+        description: "Break of Structure + Order Block retest (bull and bear).",
+        direction: "both",
+        params: [
+          { key: "min_expansion_ratio", default: 0.10, min: 0.0, max: 0.5 },
+          { key: "ob_retrace_level", default: 1.0, min: 0.5, max: 1.0 },
+          { key: "sl_fib", default: 0.272, min: 0.05, max: 0.5 }
+        ],
+        conditions: [
+          "(is_high & (high_0 > high_1) & (high_0 > low_0) & (low_0 < high_1) & ((high_1 - low_0) > 0) & ((high_0 - high_1) >= min_expansion_ratio * (high_1 - low_0))) | (is_low & (low_0 < low_1) & (low_0 < high_0) & (high_0 > low_1) & ((high_0 - low_1) > 0) & ((low_1 - low_0) >= min_expansion_ratio * (high_0 - low_1)))"
+        ],
+        entry: "where(is_high, high_0 - ob_retrace_level * (high_0 - low_0), low_0 + ob_retrace_level * (high_0 - low_0))",
+        stop: "where(is_high, low_0 - sl_fib * (high_0 - low_0), high_0 + sl_fib * (high_0 - low_0))"
+      },
+      BreakerBlock: {
+        name: "BreakerBlock_Custom",
+        description: "Breaker block short: prior low swept after a higher high.",
+        direction: "short",
+        params: [
+          { key: "min_range_ratio", default: 2.0, min: 1.0, max: 4.0 },
+          { key: "sl_fib", default: 0.272, min: 0.1, max: 0.6 }
+        ],
+        conditions: [
+          "is_low",
+          "low_0 < high_0",
+          "low_1 < high_0",
+          "high_1 > low_1",
+          "low_0 < low_1",
+          "high_1 < high_0",
+          "low_2 < low_1",
+          "(high_0 - low_0) > min_range_ratio * (high_0 - low_1)"
+        ],
+        entry: "low_1",
+        stop: "high_0 + sl_fib * (high_1 - low_1)"
+      },
+      DoubleTop: {
+        name: "DoubleTop_Custom",
+        description: "Double top short: two swing highs within a tolerance band (tan(x) ~ x).",
+        direction: "short",
+        params: [
+          { key: "min_range_ratio", default: 2.0, min: 1.0, max: 4.0 },
+          { key: "sl_fib", default: 0.272, min: 0.1, max: 0.6 },
+          { key: "tolerance", default: 0.02, min: 0.005, max: 0.05 }
+        ],
+        conditions: [
+          "is_low",
+          "low_0 < high_0",
+          "low_1 < high_0",
+          "high_1 > low_1",
+          "low_0 < low_1",
+          "high_1 < high_0",
+          "low_2 < low_1",
+          "(high_0 - low_0) > min_range_ratio * (high_0 - low_1)",
+          "high_0 >= (high_1 - low_1 * tolerance)",
+          "high_0 <= (high_1 + low_1 * tolerance)"
+        ],
+        entry: "low_1 - (high_1 - low_1)",
+        stop: "high_0 + sl_fib * (high_1 - low_1)"
+      },
+      TripleTop: {
+        name: "TripleTop_Custom",
+        description: "Triple-top style short: deeper projected entry below the neckline.",
+        direction: "short",
+        params: [
+          { key: "min_range_ratio", default: 2.0, min: 1.0, max: 4.0 },
+          { key: "sl_fib", default: 0.272, min: 0.1, max: 0.6 }
+        ],
+        conditions: [
+          "is_low",
+          "low_0 < high_0",
+          "low_1 < high_0",
+          "high_1 > low_1",
+          "low_0 < low_1",
+          "high_1 < high_0",
+          "low_2 < low_1",
+          "(high_0 - low_0) > min_range_ratio * (high_0 - low_1)"
+        ],
+        entry: "low_1 - (high_1 - low_1)",
+        stop: "high_0 + sl_fib * (high_1 - low_1)"
+      }
+    };
+
+    const labState = {
+      builtin: [],
+      custom: [],
+      selected: null,      // {kind: "builtin"|"custom"|"custom-edit", name}
+      focusedExpr: null
+    };
+    let labWired = false;
+    let labOptPollTimer = null, labOptNextIdx = 0;
+
+    const labEls = {};
+    ["labList", "labName", "labDesc", "labDirection", "labBuiltinInfo", "labParamsRows",
+     "labCondRows", "labEntry", "labStop", "labPalette", "labTestResults", "labTuneCard",
+     "labTuneRows", "labOptBest", "labOptLog", "labOptHistory", "labSymbolList", "labStatus"
+    ].forEach(id => labEls[id] = document.getElementById(id));
+
+    function labEsc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    let labStatusTimer = null;
+    function labFlashStatus(msg, ok) {
+      labEls.labStatus.textContent = msg;
+      labEls.labStatus.className = "text-xs font-mono " + (ok ? "text-emerald-400" : "text-rose-400");
+      clearTimeout(labStatusTimer);
+      labStatusTimer = setTimeout(() => { labEls.labStatus.textContent = ""; }, 6000);
+    }
+
+    function labInsertToken(token) {
+      const el = labState.focusedExpr;
+      if (!el) return;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? start;
+      el.value = el.value.slice(0, start) + token + el.value.slice(end);
+      el.focus();
+      el.selectionStart = el.selectionEnd = start + token.length;
+    }
+
+    const LAB_TOKENS = ["high_0", "high_1", "high_2", "high_3", "low_0", "low_1", "low_2", "low_3",
+      "is_high", "is_low", "(", ")", "+", "-", "*", "/", ">", ">=", "<", "<=", "==", "!=",
+      "and", "or", "not", "abs()", "min()", "max()", "where()"];
+
+    function buildLabPalette() {
+      const el = labEls.labPalette;
+      el.innerHTML = "";
+      LAB_TOKENS.forEach(t => {
+        const b = document.createElement("button");
+        b.className = "px-1.5 py-0.5 rounded bg-[#1A1A1A] border border-[#2C2C2C] text-[10px] font-mono text-cyan-400 hover:border-cyan-700 hover:text-cyan-300";
+        b.textContent = t;
+        b.addEventListener("click", () => labInsertToken(t));
+        el.appendChild(b);
+      });
+      const pwrap = document.createElement("div");
+      pwrap.id = "labPaletteParams";
+      pwrap.className = "flex flex-wrap gap-1 w-full";
+      el.appendChild(pwrap);
+    }
+
+    function renderLabPaletteParams() {
+      const el = document.getElementById("labPaletteParams");
+      if (!el) return;
+      el.innerHTML = "";
+      labEls.labParamsRows.querySelectorAll("input").forEach((inp, i) => {
+        if (i % 4 !== 0) return;
+        const key = inp.value.trim();
+        if (!key) return;
+        const b = document.createElement("button");
+        b.className = "px-1.5 py-0.5 rounded bg-[#102020] border border-[#1E4040] text-[10px] font-mono text-emerald-400 hover:border-emerald-600";
+        b.textContent = key;
+        b.addEventListener("click", () => labInsertToken(key));
+        el.appendChild(b);
+      });
+    }
+
+    function labParamRow(p, readonly) {
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-[1.4fr_1fr_1fr_1fr_auto] gap-1.5 items-center";
+      const mk = (val, cls, ro, ph) =>
+        `<input class="gui-input font-mono text-[11px] ${cls}" value="${labEsc(val)}" placeholder="${ph}" ${ro ? "readonly" : ""}>`;
+      row.innerHTML =
+        mk(p.key ?? "", "text-cyan-300", readonly, "param_name") +
+        mk(p.default ?? "", "", readonly, "default") +
+        mk(p.min ?? "", "text-gray-500", readonly, "min") +
+        mk(p.max ?? "", "text-gray-500", readonly, "max") +
+        (readonly ? "" : '<button class="lab-del-param text-rose-500 hover:text-rose-400 px-1" title="Remove">&#10005;</button>');
+      if (!readonly) row.querySelector(".lab-del-param").addEventListener("click", () => { row.remove(); renderLabPaletteParams(); });
+      return row;
+    }
+
+    function renderLabParams(params, readonly) {
+      const el = labEls.labParamsRows;
+      el.innerHTML = "";
+      (params || []).forEach(p => el.appendChild(labParamRow(p, readonly)));
+      if (!params || !params.length) {
+        const d = document.createElement("div");
+        d.className = "text-[10px] text-gray-600 italic";
+        d.textContent = readonly ? "No tunable params." : "No params yet — add one to make this strategy optimizable.";
+        el.appendChild(d);
+      }
+      renderLabPaletteParams();
+    }
+
+    function labCondRow(text, readonly) {
+      const row = document.createElement("div");
+      row.className = "flex gap-1.5 items-center";
+      row.innerHTML =
+        `<input class="gui-input lab-expr font-mono text-[11px] flex-1" value="${labEsc(text)}" placeholder="e.g.  is_low &amp; (low_0 &lt; low_1) &amp; ((low_1 - low_0) &gt; min_break * (high_0 - low_1))" ${readonly ? "readonly" : ""}>` +
+        (readonly ? "" : '<button class="lab-del-cond text-rose-500 hover:text-rose-400 px-1" title="Remove">&#10005;</button>');
+      if (!readonly) row.querySelector(".lab-del-cond").addEventListener("click", () => row.remove());
+      return row;
+    }
+
+    function renderLabConditions(conds, readonly) {
+      const el = labEls.labCondRows;
+      el.innerHTML = "";
+      (conds || []).forEach(c => el.appendChild(labCondRow(c, readonly)));
+      if (!conds || !conds.length) {
+        const d = document.createElement("div");
+        d.className = "text-[10px] text-gray-600 italic";
+        d.textContent = readonly ? "Logic is built into the engine." : "No conditions yet — at least one is required.";
+        el.appendChild(d);
+      }
+    }
+
+    function renderLabList() {
+      const el = labEls.labList;
+      el.innerHTML = "";
+      const mkHeader = t => {
+        const d = document.createElement("div");
+        d.className = "text-[9px] uppercase tracking-wider text-gray-600 mt-1";
+        d.textContent = t;
+        return d;
+      };
+      const mkItem = (kind, name) => {
+        const b = document.createElement("button");
+        const sel = labState.selected && labState.selected.kind === kind && labState.selected.name === name;
+        b.className = "text-left px-2 py-1.5 rounded border text-[11px] font-mono truncate " +
+          (sel ? "bg-cyan-900/40 border-cyan-600 text-cyan-200" : "bg-[#1A1A1A] border-[#2C2C2C] text-gray-300 hover:border-cyan-700");
+        b.textContent = name;
+        b.title = name;
+        b.addEventListener("click", () => selectLabStrategy(kind, name));
+        return b;
+      };
+      el.appendChild(mkHeader("Built-in"));
+      labState.builtin.forEach(s => el.appendChild(mkItem("builtin", s.name)));
+      el.appendChild(mkHeader("Custom"));
+      if (!labState.custom.length) {
+        const d = document.createElement("div");
+        d.className = "text-[10px] text-gray-600 italic";
+        d.textContent = "none yet — create one!";
+        el.appendChild(d);
+      }
+      labState.custom.forEach(s => el.appendChild(mkItem("custom", s.name)));
+    }
+
+    function showBuiltinEditor(name) {
+      const meta = labState.builtin.find(s => s.name === name) || {};
+      labEls.labName.value = name;
+      labEls.labName.readOnly = true;
+      labEls.labDesc.value = meta.description || "";
+      labEls.labDesc.readOnly = true;
+      labEls.labDirection.value = "both";
+      labEls.labDirection.disabled = true;
+      labEls.labBuiltinInfo.classList.remove("hidden");
+      labEls.labBuiltinInfo.textContent = "Built-in strategy — logic is fixed. Tune its params per symbol below, optimize them, or DUPLICATE it into an editable custom strategy.";
+      renderLabParams(meta.params || [], true);
+      renderLabConditions([], true);
+      labEls.labEntry.value = "(built-in logic)";
+      labEls.labEntry.readOnly = true;
+      labEls.labStop.value = "(built-in logic)";
+      labEls.labStop.readOnly = true;
+      labEls.labTuneCard.classList.remove("hidden");
+      labEls.labTuneCard.classList.add("flex");
+      loadLabTuneParams(name);
+      document.getElementById("btnLabSave").disabled = true;
+      document.getElementById("btnLabDuplicate").disabled = false;
+      document.getElementById("btnLabDelete").disabled = true;
+    }
+
+    function showCustomEditor(defn, saved) {
+      labState.editing = defn;
+      labEls.labName.value = defn.name || "";
+      labEls.labName.readOnly = false;
+      labEls.labDesc.value = defn.description || "";
+      labEls.labDesc.readOnly = false;
+      labEls.labDirection.value = defn.direction || "both";
+      labEls.labDirection.disabled = false;
+      labEls.labBuiltinInfo.classList.add("hidden");
+      renderLabParams(defn.params || [], false);
+      renderLabConditions(defn.conditions || [], false);
+      labEls.labEntry.value = defn.entry || "";
+      labEls.labEntry.readOnly = false;
+      labEls.labStop.value = defn.stop || "";
+      labEls.labStop.readOnly = false;
+      labEls.labTuneCard.classList.add("hidden");
+      labEls.labTuneCard.classList.remove("flex");
+      document.getElementById("btnLabSave").disabled = false;
+      document.getElementById("btnLabDuplicate").disabled = false;
+      document.getElementById("btnLabDelete").disabled = !saved;
+    }
+
+    function selectLabStrategy(kind, name) {
+      labState.selected = { kind, name };
+      if (kind === "builtin") {
+        showBuiltinEditor(name);
+      } else {
+        const defn = labState.custom.find(s => s.name === name);
+        if (defn) showCustomEditor(JSON.parse(JSON.stringify(defn)), true);
+      }
+      renderLabList();
+    }
+
+    function collectLabDefn() {
+      const params = [];
+      labEls.labParamsRows.querySelectorAll(".grid").forEach(row => {
+        const inputs = row.querySelectorAll("input");
+        if (inputs.length === 4 && inputs[0].value.trim()) {
+          params.push({
+            key: inputs[0].value.trim(),
+            default: parseFloat(inputs[1].value),
+            min: parseFloat(inputs[2].value),
+            max: parseFloat(inputs[3].value)
+          });
+        }
+      });
+      const conditions = [];
+      labEls.labCondRows.querySelectorAll("input").forEach(inp => {
+        if (inp.value.trim()) conditions.push(inp.value.trim());
+      });
+      return {
+        name: labEls.labName.value.trim(),
+        description: labEls.labDesc.value.trim(),
+        direction: labEls.labDirection.value,
+        params,
+        conditions,
+        entry: labEls.labEntry.value.trim(),
+        stop: labEls.labStop.value.trim()
+      };
+    }
+
+    async function saveLabStrategy() {
+      const defn = collectLabDefn();
+      try {
+        const res = await fetch(`${API_BASE}/api/strategies`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(defn)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          labFlashStatus("Save failed: " + (data.error || res.statusText), false);
+          return null;
+        }
+        labFlashStatus(`Strategy '${data.strategy.name}' saved.`, true);
+        labState.selected = { kind: "custom", name: data.strategy.name };
+        await loadLabStrategies();
+        showCustomEditor(JSON.parse(JSON.stringify(data.strategy)), true);
+        renderLabList();
+        return data.strategy;
+      } catch (e) {
+        labFlashStatus("Save failed: " + e.message, false);
+        return null;
+      }
+    }
+
+    async function deleteLabStrategy() {
+      const sel = labState.selected;
+      if (!sel || sel.kind !== "custom") return;
+      if (!confirm(`Delete custom strategy '${sel.name}'?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/strategies/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: sel.name })
+        });
+        const data = await res.json();
+        if (!res.ok) { labFlashStatus(data.error || "Delete failed", false); return; }
+        labState.selected = null;
+        labFlashStatus(`Deleted '${sel.name}'.`, true);
+        await loadLabStrategies();
+        selectLabStrategy("builtin", "Structure2");
+      } catch (e) { labFlashStatus("Delete failed: " + e.message, false); }
+    }
+
+    function duplicateLabStrategy() {
+      const sel = labState.selected;
+      if (!sel) return;
+      let base = null;
+      if (sel.kind === "custom" || sel.kind === "custom-edit") {
+        base = collectLabDefn();
+      } else {
+        base = BUILTIN_TEMPLATES[sel.name];
+      }
+      if (!base) { labFlashStatus("No editable template available for this strategy.", false); return; }
+      const copy = JSON.parse(JSON.stringify(base));
+      copy.name = ((sel.kind === "builtin" ? sel.name + "_Custom" : copy.name) + "_v2").slice(0, 41);
+      copy.name = copy.name.replace(/_v2_/, "_");
+      labState.selected = { kind: "custom-edit", name: copy.name };
+      showCustomEditor(copy, false);
+      renderLabList();
+      labFlashStatus("Duplicated — rename it and press SAVE STRATEGY.", true);
+    }
+
+    function newLabStrategy() {
+      const defn = {
+        name: "NewStrategy_" + Math.floor(Math.random() * 90 + 10),
+        description: "",
+        direction: "both",
+        params: [
+          { key: "min_expansion_ratio", default: 0.1, min: 0.0, max: 0.5 },
+          { key: "ob_retrace_level", default: 1.0, min: 0.5, max: 1.0 },
+          { key: "sl_fib", default: 0.272, min: 0.05, max: 0.5 }
+        ],
+        conditions: ["is_high & (high_0 > high_1) & ((high_0 - high_1) > min_expansion_ratio * (high_1 - low_0))"],
+        entry: "high_0 - ob_retrace_level * (high_0 - low_0)",
+        stop: "low_0 - sl_fib * (high_0 - low_0)"
+      };
+      labState.selected = { kind: "custom-edit", name: defn.name };
+      showCustomEditor(defn, false);
+      renderLabList();
+    }
+
+    // ---- Quick Test ------------------------------------------------
+    async function testLabStrategy() {
+      const defn = collectLabDefn();
+      const symbol = document.getElementById("labTestSymbol").value.trim() || "Volatility 100 Index";
+      const tf = document.getElementById("labTestTf").value;
+      const btn = document.getElementById("btnLabTest");
+      const box = labEls.labTestResults;
+      btn.disabled = true;
+      btn.innerHTML = "&#8987; RUNNING...";
+      box.classList.remove("hidden");
+      box.classList.add("flex");
+      box.innerHTML = '<span class="text-gray-500">Running over local history...</span>';
+      try {
+        const res = await fetch(`${API_BASE}/api/strategies/test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            strategy: defn, symbol, timeframe: tf,
+            rr: parseFloat(document.getElementById("cfgRr").value) || 5.0,
+            risk_amount: parseFloat(document.getElementById("cfgRiskAmount").value) || 25.0,
+            initial_balance: parseFloat(document.getElementById("cfgBalance").value) || 1000.0
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          box.innerHTML = `<span class="text-rose-400">&#10005; ${labEsc(data.error || "Test failed")}</span>`;
+          return;
+        }
+        const stat = (label, val, cls = "text-white") =>
+          `<div class="flex justify-between gap-2"><span class="text-gray-500">${label}</span><span class="${cls} font-bold">${val}</span></div>`;
+        const sampleRows = (data.sample || []).map(s => {
+          const long = s.Stop_Loss < s.Entry;
+          return `<tr class="border-t border-[#1E1E1E]">
+            <td class="text-left text-gray-400">${labEsc(String(s.Occurence).replace("T", " ").slice(0, 16))}</td>
+            <td class="${long ? "text-emerald-400" : "text-rose-400"}">${long ? "LONG" : "SHORT"}</td>
+            <td>${s.Entry}</td><td class="text-rose-400">${s.Stop_Loss}</td><td class="text-emerald-400">${s.Take_Profit}</td></tr>`;
+        }).join("");
+        box.innerHTML = `
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+            ${stat("Candles", data.candles, "text-gray-300")}
+            ${stat("Signals", data.signals, "text-cyan-300")}
+            ${stat("Long / Short", data.long + " / " + data.short)}
+            ${stat("Trades", data.wins + data.losses)}
+            ${stat("Win Rate", data.winRate + "%", "text-emerald-400")}
+            ${stat("Net Profit", "$" + data.netProfit, data.netProfit >= 0 ? "text-emerald-400" : "text-rose-400")}
+          </div>
+          ${sampleRows ? `<div class="mt-1 border-t border-[#2C2C2C] pt-1">
+            <div class="text-[10px] text-gray-500 uppercase mb-0.5">First signals</div>
+            <table class="w-full text-[10px]"><thead><tr class="text-gray-600">
+              <th class="text-left">Time</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead>
+            <tbody>${sampleRows}</tbody></table></div>` : ""}`;
+      } catch (e) {
+        box.innerHTML = `<span class="text-rose-400">&#10005; ${labEsc(e.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "&#9654; RUN TEST";
+      }
+    }
+
+    // ---- Built-in per-symbol tuning --------------------------------
+    async function loadLabTuneParams(name) {
+      const meta = labState.builtin.find(s => s.name === name);
+      const rows = labEls.labTuneRows;
+      rows.innerHTML = "";
+      const sym = document.getElementById("labTuneSymbol").value.trim();
+      const tf = document.getElementById("labTuneTf").value;
+      let sp = {};
+      try {
+        const res = await fetch(`${API_BASE}/api/settings`);
+        if (res.ok) {
+          const settings = await res.json();
+          const key = settings[`${sym}_${tf}`] ? `${sym}_${tf}` : sym;
+          sp = (settings[key] || {}).strategy_params || {};
+        }
+      } catch (e) { /* fall back to defaults */ }
+      const params = (meta && meta.params) || [];
+      if (!params.length) {
+        rows.innerHTML = '<span class="text-[10px] text-gray-600 italic">This strategy has no tunable params.</span>';
+        return;
+      }
+      params.forEach(p => {
+        const cur = sp[p.key] !== undefined ? sp[p.key] : p.default;
+        const row = document.createElement("div");
+        row.className = "grid grid-cols-[1.4fr_1fr_auto] gap-1.5 items-center";
+        row.innerHTML =
+          `<span class="font-mono text-[10px] text-cyan-300 truncate" title="${labEsc(p.key)}">${labEsc(p.key)}</span>` +
+          `<input class="gui-input lab-tune-input font-mono text-[11px]" data-key="${labEsc(p.key)}" value="${cur}">` +
+          `<span class="text-[9px] text-gray-600 font-mono">${p.min}..${p.max}</span>`;
+        rows.appendChild(row);
+      });
+    }
+
+    async function saveLabTuneParams() {
+      const name = labState.selected && labState.selected.name;
+      const sym = document.getElementById("labTuneSymbol").value.trim();
+      const tf = document.getElementById("labTuneTf").value;
+      if (!name || !sym) return;
+      const params = {};
+      document.querySelectorAll("#labTuneRows .lab-tune-input").forEach(inp => {
+        const v = parseFloat(inp.value);
+        if (!isNaN(v)) params[inp.dataset.key] = v;
+      });
+      try {
+        let settings = {};
+        const res = await fetch(`${API_BASE}/api/settings`);
+        if (res.ok) settings = await res.json();
+        const key = `${sym}_${tf}`;
+        if (!settings[key]) settings[key] = {};
+        settings[key].strategy_params = { ...(settings[key].strategy_params || {}), ...params };
+        const save = await fetch(`${API_BASE}/api/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings)
+        });
+        const data = await save.json();
+        labFlashStatus(save.ok ? `Saved ${name} params for ${key}.` : ("Save failed: " + (data.error || "")), save.ok);
+      } catch (e) { labFlashStatus("Save failed: " + e.message, false); }
+    }
+
+    // ---- Optimizer ---------------------------------------------------
+    async function runLabOptimizer() {
+      const scope = document.getElementById("labOptScope").value;
+      const strategies = scope === "all" ? null : (labState.selected ? [labState.selected.name] : null);
+      const body = {
+        symbol: document.getElementById("labOptSymbol").value.trim() || "Volatility 100 Index",
+        timeframe: document.getElementById("labOptTf").value,
+        start_date: document.getElementById("labOptStart").value,
+        end_date: document.getElementById("labOptEnd").value,
+        iterations: parseInt(document.getElementById("labOptIters").value, 10) || 40,
+        strategies,
+        rr: parseFloat(document.getElementById("cfgRr").value) || 5.0,
+        risk_amount: parseFloat(document.getElementById("cfgRiskAmount").value) || 25.0,
+        initial_balance: parseFloat(document.getElementById("cfgBalance").value) || 1000.0
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/optimize`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) { labFlashStatus("Optimizer failed: " + (data.error || ""), false); return; }
+        labOptNextIdx = 0;
+        labEls.labOptLog.textContent = "";
+        labEls.labOptBest.classList.add("hidden");
+        document.getElementById("btnLabOptimize").disabled = true;
+        document.getElementById("btnLabOptStop").disabled = false;
+        pollOptLogs();
+      } catch (e) { labFlashStatus("Optimizer failed: " + e.message, false); }
+    }
+
+    function stopLabOptimizer() {
+      fetch(`${API_BASE}/api/stop-optimize`, { method: "POST" });
+    }
+
+    function pollOptLogs() {
+      if (labOptPollTimer) return;
+      labOptPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/api/optimize-logs?since=${labOptNextIdx}`);
+          const data = await res.json();
+          if (data.logs && data.logs.length) {
+            data.logs.forEach(l => {
+              labEls.labOptLog.textContent += l + "\n";
+            });
+            labOptNextIdx = data.nextIndex;
+            labEls.labOptLog.scrollTop = labEls.labOptLog.scrollHeight;
+          }
+          if (data.status === "finished" || data.status === "error") {
+            clearInterval(labOptPollTimer);
+            labOptPollTimer = null;
+            document.getElementById("btnLabOptimize").disabled = false;
+            document.getElementById("btnLabOptStop").disabled = true;
+            if (data.result && data.result.best) showLabOptBest(data.result);
+            loadLabOptHistory();
+          }
+        } catch (e) { /* keep polling */ }
+      }, 1500);
+    }
+
+    function showLabOptBest(result) {
+      const b = result.best || {};
+      const el = labEls.labOptBest;
+      const sp = b.strategy_params
+        ? Object.entries(b.strategy_params).map(([k, v]) => `${k}=${typeof v === "number" ? v.toFixed(3) : v}`).join("  ")
+        : "";
+      const wr = typeof b.win_rate === "number" ? (b.win_rate * 100).toFixed(1) + "%" : b.win_rate;
+      el.innerHTML =
+        `<div class="font-bold">BEST: ${labEsc(b.strategy || "?")} &mdash; profit ${b.profit} | trades ${b.total_trades} | WR ${wr}</div>` +
+        `<div>P=${b.polyorder} W=${b.window_length} O=${b.order}${sp ? " | " + labEsc(sp) : ""}</div>` +
+        `<div class="text-emerald-500/80">Saved to settings.json for ${labEsc(result.symbol || "")} ${labEsc(result.timeframe || "")}.</div>`;
+      el.classList.remove("hidden");
+    }
+
+    async function loadLabOptHistory() {
+      const el = labEls.labOptHistory;
+      try {
+        const res = await fetch(`${API_BASE}/api/opt-history`);
+        const records = await res.json();
+        el.innerHTML = "";
+        if (!records.length) {
+          el.innerHTML = '<span class="text-gray-600 italic text-[10px]">No optimization runs yet.</span>';
+          return;
+        }
+        records.slice(0, 12).forEach(r => {
+          const best = r.best || {};
+          const label = `${(r.timestamp || "").replace("T", " ").slice(0, 16)} — ${r.symbol} ${r.timeframe} — ${best.strategy || "?"} (profit ${best.profit ?? "?"})`;
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 border-b border-[#1E1E1E] pb-1";
+          const span = document.createElement("span");
+          span.className = "truncate flex-1";
+          span.textContent = label;
+          span.title = label;
+          const del = document.createElement("button");
+          del.className = "text-rose-600 hover:text-rose-400 px-1";
+          del.textContent = "✕";
+          del.title = "Delete record";
+          del.addEventListener("click", async () => {
+            await fetch(`${API_BASE}/api/opt-history/delete`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: r.id })
+            });
+            loadLabOptHistory();
+          });
+          row.appendChild(span);
+          row.appendChild(del);
+          el.appendChild(row);
+        });
+      } catch (e) {
+        el.innerHTML = '<span class="text-rose-400 text-[10px]">Failed to load history.</span>';
+      }
+    }
+
+    // ---- Loading / init ----------------------------------------------
+    async function loadLabStrategies() {
+      try {
+        const res = await fetch(`${API_BASE}/api/strategies`);
+        const data = await res.json();
+        labState.builtin = data.builtin || [];
+        labState.custom = data.custom || [];
+        renderLabList();
+        refreshStrategyDropdown();
+        if (!labState.selected) {
+          if (labState.custom.length) selectLabStrategy("custom", labState.custom[0].name);
+          else selectLabStrategy("builtin", "Structure2");
+        }
+      } catch (e) { console.error("loadLabStrategies", e); }
+    }
+
+    async function loadLabSymbols() {
+      try {
+        const res = await fetch(`${API_BASE}/api/settings`);
+        if (!res.ok) return;
+        const settings = await res.json();
+        const syms = new Set();
+        Object.keys(settings || {}).forEach(k => syms.add(k.replace(/_(M\d+|H\d+|D1)$/, "")));
+        labEls.labSymbolList.innerHTML = "";
+        [...syms].sort().forEach(s => {
+          const o = document.createElement("option");
+          o.value = s;
+          labEls.labSymbolList.appendChild(o);
+        });
+      } catch (e) { /* datalist stays empty */ }
+    }
+
+    function refreshStrategyDropdown() {
+      const sel = document.getElementById("cfgStrategy");
+      if (!sel) return;
+      [...sel.querySelectorAll("option[data-custom='1']")].forEach(o => o.remove());
+      labState.custom.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.name;
+        opt.textContent = c.name + " (custom)";
+        opt.dataset.custom = "1";
+        sel.appendChild(opt);
+      });
+    }
+
+    function wireLabEvents() {
+      document.getElementById("btnLabNew").addEventListener("click", newLabStrategy);
+      document.getElementById("btnLabRefresh").addEventListener("click", loadLabStrategies);
+      document.getElementById("btnLabSave").addEventListener("click", saveLabStrategy);
+      document.getElementById("btnLabDuplicate").addEventListener("click", duplicateLabStrategy);
+      document.getElementById("btnLabDelete").addEventListener("click", deleteLabStrategy);
+      document.getElementById("btnLabAddParam").addEventListener("click", () => {
+        labEls.labParamsRows.appendChild(labParamRow({}, false));
+        renderLabPaletteParams();
+      });
+      document.getElementById("btnLabAddCond").addEventListener("click", () => {
+        labEls.labCondRows.appendChild(labCondRow("", false));
+      });
+      document.getElementById("btnLabTest").addEventListener("click", testLabStrategy);
+      document.getElementById("btnLabOptimize").addEventListener("click", runLabOptimizer);
+      document.getElementById("btnLabOptStop").addEventListener("click", stopLabOptimizer);
+      document.getElementById("btnLabOptHistory").addEventListener("click", loadLabOptHistory);
+      document.getElementById("btnLabTuneSave").addEventListener("click", saveLabTuneParams);
+      const tuneRefresh = () => {
+        if (labState.selected && labState.selected.kind === "builtin") loadLabTuneParams(labState.selected.name);
+      };
+      document.getElementById("labTuneSymbol").addEventListener("change", tuneRefresh);
+      document.getElementById("labTuneTf").addEventListener("change", tuneRefresh);
+      labEls.labParamsRows.addEventListener("input", renderLabPaletteParams);
+      document.addEventListener("focusin", (e) => {
+        if (e.target.classList && e.target.classList.contains("lab-expr")) labState.focusedExpr = e.target;
+      });
+    }
+
+    function initStrategyLab() {
+      buildLabPalette();
+      if (!labWired) {
+        wireLabEvents();
+        labWired = true;
+      }
+      loadLabStrategies();
+      loadLabSymbols();
+      loadLabOptHistory();
+    }
+
+    // Initial setup
+    loadSavedBacktestsList();
+
+    // Populate the main strategy dropdown with custom strategies at startup
+    fetch(`${API_BASE}/api/strategies`).then(r => r.json()).then(data => {
+      labState.builtin = data.builtin || [];
+      labState.custom = data.custom || [];
+      refreshStrategyDropdown();
+    }).catch(() => {});
+  </script>
+</body>
+</html>

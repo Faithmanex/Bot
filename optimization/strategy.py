@@ -1,18 +1,28 @@
 import pandas as pd
-import pandas_ta as ta
+import numpy as np
 import math
 
 class Strategy:
-    def __init__(self, dataframe):
+    def __init__(self, dataframe, symbol=None, timeframe=None):
+        self.symbol = symbol
+        self.timeframe = timeframe
+        self.dataframe = dataframe
         self.fibonacci_levels = [0, 0.272, 0.382, 0.5, 0.618, 0.786, 1, 1.361, 1.836]
         self.new_df = dataframe.loc[dataframe["Is_High"].notna() | dataframe["Is_Low"].notna()].copy()
 
         # Prepare shifted columns
         self.new_df['low_shift_0'] = self.new_df['Is_Low'].shift(0)
+        self.new_df['low_shift_1'] = self.new_df['Is_Low'].shift(1)
         self.new_df['low_shift_2'] = self.new_df['Is_Low'].shift(2)
+        self.new_df['low_shift_3'] = self.new_df['Is_Low'].shift(3)
         self.new_df['low_shift_4'] = self.new_df['Is_Low'].shift(4)
+        self.new_df['low_shift_5'] = self.new_df['Is_Low'].shift(5)
+
+        self.new_df['high_shift_0'] = self.new_df['Is_High'].shift(0)
         self.new_df['high_shift_1'] = self.new_df['Is_High'].shift(1)
+        self.new_df['high_shift_2'] = self.new_df['Is_High'].shift(2)
         self.new_df['high_shift_3'] = self.new_df['Is_High'].shift(3)
+        self.new_df['high_shift_4'] = self.new_df['Is_High'].shift(4)
         self.new_df['high_shift_5'] = self.new_df['Is_High'].shift(5)
 
     def Noir(self, RR):
@@ -205,3 +215,162 @@ class Strategy:
         )
 
         return plot_df
+
+    def Structure2(self, RR, min_expansion_ratio=None, ob_retrace_level=None, sl_fib=None):
+        """
+        Structure 2 Strategy (Break of Structure + Order Block Retest):
+        - Bullish BOS: High_0 breaks above previous Swing High_2 with minimum expansion ratio.
+          Order Block (Demand) is at Swing Low_1 (origin of the breakout leg).
+          Retest entry at OB level with Stop Loss below OB extreme and Take Profit at RR target.
+        - Bearish BOS: Low_0 breaks below previous Swing Low_2 with minimum expansion ratio.
+          Order Block (Supply) is at Swing High_1 (origin of the breakdown leg).
+          Retest entry at OB level with Stop Loss above OB extreme and Take Profit at RR target.
+        """
+        if min_expansion_ratio is None:
+            min_expansion_ratio = 0.10
+        if ob_retrace_level is None:
+            ob_retrace_level = 1.0
+        if sl_fib is None:
+            sl_fib = self.fibonacci_levels[1] if len(self.fibonacci_levels) > 1 else 0.272
+
+        bull_prev_range = self.new_df['high_shift_2'] - self.new_df['low_shift_1']
+        bull_expansion = self.new_df['high_shift_0'] - self.new_df['high_shift_2']
+
+        bull_conditions = (
+            self.new_df['high_shift_0'].notna() &
+            self.new_df['low_shift_1'].notna() &
+            self.new_df['high_shift_2'].notna() &
+            (self.new_df['high_shift_0'] > self.new_df['high_shift_2']) &
+            (self.new_df['high_shift_0'] > self.new_df['low_shift_1']) &
+            (self.new_df['low_shift_1'] < self.new_df['high_shift_2']) &
+            (bull_prev_range > 0) &
+            (bull_expansion >= (bull_prev_range * min_expansion_ratio))
+        )
+
+        bear_prev_range = self.new_df['high_shift_1'] - self.new_df['low_shift_2']
+        bear_expansion = self.new_df['low_shift_2'] - self.new_df['low_shift_0']
+
+        bear_conditions = (
+            self.new_df['low_shift_0'].notna() &
+            self.new_df['high_shift_1'].notna() &
+            self.new_df['low_shift_2'].notna() &
+            (self.new_df['low_shift_0'] < self.new_df['low_shift_2']) &
+            (self.new_df['low_shift_0'] < self.new_df['high_shift_1']) &
+            (self.new_df['high_shift_1'] > self.new_df['low_shift_2']) &
+            (bear_prev_range > 0) &
+            (bear_expansion >= (bear_prev_range * min_expansion_ratio))
+        )
+
+        trades = []
+        bull_df = self.new_df[bull_conditions]
+        if not bull_df.empty:
+            bull_occ = bull_df.index.tolist()
+            bull_h0 = bull_df['high_shift_0'].tolist()
+            bull_l1 = bull_df['low_shift_1'].tolist()
+            for occ, h0, l1 in zip(bull_occ, bull_h0, bull_l1):
+                block_range = h0 - l1
+                if block_range <= 0:
+                    continue
+                entry = h0 - (block_range * ob_retrace_level)
+                sl = l1 - (block_range * sl_fib)
+                if entry <= sl:
+                    continue
+                tp = entry + ((entry - sl) * RR)
+                trades.append({
+                    "Occurence": occ, "Entry": entry, "Stop_Loss": sl,
+                    "Take_Profit": tp, "Risk_to_Reward_Ratio": RR
+                })
+
+        bear_df = self.new_df[bear_conditions]
+        if not bear_df.empty:
+            bear_occ = bear_df.index.tolist()
+            bear_h1 = bear_df['high_shift_1'].tolist()
+            bear_l0 = bear_df['low_shift_0'].tolist()
+            for occ, h1, l0 in zip(bear_occ, bear_h1, bear_l0):
+                block_range = h1 - l0
+                if block_range <= 0:
+                    continue
+                entry = l0 + (block_range * ob_retrace_level)
+                sl = h1 + (block_range * sl_fib)
+                if sl <= entry:
+                    continue
+                tp = entry - ((sl - entry) * RR)
+                trades.append({
+                    "Occurence": occ, "Entry": entry, "Stop_Loss": sl,
+                    "Take_Profit": tp, "Risk_to_Reward_Ratio": RR
+                })
+
+        if trades:
+            plot_df = pd.DataFrame(trades)
+            plot_df.sort_values("Occurence", inplace=True)
+            plot_df.reset_index(drop=True, inplace=True)
+        else:
+            plot_df = pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])
+
+        return plot_df
+
+    def Structure2_MTF(self, RR, htf="H4", min_expansion_ratio=None, ob_retrace_level=None, sl_fib=None):
+        """
+        Top-Down Multi-Timeframe Structure 2 Strategy (4H BOS/OB -> Lower Timeframe Refined Entry):
+        - Higher Timeframe (4H): Identifies major Break of Structure (BOS) and registers active Supply/Demand Order Blocks.
+        - Lower Timeframe (M15/M5): Waits for price to retrace into the active 4H Order Block zone.
+          Once inside, waits for a lower-timeframe confirmation BOS in the direction of the 4H zone.
+          Enters on LTF Order Block retest with a tight LTF-based stop loss and dynamic TP.
+        """
+        # Ensure HTF alignment on dataframe if not already present
+        if "in_htf_bull_ob" not in self.dataframe.columns:
+            try:
+                from currency.unified_trading import get_htf_data, detect_and_align_htf_order_blocks
+                htf_df = get_htf_data(self.symbol, self.dataframe, htf=htf)
+                detect_and_align_htf_order_blocks(self.dataframe, htf_df)
+                for col in ["in_htf_bull_ob", "htf_bull_ob_low", "htf_bull_ob_high", "in_htf_bear_ob", "htf_bear_ob_low", "htf_bear_ob_high"]:
+                    if col in self.dataframe.columns:
+                        self.new_df[col] = self.dataframe.loc[self.new_df.index, col]
+            except Exception as e:
+                print(f"[WARN] MTF alignment in Strategy: {e}")
+
+        # Run LTF Structure2 detection
+        raw_df = self.Structure2(RR, min_expansion_ratio=min_expansion_ratio, ob_retrace_level=ob_retrace_level, sl_fib=sl_fib)
+        if raw_df.empty:
+            return raw_df
+
+        # Filter trades: Bullish trades must be inside an active HTF Demand Order Block; Bearish trades inside HTF Supply Order Block
+        mtf_trades = []
+        for _, trade in raw_df.iterrows():
+            occ = trade["Occurence"]
+            is_buy = trade["Stop_Loss"] < trade["Entry"]
+
+            if occ in self.dataframe.index:
+                row = self.dataframe.loc[occ]
+                if isinstance(row, pd.DataFrame):
+                    row = row.iloc[-1]
+            else:
+                loc = int(np.abs(self.dataframe.index - occ).argmin())
+                row = self.dataframe.iloc[loc]
+
+            if is_buy:
+                in_ob = bool(row.get("in_htf_bull_ob", False))
+                if not in_ob:
+                    loc = self.dataframe.index.get_loc(occ) if occ in self.dataframe.index else int(np.abs(self.dataframe.index - occ).argmin())
+                    recent = self.dataframe.iloc[max(0, loc - 10):loc + 1]
+                    in_ob = recent["in_htf_bull_ob"].any() if "in_htf_bull_ob" in recent.columns else False
+
+                if in_ob:
+                    mtf_trades.append(trade.to_dict())
+            else:
+                in_ob = bool(row.get("in_htf_bear_ob", False))
+                if not in_ob:
+                    loc = self.dataframe.index.get_loc(occ) if occ in self.dataframe.index else int(np.abs(self.dataframe.index - occ).argmin())
+                    recent = self.dataframe.iloc[max(0, loc - 10):loc + 1]
+                    in_ob = recent["in_htf_bear_ob"].any() if "in_htf_bear_ob" in recent.columns else False
+
+                if in_ob:
+                    mtf_trades.append(trade.to_dict())
+
+        if mtf_trades:
+            res_df = pd.DataFrame(mtf_trades)
+            res_df.sort_values("Occurence", inplace=True)
+            res_df.reset_index(drop=True, inplace=True)
+            return res_df
+        else:
+            return pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])

@@ -12,6 +12,7 @@ from tkinter import ttk, scrolledtext
 import webbrowser
 import matplotlib
 matplotlib.use("TkAgg")
+import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 import mplfinance as mpf
@@ -245,6 +246,53 @@ class TradingBotGUI(tk.Tk):
         self.bind("<Left>",  self._navigate_trade)
         self.bind("<Right>", self._navigate_trade)
 
+        # Performance caches and figure management
+        self.current_pattern_fig = None
+        self._cached_pattern_key = None
+        self._cached_pattern_df = None
+        self._point_size_cache = {}
+        self._nav_after_id = None
+
+        # Optimizer stop state
+        self.opt_stop_event = threading.Event()
+
+        # Intercept window close (X button) to guarantee graceful full process exit
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def on_close(self):
+        """Handle window close event: cancel background jobs, close figures, and exit cleanly."""
+        try:
+            self.stop_event.set()
+            self.opt_stop_event.set()
+
+            # Restore original standard streams
+            sys.stdout = sys.__stdout__
+            sys.stderr = sys.__stderr__
+
+            # Close all open matplotlib figures to prevent retention warnings and leaks
+            try:
+                plt.close("all")
+            except Exception:
+                pass
+
+            # Gracefully release MetaTrader 5 connection if active
+            try:
+                import MetaTrader5 as mt5
+                mt5.shutdown()
+            except Exception:
+                pass
+
+            # Destroy Tk window
+            try:
+                self.destroy()
+            except Exception:
+                pass
+        except Exception as e:
+            print(f"[WARN] Error during application shutdown: {e}", file=sys.__stderr__)
+        finally:
+            # Guarantee prompt returns to shell immediately and no C-threads/loops hang
+            os._exit(0)
+
     def create_config_form(self):
         lbl = tk.Label(self.config_card, text="STRATEGY PARAMETERS", bg=self.colors["card_bg"], fg=self.colors["accent"], font=("Segoe UI", 10, "bold"))
         lbl.pack(anchor="w", padx=15, pady=(12, 8))
@@ -270,18 +318,38 @@ class TradingBotGUI(tk.Tk):
 
         default_pairs = ", ".join(trading_pairs.symbols)
         self.var_symbols = add_field(0, "Symbols (comma list):", "entry", default_pairs)
-        self.var_timeframe = add_field(1, "Timeframe:", "combo", "M5", ["M1", "M5", "M10", "M15", "M30", "H1", "H4", "D1"])
+        self.var_timeframe = add_field(1, "Timeframe:", "combo", "M5", ["All Timeframes", "M1", "M5", "M10", "M15", "M30", "H1", "H4", "D1"])
         
         two_months_ago = (datetime.now() - timedelta(days=60)).strftime("%Y-%m-%d")
         self.var_start_date = add_field(2, "Start Date (YYYY-MM-DD):", "entry", two_months_ago)
         self.var_end_date = add_field(3, "End Date (YYYY-MM-DD):", "entry", datetime.now().strftime("%Y-%m-%d"))
         
-        self.var_strategy = add_field(4, "Strategy Model:", "combo", "Noir", ["Noir", "BreakerBlock", "DoubleTop", "TripleTop"])
+        self.var_strategy = add_field(4, "Strategy Model:", "combo", "Structure2_MTF", ["Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop"])
         self.var_balance = add_field(5, "Initial Balance ($):", "entry", "1000.0")
         self.var_risk_amount = add_field(6, "Risk Value:", "entry", "25.0")
         self.var_risk_type = add_field(7, "Risk Metric Type:", "combo", "fixed", ["fixed", "percentage"])
         self.var_rr = add_field(8, "Risk-to-Reward (RR):", "entry", "5.0")
         self.var_direction = add_field(9, "Allowed Direction:", "combo", "Both", ["Both", "Buys Only", "Sells Only"])
+
+        # Quick Preset Buttons
+        preset_frame = tk.Frame(form_frame, bg=self.colors["card_bg"])
+        preset_frame.grid(row=10, column=0, columnspan=2, sticky="ew", pady=(8, 4))
+        
+        btn_all_vols = tk.Button(
+            preset_frame, text="⚡ Volatility Indices (All)", font=("Segoe UI", 8, "bold"),
+            bg="#222831", fg="#00ADB5", activebackground="#00ADB5", activeforeground="#222831",
+            relief="flat", bd=1, padx=6, pady=2, cursor="hand2",
+            command=lambda: self.var_symbols.set(", ".join(getattr(trading_pairs, "volatility_indices", trading_pairs.symbols)))
+        )
+        btn_all_vols.pack(side="left", padx=(0, 6))
+
+        btn_all_tfs = tk.Button(
+            preset_frame, text="⏱ All Timeframes", font=("Segoe UI", 8, "bold"),
+            bg="#222831", fg="#00ADB5", activebackground="#00ADB5", activeforeground="#222831",
+            relief="flat", bd=1, padx=6, pady=2, cursor="hand2",
+            command=lambda: self.var_timeframe.set("All Timeframes")
+        )
+        btn_all_tfs.pack(side="left")
 
     def create_control_block(self):
         lbl = tk.Label(self.control_card, text="OPERATIONAL CONTROLS", bg=self.colors["card_bg"], fg=self.colors["accent"], font=("Segoe UI", 10, "bold"))
@@ -331,6 +399,16 @@ class TradingBotGUI(tk.Tk):
         self.canvas.get_tk_widget().grid(row=0, column=0, sticky="nsew")
 
     def create_placeholder_pattern_chart(self):
+        if getattr(self, "current_pattern_fig", None) is not None:
+            try:
+                plt.close(self.current_pattern_fig)
+            except Exception:
+                pass
+            self.current_pattern_fig = None
+
+        for widget in self.pattern_chart_frame.winfo_children():
+            widget.destroy()
+
         # Placeholder figure for detailed trade patterns
         self.pattern_fig = Figure(figsize=(6, 4), dpi=100, facecolor="#121212")
         self.pattern_ax = self.pattern_fig.add_subplot(111)
@@ -556,7 +634,13 @@ class TradingBotGUI(tk.Tk):
 
         if new_idx != current:
             self.combo_trades.current(new_idx)
-            self.plot_selected_trade()
+            # Debounce rapid key presses to prevent GUI lockup from stacked renders
+            if getattr(self, "_nav_after_id", None):
+                try:
+                    self.after_cancel(self._nav_after_id)
+                except Exception:
+                    pass
+            self._nav_after_id = self.after(40, self.plot_selected_trade)
 
     def apply_gui_trade_filter(self, event=None):
         if self.all_backtest_trades is None or self.all_backtest_trades.empty:
@@ -606,12 +690,30 @@ class TradingBotGUI(tk.Tk):
             return
 
         try:
-            df = pd.read_csv(filename)
-            df["time"] = pd.to_datetime(df["time"])
-            df.set_index("time", inplace=True)
+            mtime = os.path.getmtime(filename)
+            cache_key = (symbol, timeframe_name, mtime)
+            if getattr(self, "_cached_pattern_key", None) == cache_key and getattr(self, "_cached_pattern_df", None) is not None:
+                df = self._cached_pattern_df
+            else:
+                df = pd.read_csv(filename)
+                df["time"] = pd.to_datetime(df["time"])
+                df.set_index("time", inplace=True)
 
-            rename_map = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "tick_volume": "Volume"}
-            df.rename(columns=rename_map, inplace=True)
+                rename_map = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "tick_volume": "Volume"}
+                df.rename(columns=rename_map, inplace=True)
+
+                # Detect swing points (pivots) and HTF Order Blocks for the symbol
+                try:
+                    from currency.unified_trading import clean_data, detect_pivot_points, get_htf_data, detect_and_align_htf_order_blocks
+                    clean_data(df, symbol, timeframe=timeframe_name)
+                    detect_pivot_points(df, symbol, timeframe=timeframe_name)
+                    htf_df = get_htf_data(symbol, df, htf="H4")
+                    detect_and_align_htf_order_blocks(df, htf_df)
+                except Exception as pe:
+                    print(f"[WARN] Pivot/HTF detection fallback: {pe}")
+
+                self._cached_pattern_key = cache_key
+                self._cached_pattern_df = df
 
             # Locate trigger candle
             try:
@@ -626,10 +728,11 @@ class TradingBotGUI(tk.Tk):
             tp    = float(trade["Take_Profit"])
             is_buy = sl < entry
 
-            # Find entry candle and exit candle (where TP/SL was hit)
+            # Find entry candle and exit candle (where TP/SL was hit) - bounded search
             entry_idx = -1
             exit_idx = -1
-            for i in range(trig_loc + 1, len(df)):
+            search_end = min(len(df), trig_loc + 300)
+            for i in range(trig_loc + 1, search_end):
                 hi = float(df.iloc[i]["High"])
                 lo = float(df.iloc[i]["Low"])
                 # check entry fill
@@ -653,20 +756,26 @@ class TradingBotGUI(tk.Tk):
             # Calculate Ask and Bid price dynamically based on spread and precision
             trig_row = df.iloc[trig_loc]
             spread_val = float(trig_row.get("spread", 0))
-            import MetaTrader5 as mt5
-            if not mt5.initialize():
-                raise RuntimeError("[ERROR] MetaTrader 5 initialization failed. The bot must be fully online.")
-            info = mt5.symbol_info(symbol)
-            if info is None:
-                raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
-            point_size = info.point
+            if symbol in self._point_size_cache:
+                point_size = self._point_size_cache[symbol]
+            else:
+                point_size = 0.01
+                try:
+                    import MetaTrader5 as mt5
+                    if mt5.initialize():
+                        info = mt5.symbol_info(symbol)
+                        if info is not None:
+                            point_size = info.point
+                except Exception:
+                    pass
+                self._point_size_cache[symbol] = point_size
             
             trig_bid = float(trig_row["Close"])
             trig_ask = trig_bid + (spread_val * point_size)
 
-            # Custom dark style matching the app palette
+            # Blue and Red candlesticks style
             mc = mpf.make_marketcolors(
-                up="#00E676", down="#FF1744",
+                up="#00A3FF", down="#FF1744",
                 edge="inherit", wick="inherit", volume="inherit"
             )
             style = mpf.make_mpf_style(
@@ -683,6 +792,52 @@ class TradingBotGUI(tk.Tk):
                     "axes.titlecolor": "#00ADB5",
                 }
             )
+
+            # Determine the key swing points that count for this particular trade setup
+            pivots_before_trig = df.iloc[start_pos:trig_loc + 1][df["Is_High"].notna() | df["Is_Low"].notna()]
+            trade_pivot_timestamps = set(pivots_before_trig.index[-3:]) if len(pivots_before_trig) >= 3 else set(pivots_before_trig.index)
+
+            # Build series: 'x' on trade swing points that count, tiny dots on the rest
+            trade_swings_series = pd.Series(np.nan, index=dfpl.index)
+            other_swings_series = pd.Series(np.nan, index=dfpl.index)
+
+            for t_idx in dfpl.index:
+                val = np.nan
+                if "Is_High" in df.columns and pd.notna(df.at[t_idx, "Is_High"]):
+                    val = df.at[t_idx, "Is_High"]
+                elif "Is_Low" in df.columns and pd.notna(df.at[t_idx, "Is_Low"]):
+                    val = df.at[t_idx, "Is_Low"]
+
+                if pd.notna(val):
+                    if t_idx in trade_pivot_timestamps:
+                        trade_swings_series[t_idx] = val
+                    else:
+                        other_swings_series[t_idx] = val
+
+            apd = []
+            # 1. Rest of the swing points: TINY DOTS
+            if other_swings_series.notna().any():
+                apd.append(
+                    mpf.make_addplot(
+                        other_swings_series,
+                        type="scatter",
+                        markersize=16,
+                        marker="o",
+                        color="#FF5252",
+                    )
+                )
+
+            # 2. Trade swing points that count for this trade: 'x'
+            if trade_swings_series.notna().any():
+                apd.append(
+                    mpf.make_addplot(
+                        trade_swings_series,
+                        type="scatter",
+                        markersize=85,
+                        marker="x",
+                        color="#FF1744",
+                    )
+                )
 
             # Build vlines dynamically
             vlines_dates = [trig_time]
@@ -707,8 +862,9 @@ class TradingBotGUI(tk.Tk):
                 dfpl,
                 type="candle",
                 style=style,
-                title=f"\nPATTERN INSPECTOR \u00b7 {symbol}  ({trade['Result']})",
+                title=f"\nPATTERN INSPECTOR · {symbol}  ({trade['Result']})",
                 warn_too_much_data=999999,
+                addplot=apd if apd else None,
                 vlines=vlines_dict,
                 hlines=dict(
                     hlines=[sl, entry, tp],
@@ -727,17 +883,44 @@ class TradingBotGUI(tk.Tk):
             ax0.annotate(f"Entry  {entry:.5f}", xy=(1, entry), xycoords=("axes fraction", "data"), color="#00B0FF", fontsize=7, ha="right", va="bottom")
             ax0.annotate(f"TP  {tp:.5f}",    xy=(1, tp),    xycoords=("axes fraction", "data"), color="#00E676", fontsize=7, ha="right", va="bottom")
 
-            # Add premium visual legend
-            import matplotlib.lines as mlines
-            legend_handles = [
-                mlines.Line2D([], [], color="#00B0FF", linestyle="--", label="Entry Price"),
-                mlines.Line2D([], [], color="#FF1744", linestyle="--", label="Stop Loss (SL)"),
-                mlines.Line2D([], [], color="#00E676", linestyle="--", label="Take Profit (TP)"),
-                mlines.Line2D([], [], color="#FFD600", linestyle=":", label="Pattern Trigger"),
-            ]
-            if entry_idx != -1:
-                legend_handles.append(mlines.Line2D([], [], color="#00B0FF", linestyle=":", label="Trade Entry Time"))
-            ax0.legend(handles=legend_handles, loc="upper left", facecolor="#1A1A1A", edgecolor="#2C2C2C", labelcolor="#EEEEEE", fontsize=8)
+            # Annotate trade setup swing points leading to trigger
+            recent_swings = df.iloc[start_pos:trig_loc + 1]
+            trade_highs = recent_swings[recent_swings["Is_High"].notna()] if "Is_High" in recent_swings.columns else pd.DataFrame()
+            trade_lows  = recent_swings[recent_swings["Is_Low"].notna()] if "Is_Low" in recent_swings.columns else pd.DataFrame()
+            if not trade_highs.empty:
+                last_high_idx = trade_highs.index[-1]
+                last_high_val = float(trade_highs["Is_High"].iloc[-1])
+                ax0.annotate("Swing High", xy=(last_high_idx, last_high_val),
+                             xytext=(0, 15), textcoords="offset points",
+                             ha="center", color="#FF5252", fontsize=7.5, fontweight="bold",
+                             arrowprops=dict(arrowstyle="->", color="#FF5252", lw=1.2))
+            if not trade_lows.empty:
+                last_low_idx = trade_lows.index[-1]
+                last_low_val = float(trade_lows["Is_Low"].iloc[-1])
+                ax0.annotate("Swing Low", xy=(last_low_idx, last_low_val),
+                             xytext=(0, -18), textcoords="offset points",
+                             ha="center", color="#FF5252", fontsize=7.5, fontweight="bold",
+                             arrowprops=dict(arrowstyle="->", color="#FF5252", lw=1.2))
+
+
+            # Shade active 4H Order Block zones in the trade window if present (matching PDF pink zones)
+            if "in_htf_bull_ob" in dfpl.columns and dfpl["in_htf_bull_ob"].any():
+                bull_slice = dfpl[dfpl["in_htf_bull_ob"]]
+                min_b_low = bull_slice["htf_bull_ob_low"].dropna().min()
+                max_b_high = bull_slice["htf_bull_ob_high"].dropna().max()
+                if not np.isnan(min_b_low) and not np.isnan(max_b_high):
+                    ax0.axhspan(min_b_low, max_b_high, color="#E91E63", alpha=0.18)
+                    ax0.annotate("4H Demand OB", xy=(0.02, min_b_low), xycoords=("axes fraction", "data"),
+                                 color="#E91E63", fontsize=8, fontweight="bold", va="bottom")
+
+            if "in_htf_bear_ob" in dfpl.columns and dfpl["in_htf_bear_ob"].any():
+                bear_slice = dfpl[dfpl["in_htf_bear_ob"]]
+                min_s_low = bear_slice["htf_bear_ob_low"].dropna().min()
+                max_s_high = bear_slice["htf_bear_ob_high"].dropna().max()
+                if not np.isnan(min_s_low) and not np.isnan(max_s_high):
+                    ax0.axhspan(min_s_low, max_s_high, color="#E91E63", alpha=0.18)
+                    ax0.annotate("4H Supply OB", xy=(0.02, max_s_high), xycoords=("axes fraction", "data"),
+                                 color="#E91E63", fontsize=8, fontweight="bold", va="top")
 
             # Label the TP/SL hit on the chart
             if exit_idx != -1:
@@ -751,10 +934,18 @@ class TradingBotGUI(tk.Tk):
                              fontsize=9, fontweight="bold",
                              arrowprops=dict(arrowstyle="->", color="#00E676" if trade["Result"] == "TP" else "#FF1744", lw=1.5))
 
+            # Close previous figure to free memory and prevent >20 figure warning
+            if getattr(self, "current_pattern_fig", None) is not None:
+                try:
+                    plt.close(self.current_pattern_fig)
+                except Exception:
+                    pass
+
             # Destroy old canvas and embed the new figure
             for widget in self.pattern_chart_frame.winfo_children():
                 widget.destroy()
 
+            self.current_pattern_fig = fig
             self.pattern_canvas = FigureCanvasTkAgg(fig, master=self.pattern_chart_frame)
             self.pattern_canvas.draw()
             self.pattern_canvas.get_tk_widget().grid(row=0, column=0, sticky="nsew")
@@ -858,13 +1049,22 @@ class TradingBotGUI(tk.Tk):
         self.stop_button.config(state="disabled")
 
     def log_message(self, message, tag=None):
-        self.log_area.config(state="normal")
-        if tag:
-            self.log_area.insert(tk.END, message, tag)
+        if threading.current_thread() is threading.main_thread():
+            self._append_log(message, tag)
         else:
-            self.log_area.insert(tk.END, message)
-        self.log_area.config(state="disabled")
-        self.log_area.see(tk.END)
+            self.after(0, self._append_log, message, tag)
+
+    def _append_log(self, message, tag=None):
+        try:
+            self.log_area.config(state="normal")
+            if tag:
+                self.log_area.insert(tk.END, message, tag)
+            else:
+                self.log_area.insert(tk.END, message)
+            self.log_area.config(state="disabled")
+            self.log_area.see(tk.END)
+        except Exception:
+            pass
 
 
 
@@ -891,7 +1091,7 @@ class TradingBotGUI(tk.Tk):
         opt_settings = load_settings()
         opt_symbols = sorted(opt_settings.keys()) if opt_settings else ["EURUSD", "GBPUSD"]
 
-        OPT_STRATEGIES = ["All", "Noir", "BreakerBlock", "DoubleTop", "TripleTop"]
+        OPT_STRATEGIES = ["All", "Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop"]
 
         row = 1
         tk.Label(ctrl_card, text="Symbol:", bg=self.colors["card_bg"],
@@ -978,6 +1178,9 @@ class TradingBotGUI(tk.Tk):
         self.opt_start_btn = ttk.Button(btn_frame, text="START OPTIMIZATION",
                                         command=self._start_param_optimizer, style="Action.TButton")
         self.opt_start_btn.pack(side="right")
+        self.opt_stop_btn = ttk.Button(btn_frame, text="STOP",
+                                       command=self._stop_param_optimizer, style="Stop.TButton", state="disabled")
+        self.opt_stop_btn.pack(side="right", padx=(0, 8))
 
         # Row 1: live results summary
         summary_card = ttk.Frame(self.tab_optimizer, style="Card.TFrame")
@@ -1084,7 +1287,9 @@ class TradingBotGUI(tk.Tk):
         self.opt_end.insert(0, end)
 
     def _start_param_optimizer(self):
+        self.opt_stop_event.clear()
         self.opt_start_btn.config(state="disabled")
+        self.opt_stop_btn.config(state="normal")
         self.opt_log.delete("1.0", tk.END)
         self.opt_best_label.config(text="Running...", fg=self.colors["text_muted"])
         self.opt_apply_btn.grid_remove()
@@ -1094,6 +1299,11 @@ class TradingBotGUI(tk.Tk):
         self.optimizer_thread = threading.Thread(target=self._run_param_optimizer, daemon=True)
         self.optimizer_thread.start()
         self.after(100, self._update_optimizer_log)
+
+    def _stop_param_optimizer(self):
+        self.opt_stop_event.set()
+        self.opt_best_label.config(text="Stopping...", fg=self.colors["warning"])
+        self.opt_stop_btn.config(state="disabled")
 
     def _run_param_optimizer(self):
         old_stdout = sys.stdout
@@ -1124,6 +1334,7 @@ class TradingBotGUI(tk.Tk):
                 n_iterations=iters, n_initial=min(20, iters // 2),
                 rr=rr, strategies=strategies,
                 progress_callback=progress,
+                stop_check=self.opt_stop_event.is_set,
             )
 
             if best:
@@ -1134,7 +1345,7 @@ class TradingBotGUI(tk.Tk):
                 )
                 self.after(0, self._update_best_label, best)
             else:
-                self.optimizer_stream.write("\n[ERROR] Optimization failed.\n")
+                self.optimizer_stream.write("\n[ERROR] Optimization finished or halted without result.\n")
 
         except Exception as e:
             self.optimizer_stream.write(f"\n[ERROR] Optimization exception: {e}\n")
@@ -1169,6 +1380,7 @@ class TradingBotGUI(tk.Tk):
             self.after(100, self._update_optimizer_log)
         else:
             self.opt_start_btn.config(state="normal")
+            self.opt_stop_btn.config(state="disabled")
             if self.opt_last_best:
                 self.opt_apply_btn.grid()
             self._refresh_opt_history()
@@ -1339,89 +1551,106 @@ class TradingBotGUI(tk.Tk):
         self.replay_status_lbl.config(text="Preparing replay data…",
                                       fg=self.colors["accent"])
         self.replay_detail_lbl.config(text="")
-        self.update_idletasks()
 
+        threading.Thread(
+            target=self._load_replay_data_worker,
+            args=(symbol, timeframe_name, price_file, trades_file),
+            daemon=True
+        ).start()
+
+    def _load_replay_data_worker(self, symbol, timeframe_name, price_file, trades_file):
         try:
             html_path = self._generate_replay_html(symbol, timeframe_name,
                                                     price_file, trades_file)
-            self.replay_html_path = html_path
-            self.replay_status_icon.config(text="✅", fg=self.colors["success"])
-            self.replay_status_lbl.config(
-                text=f"Replay ready  ·  {symbol} ({timeframe_name})",
-                fg=self.colors["success"]
-            )
-            # count trades
             import pandas as _pd
             tdf = _pd.read_csv(trades_file)
             n_trades = len(tdf[tdf["Result"].isin(["TP", "SL"])])
-            import os as _os
-            price_rows = sum(1 for _ in open(price_file)) - 1
-            self.replay_detail_lbl.config(
-                text=f"{price_rows:,} candles · {n_trades} closed trades",
-                fg=self.colors["text_muted"]
-            )
-            self.btn_launch_replay.config(state="normal")
-            self.btn_share.config(state="normal")
-            self.log_message(
-                f"[INFO] Live Replay ready for {symbol} — click LAUNCH REPLAY in the Live Replay tab.\n",
-                "INFO"
-            )
+            price_rows = sum(1 for _ in open(price_file, "r", encoding="utf-8", errors="ignore")) - 1
+
+            def _on_success():
+                self.replay_html_path = html_path
+                self.replay_status_icon.config(text="✅", fg=self.colors["success"])
+                self.replay_status_lbl.config(
+                    text=f"Replay ready  ·  {symbol} ({timeframe_name})",
+                    fg=self.colors["success"]
+                )
+                self.replay_detail_lbl.config(
+                    text=f"{price_rows:,} candles · {n_trades} closed trades",
+                    fg=self.colors["text_muted"]
+                )
+                self.btn_launch_replay.config(state="normal")
+                self.btn_share.config(state="normal")
+                self.log_message(
+                    f"[INFO] Live Replay ready for {symbol} — click LAUNCH REPLAY in the Live Replay tab.\n",
+                    "INFO"
+                )
+
+            self.after(0, _on_success)
         except Exception as exc:
-            self.replay_status_icon.config(text="❌", fg=self.colors["danger"])
-            self.replay_status_lbl.config(text=f"Replay generation failed: {exc}",
-                                          fg=self.colors["danger"])
+            def _on_error(e=str(exc)):
+                self.replay_status_icon.config(text="❌", fg=self.colors["danger"])
+                self.replay_status_lbl.config(text=f"Replay generation failed: {e}",
+                                              fg=self.colors["danger"])
+            self.after(0, _on_error)
 
     def _generate_replay_html(self, symbol, timeframe_name, price_file, trades_file):
         import pandas as pd
         import json as _json
 
-        # ── Load & convert price data ──────────────────────────────────────────
+        # ── Load & convert price data (vectorized for instant loading) ──────────
         price_df = pd.read_csv(price_file)
         price_df["time"] = pd.to_datetime(price_df["time"])
-        rename = {"open": "Open", "high": "High", "low": "Low",
-                  "close": "Close", "tick_volume": "Volume"}
-        price_df.rename(columns=rename, inplace=True)
+        col_map = {c.lower(): c for c in price_df.columns}
+        open_c = col_map.get("open", "Open")
+        high_c = col_map.get("high", "High")
+        low_c = col_map.get("low", "Low")
+        close_c = col_map.get("close", "Close")
+        spread_c = col_map.get("spread")
 
-        import MetaTrader5 as mt5
-        if not mt5.initialize():
-            raise RuntimeError("[ERROR] MetaTrader 5 initialization failed. The bot must be fully online.")
-        info = mt5.symbol_info(symbol)
-        if info is None:
-            raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
-        point_size = info.point
+        point_size = self._point_size_cache.get(symbol, 0.01)
+        if symbol not in self._point_size_cache:
+            try:
+                import MetaTrader5 as mt5
+                if mt5.initialize():
+                    info = mt5.symbol_info(symbol)
+                    if info is not None:
+                        point_size = info.point
+                        self._point_size_cache[symbol] = point_size
+            except Exception:
+                pass
 
-        candles = []
-        for _, row in price_df.iterrows():
-            ts = int(row["time"].timestamp())
-            c_val = round(float(row["Close"]), 6)
-            spread_val = float(row.get("spread", 0))
-            ask_val = round(c_val + (spread_val * point_size), 6)
-            candles.append({
-                "time": ts,
-                "open":  round(float(row["Open"]),  6),
-                "high":  round(float(row["High"]),  6),
-                "low":   round(float(row["Low"]),   6),
-                "close": c_val,
-                "ask":   ask_val,
-            })
+        times = (price_df["time"].astype("int64") // 10**9).tolist()
+        opens = price_df[open_c].round(6).tolist()
+        highs = price_df[high_c].round(6).tolist()
+        lows = price_df[low_c].round(6).tolist()
+        closes = price_df[close_c].round(6).tolist()
+        spreads = price_df[spread_c].fillna(0).tolist() if spread_c else [0] * len(price_df)
 
-        # ── Load & convert trade data ──────────────────────────────────────────
+        candles = [
+            {
+                "time": t, "open": o, "high": h, "low": l, "close": c,
+                "ask": round(c + (s * point_size), 6)
+            }
+            for t, o, h, l, c, s in zip(times, opens, highs, lows, closes, spreads)
+        ]
+
+        # ── Load & convert trade data (vectorized) ─────────────────────────────
         trades_df = pd.read_csv(trades_file)
         trades_df["Occurrence"] = pd.to_datetime(trades_df["Occurrence"])
         trades_df = (trades_df[trades_df["Result"].isin(["TP", "SL"])]
                      .sort_values("Occurrence").reset_index(drop=True))
 
-        trades = []
-        for _, row in trades_df.iterrows():
-            ts = int(row["Occurrence"].timestamp())
-            trades.append({
-                "time":    ts,
-                "entry":   round(float(row["Entry"]),     6),
-                "sl":      round(float(row["Stop_Loss"]), 6),
-                "tp":      round(float(row["Take_Profit"]), 6),
-                "result":  str(row["Result"]),
-                "balance": round(float(row["Balance"]),   2),
-            })
+        t_times = (trades_df["Occurrence"].astype("int64") // 10**9).tolist()
+        t_entries = trades_df["Entry"].round(6).tolist()
+        t_sls = trades_df["Stop_Loss"].round(6).tolist()
+        t_tps = trades_df["Take_Profit"].round(6).tolist()
+        t_results = trades_df["Result"].astype(str).tolist()
+        t_balances = trades_df["Balance"].round(2).tolist()
+
+        trades = [
+            {"time": t, "entry": e, "sl": sl, "tp": tp, "result": r, "balance": b}
+            for t, e, sl, tp, r, b in zip(t_times, t_entries, t_sls, t_tps, t_results, t_balances)
+        ]
 
         try:
             init_balance = float(self.var_balance.get())
@@ -2063,18 +2292,23 @@ updMetrics();
         webbrowser.open(f"file:///{self.replay_html_path.replace(os.sep, '/')}")
 
     def _export_btshare(self):
-        import pandas as _pd
-        import json as _json
-        from datetime import datetime as _dt
-
         if not self.replay_html_path:
             self.log_message("[WARN] No replay data to share.\n", "WARN")
             return
 
+        threading.Thread(target=self._export_btshare_worker, daemon=True).start()
+
+    def _export_btshare_worker(self):
+        import pandas as _pd
+        import json as _json
+        from datetime import datetime as _dt
+        import zipfile
+        import subprocess
+
         fname = os.path.basename(self.replay_html_path)
         symbol = None
         timeframe_name = None
-        for tf in ["M1","M5","M10","M15","M30","H1","H4","D1"]:
+        for tf in ["M1", "M5", "M10", "M15", "M30", "H1", "H4", "D1"]:
             if fname.endswith(f"_{tf}.html"):
                 symbol = fname.replace("live_replay_", "").replace(f"_{tf}.html", "")
                 timeframe_name = tf
@@ -2093,50 +2327,63 @@ updMetrics();
             return
 
         try:
+            self.log_message("[INFO] Packaging .btshare file in background...\n", "INFO")
             price_df = _pd.read_csv(price_file)
             price_df["time"] = _pd.to_datetime(price_df["time"])
-            rename = {"open": "Open", "high": "High", "low": "Low",
-                      "close": "Close", "tick_volume": "Volume"}
-            price_df.rename(columns=rename, inplace=True)
+            col_map = {c.lower(): c for c in price_df.columns}
+            open_c = col_map.get("open", "Open")
+            high_c = col_map.get("high", "High")
+            low_c = col_map.get("low", "Low")
+            close_c = col_map.get("close", "Close")
+            spread_c = col_map.get("spread")
 
-            import MetaTrader5 as mt5
-            if not mt5.initialize():
-                raise RuntimeError("[ERROR] MetaTrader 5 initialization failed. The bot must be fully online.")
-            info = mt5.symbol_info(symbol)
-            if info is None:
-                raise RuntimeError(f"[ERROR] Symbol info for {symbol} could not be retrieved from MetaTrader 5. The bot must be fully online.")
-            point_size = info.point
+            point_size = self._point_size_cache.get(symbol, 0.01)
+            if symbol not in self._point_size_cache:
+                try:
+                    import MetaTrader5 as mt5
+                    if mt5.initialize():
+                        info = mt5.symbol_info(symbol)
+                        if info is not None:
+                            point_size = info.point
+                            self._point_size_cache[symbol] = point_size
+                except Exception:
+                    pass
 
-            candles = []
-            for _, row in price_df.iterrows():
-                ts = int(row["time"].timestamp())
-                c_val = round(float(row["Close"]), 6)
-                spread_val = float(row.get("spread", 0))
-                ask_val = round(c_val + (spread_val * point_size), 6)
-                candles.append({
-                    "time": ts, "open": round(float(row["Open"]), 6),
-                    "high": round(float(row["High"]), 6),
-                    "low": round(float(row["Low"]), 6),
-                    "close": c_val, "ask": ask_val,
-                })
+            times = (price_df["time"].astype("int64") // 10**9).tolist()
+            opens = price_df[open_c].round(6).tolist()
+            highs = price_df[high_c].round(6).tolist()
+            lows = price_df[low_c].round(6).tolist()
+            closes = price_df[close_c].round(6).tolist()
+            spreads = price_df[spread_c].fillna(0).tolist() if spread_c else [0] * len(price_df)
+
+            candles = [
+                {
+                    "time": t, "open": o, "high": h, "low": l, "close": c,
+                    "ask": round(c + (s * point_size), 6)
+                }
+                for t, o, h, l, c, s in zip(times, opens, highs, lows, closes, spreads)
+            ]
 
             trades_df = _pd.read_csv(trades_file)
             trades_df["Occurrence"] = _pd.to_datetime(trades_df["Occurrence"])
             trades_df = (trades_df[trades_df["Result"].isin(["TP", "SL"])]
                          .sort_values("Occurrence").reset_index(drop=True))
 
-            trades = []
-            for _, row in trades_df.iterrows():
-                ts = int(row["Occurrence"].timestamp())
-                entry = round(float(row["Entry"]), 6)
-                sl = round(float(row["Stop_Loss"]), 6)
-                tp = round(float(row["Take_Profit"]), 6)
-                trades.append({
-                    "time": ts, "entry": entry, "sl": sl, "tp": tp,
-                    "result": str(row["Result"]),
-                    "balance": round(float(row["Balance"]), 2),
-                    "type": "buy" if sl < entry else "sell",
-                })
+            t_times = (trades_df["Occurrence"].astype("int64") // 10**9).tolist()
+            t_entries = trades_df["Entry"].round(6).tolist()
+            t_sls = trades_df["Stop_Loss"].round(6).tolist()
+            t_tps = trades_df["Take_Profit"].round(6).tolist()
+            t_results = trades_df["Result"].astype(str).tolist()
+            t_balances = trades_df["Balance"].round(2).tolist()
+
+            trades = [
+                {
+                    "time": t, "entry": e, "sl": sl, "tp": tp,
+                    "result": r, "balance": b,
+                    "type": "buy" if sl < e else "sell"
+                }
+                for t, e, sl, tp, r, b in zip(t_times, t_entries, t_sls, t_tps, t_results, t_balances)
+            ]
 
             try:
                 init_balance = float(self.var_balance.get())
@@ -2153,7 +2400,6 @@ updMetrics();
                 "candles": candles, "trades": trades,
             }
 
-            import zipfile
             share_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "share_exports")
             os.makedirs(share_dir, exist_ok=True)
             share_path = os.path.join(
@@ -2163,7 +2409,6 @@ updMetrics();
             with zipfile.ZipFile(share_path, "w", zipfile.ZIP_DEFLATED) as zf:
                 zf.writestr("data.json", _json.dumps(payload, ensure_ascii=False))
 
-            import subprocess
             subprocess.Popen(["explorer", "/select,", os.path.normpath(share_path)])
 
             self.log_message(
@@ -2180,4 +2425,7 @@ updMetrics();
 
 if __name__ == "__main__":
     app = TradingBotGUI()
-    app.mainloop()
+    try:
+        app.mainloop()
+    except KeyboardInterrupt:
+        app.on_close()

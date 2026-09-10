@@ -6,12 +6,32 @@ from datetime import datetime, timedelta
 from scipy.signal import savgol_filter, argrelextrema
 from scipy.stats import qmc
 import json
-import MetaTrader5 as mt5
+try:
+    import MetaTrader5 as mt5
+except (ImportError, ModuleNotFoundError, Exception):
+    class MockMT5:
+        TIMEFRAME_M1 = 1
+        TIMEFRAME_M5 = 5
+        TIMEFRAME_M10 = 10
+        TIMEFRAME_M15 = 15
+        TIMEFRAME_M30 = 30
+        TIMEFRAME_H1 = 16385
+        TIMEFRAME_H4 = 16388
+        TIMEFRAME_D1 = 16408
+        @staticmethod
+        def initialize(*args, **kwargs): return False
+        @staticmethod
+        def shutdown(): pass
+        @staticmethod
+        def symbol_info(symbol): return None
+        @staticmethod
+        def last_error(): return "MT5 not available"
+    mt5 = MockMT5()
 
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import Matern, WhiteKernel, ConstantKernel
 
-from .strategy import Strategy as OrigStrategy
+from .strategy import Strategy
 from ..settings import load_settings, save_settings, get_path, HISTORY_DATA_DIR, OPT_HISTORY_PATH
 
 STRATEGY_PARAM_DEFAULTS = {
@@ -20,6 +40,16 @@ STRATEGY_PARAM_DEFAULTS = {
     "BreakerBlock": {"min_range_ratio": 2.0, "sl_fib": 0.272},
     "DoubleTop": {"min_range_ratio": 2.0, "sl_fib": 0.272, "tolerance": 0.02},
     "TripleTop": {"min_range_ratio": 2.0, "sl_fib": 0.272},
+    "Structure2": {
+        "min_expansion_ratio": 0.10,
+        "ob_retrace_level": 1.0,
+        "sl_fib": 0.272,
+    },
+    "Structure2_MTF": {
+        "min_expansion_ratio": 0.10,
+        "ob_retrace_level": 1.0,
+        "sl_fib": 0.272,
+    },
 }
 
 STRATEGY_PARAM_BOUNDS = {
@@ -28,14 +58,38 @@ STRATEGY_PARAM_BOUNDS = {
     "BreakerBlock": {"min_range_ratio": (1.0, 4.0), "sl_fib": (0.1, 0.6)},
     "DoubleTop": {"min_range_ratio": (1.0, 4.0), "sl_fib": (0.1, 0.6), "tolerance": (0.005, 0.05)},
     "TripleTop": {"min_range_ratio": (1.0, 4.0), "sl_fib": (0.1, 0.6)},
+    "Structure2": {
+        "min_expansion_ratio": (0.0, 0.5),
+        "ob_retrace_level": (0.5, 1.0),
+        "sl_fib": (0.05, 0.5),
+    },
+    "Structure2_MTF": {
+        "min_expansion_ratio": (0.0, 0.5),
+        "ob_retrace_level": (0.5, 1.0),
+        "sl_fib": (0.05, 0.5),
+    },
 }
 
-class ParameterizedStrategy(OrigStrategy):
+class ParameterizedStrategy:
     def __init__(self, dataframe, params=None):
-        super().__init__(dataframe)
         if params is None:
             params = {}
         self._sp = {**STRATEGY_PARAM_DEFAULTS.get("Noir", {}), **params}
+        mask = dataframe["Is_High"].notna() | dataframe["Is_Low"].notna()
+        self.new_df = dataframe.loc[mask]
+        self.new_df['low_shift_0'] = self.new_df['Is_Low'].shift(0)
+        self.new_df['low_shift_1'] = self.new_df['Is_Low'].shift(1)
+        self.new_df['low_shift_2'] = self.new_df['Is_Low'].shift(2)
+        self.new_df['low_shift_3'] = self.new_df['Is_Low'].shift(3)
+        self.new_df['low_shift_4'] = self.new_df['Is_Low'].shift(4)
+        self.new_df['low_shift_5'] = self.new_df['Is_Low'].shift(5)
+
+        self.new_df['high_shift_0'] = self.new_df['Is_High'].shift(0)
+        self.new_df['high_shift_1'] = self.new_df['Is_High'].shift(1)
+        self.new_df['high_shift_2'] = self.new_df['Is_High'].shift(2)
+        self.new_df['high_shift_3'] = self.new_df['Is_High'].shift(3)
+        self.new_df['high_shift_4'] = self.new_df['Is_High'].shift(4)
+        self.new_df['high_shift_5'] = self.new_df['Is_High'].shift(5)
 
     def configure(self, strategy_name, params):
         merged = STRATEGY_PARAM_DEFAULTS.get(strategy_name, {}).copy()
@@ -189,10 +243,99 @@ class ParameterizedStrategy(OrigStrategy):
         plot_df = pd.DataFrame({"Occurence": occurences, "Entry": entries,
                                 "Stop_Loss": stop_losses, "Take_Profit": take_profits})
         plot_df["Risk_to_Reward_Ratio"] = (plot_df["Take_Profit"] - plot_df["Entry"]) / (
-            plot_df["Entry"] - plot_df["Stop_Loss"])
+            plot_df["Entry"] - plot_df["Stop_Loss"]
+        )
         return plot_df
 
-STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop"]
+    def Structure2(self, RR):
+        sl_fib = float(self._sp.get("sl_fib", 0.272))
+        min_expansion_ratio = float(self._sp.get("min_expansion_ratio", 0.10))
+        ob_retrace_level = float(self._sp.get("ob_retrace_level", 1.0))
+
+        # Previous swing range and breakout expansion
+        bull_prev_range = self.new_df['high_shift_2'] - self.new_df['low_shift_1']
+        bull_expansion = self.new_df['high_shift_0'] - self.new_df['high_shift_2']
+
+        bull_conditions = (
+            self.new_df['high_shift_0'].notna() &
+            self.new_df['low_shift_1'].notna() &
+            self.new_df['high_shift_2'].notna() &
+            (self.new_df['high_shift_0'] > self.new_df['high_shift_2']) &
+            (self.new_df['high_shift_0'] > self.new_df['low_shift_1']) &
+            (self.new_df['low_shift_1'] < self.new_df['high_shift_2']) &
+            (bull_prev_range > 0) &
+            (bull_expansion >= (bull_prev_range * min_expansion_ratio))
+        )
+
+        bear_prev_range = self.new_df['high_shift_1'] - self.new_df['low_shift_2']
+        bear_expansion = self.new_df['low_shift_2'] - self.new_df['low_shift_0']
+
+        bear_conditions = (
+            self.new_df['low_shift_0'].notna() &
+            self.new_df['high_shift_1'].notna() &
+            self.new_df['low_shift_2'].notna() &
+            (self.new_df['low_shift_0'] < self.new_df['low_shift_2']) &
+            (self.new_df['low_shift_0'] < self.new_df['high_shift_1']) &
+            (self.new_df['high_shift_1'] > self.new_df['low_shift_2']) &
+            (bear_prev_range > 0) &
+            (bear_expansion >= (bear_prev_range * min_expansion_ratio))
+        )
+
+        trades = []
+        bull_df = self.new_df[bull_conditions]
+        if not bull_df.empty:
+            bull_occ = bull_df.index.tolist()
+            bull_h0 = bull_df['high_shift_0'].tolist()
+            bull_l1 = bull_df['low_shift_1'].tolist()
+            for occ, h0, l1 in zip(bull_occ, bull_h0, bull_l1):
+                block_range = h0 - l1
+                if block_range <= 0:
+                    continue
+                entry = h0 - (block_range * ob_retrace_level)
+                sl = l1 - (block_range * sl_fib)
+                if entry <= sl:
+                    continue
+                tp = entry + ((entry - sl) * RR)
+                trades.append({
+                    "Occurence": occ, "Entry": entry, "Stop_Loss": sl,
+                    "Take_Profit": tp, "Risk_to_Reward_Ratio": RR
+                })
+
+        bear_df = self.new_df[bear_conditions]
+        if not bear_df.empty:
+            bear_occ = bear_df.index.tolist()
+            bear_h1 = bear_df['high_shift_1'].tolist()
+            bear_l0 = bear_df['low_shift_0'].tolist()
+            for occ, h1, l0 in zip(bear_occ, bear_h1, bear_l0):
+                block_range = h1 - l0
+                if block_range <= 0:
+                    continue
+                entry = l0 + (block_range * ob_retrace_level)
+                sl = h1 + (block_range * sl_fib)
+                if sl <= entry:
+                    continue
+                tp = entry - ((sl - entry) * RR)
+                trades.append({
+                    "Occurence": occ, "Entry": entry, "Stop_Loss": sl,
+                    "Take_Profit": tp, "Risk_to_Reward_Ratio": RR
+                })
+
+        if trades:
+            plot_df = pd.DataFrame(trades)
+            plot_df.sort_values("Occurence", inplace=True)
+            plot_df.reset_index(drop=True, inplace=True)
+        else:
+            plot_df = pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])
+
+        return plot_df
+
+    def Structure2_MTF(self, RR):
+        return self.Structure2(RR)
+
+STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop", "Structure2", "Structure2_MTF"]
+# Snapshot of the original built-ins; custom strategies get appended to
+# STRATEGIES at runtime by custom_strategies.engine.register_with_optimizer().
+BUILTIN_STRATEGIES = list(STRATEGIES)
 STRAT_IDX = {s: i for i, s in enumerate(STRATEGIES)}
 STRATEGY_PARAM_KEYS = {s: list(STRATEGY_PARAM_BOUNDS[s].keys()) for s in STRATEGIES}
 STRATEGY_PARAM_NDIMS = {s: len(STRATEGY_PARAM_KEYS[s]) for s in STRATEGIES}
@@ -214,25 +357,94 @@ TF_MAP = {
 }
 
 
-def _fetch_data(symbol, timeframe_name, start, end):
-    rates = mt5.copy_rates_range(symbol, TF_MAP[timeframe_name], start, end)
-    if rates is None or len(rates) == 0:
-        return None
-    df = pd.DataFrame(rates)
-    df["time"] = pd.to_datetime(df["time"], unit="s")
-    rename_map = {
-        "open": "Open", "high": "High", "low": "Low", "close": "Close",
-        "tick_volume": "Volume", "real_volume": "Volume",
-    }
-    df.rename(columns=rename_map, inplace=True)
-    df.set_index("time", inplace=True)
-    cols = ["Open", "High", "Low", "Close", "Volume"]
-    if "spread" in df.columns:
-        cols.append("spread")
-    ohlcv = df[cols].copy()
-    if "spread" not in ohlcv.columns:
-        ohlcv["spread"] = 0.0
-    return ohlcv
+def _fetch_data(symbol, timeframe_name, start, end, prefer_local=True):
+    csv_path = os.path.join(HISTORY_DATA_DIR, f"{symbol}_data_{timeframe_name}.csv")
+
+    # 1. Primary: Check local CSV files in history_data
+    if prefer_local and os.path.exists(csv_path) and os.path.getsize(csv_path) > 64:
+        try:
+            df = pd.read_csv(csv_path)
+            col_map = {col.lower(): col for col in df.columns}
+            time_col = col_map.get("time", "time")
+            df["time"] = pd.to_datetime(df[time_col])
+            df.set_index("time", inplace=True)
+            
+            rename_map = {
+                col_map.get("open", "open"): "Open",
+                col_map.get("high", "high"): "High",
+                col_map.get("low", "low"): "Low",
+                col_map.get("close", "close"): "Close",
+                col_map.get("tick_volume", col_map.get("volume", "tick_volume")): "Volume"
+            }
+            df.rename(columns=rename_map, inplace=True)
+            cols = ["Open", "High", "Low", "Close", "Volume"]
+            if "spread" in df.columns:
+                cols.append("spread")
+            ohlcv = df[cols].copy()
+            if "spread" not in ohlcv.columns:
+                ohlcv["spread"] = 0.0
+            return ohlcv
+        except Exception:
+            pass
+
+    # 2. Fallback: Fetch from MetaTrader 5
+    rates = None
+    try:
+        if hasattr(mt5, "copy_rates_range") and timeframe_name in TF_MAP:
+            rates = mt5.copy_rates_range(symbol, TF_MAP[timeframe_name], start, end)
+            if (rates is None or len(rates) == 0) and hasattr(mt5, "copy_rates_from_pos"):
+                rates = mt5.copy_rates_from_pos(symbol, TF_MAP[timeframe_name], 0, 50000)
+    except Exception:
+        pass
+    if rates is not None and len(rates) > 0:
+        df = pd.DataFrame(rates)
+        df["time"] = pd.to_datetime(df["time"], unit="s")
+        rename_map = {
+            "open": "Open", "high": "High", "low": "Low", "close": "Close",
+            "tick_volume": "Volume", "real_volume": "Volume",
+        }
+        df.rename(columns=rename_map, inplace=True)
+        # Cache to local CSV
+        try:
+            df.to_csv(csv_path, index=False)
+        except Exception:
+            pass
+        df.set_index("time", inplace=True)
+        cols = ["Open", "High", "Low", "Close", "Volume"]
+        if "spread" in df.columns:
+            cols.append("spread")
+        ohlcv = df[cols].copy()
+        if "spread" not in ohlcv.columns:
+            ohlcv["spread"] = 0.0
+        return ohlcv
+
+    # 3. Last resort fallback to existing CSV
+    if os.path.exists(csv_path):
+        try:
+            df = pd.read_csv(csv_path)
+            col_map = {col.lower(): col for col in df.columns}
+            time_col = col_map.get("time", "time")
+            df["time"] = pd.to_datetime(df[time_col])
+            df.set_index("time", inplace=True)
+            rename_map = {
+                col_map.get("open", "open"): "Open",
+                col_map.get("high", "high"): "High",
+                col_map.get("low", "low"): "Low",
+                col_map.get("close", "close"): "Close",
+                col_map.get("tick_volume", col_map.get("volume", "tick_volume")): "Volume"
+            }
+            df.rename(columns=rename_map, inplace=True)
+            cols = ["Open", "High", "Low", "Close", "Volume"]
+            if "spread" in df.columns:
+                cols.append("spread")
+            ohlcv = df[cols].copy()
+            if "spread" not in ohlcv.columns:
+                ohlcv["spread"] = 0.0
+            return ohlcv
+        except Exception:
+            pass
+
+    return None
 
 
 def _clean_and_detect(df, polyorder, window_length, order):
@@ -252,7 +464,6 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
                   point_size, min_stop_dist, spread_arr):
     balance = initial_balance
     wins, losses, neither = 0, 0, 0
-    results = []
 
     high_arr = df["High"].to_numpy()
     low_arr = df["Low"].to_numpy()
@@ -287,11 +498,6 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
 
         if not entry_mask.any():
             neither += 1
-            results.append({
-                "Occurrence": occurrence_time, "Entry": entry_price,
-                "Stop_Loss": stop_loss, "Take_Profit": take_profit,
-                "Result": "Pending", "Balance": balance,
-            })
             continue
 
         entry_pos = entry_mask.argmax()
@@ -311,23 +517,30 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
 
         if sl_mask.any() and sl_pos <= tp_pos:
             balance -= risk_amount
-            result = "SL"
             losses += 1
         elif tp_mask.any():
             balance += risk_amount * rr
-            result = "TP"
             wins += 1
         else:
-            result = "Pending"
             neither += 1
 
-        results.append({
-            "Occurrence": occurrence_time, "Entry": entry_price,
-            "Stop_Loss": stop_loss, "Take_Profit": take_profit,
-            "Result": result, "Balance": balance,
-        })
+    return wins, losses, neither, balance
 
-    return pd.DataFrame(results), wins, losses, neither
+
+_custom_def_cache = {}
+
+
+def _get_custom_def(strategy_name):
+    """Return a custom strategy definition if strategy_name is user-defined."""
+    if strategy_name in _custom_def_cache:
+        return _custom_def_cache[strategy_name]
+    try:
+        from custom_strategies.engine import get_custom_strategy
+        defn = get_custom_strategy(strategy_name)
+    except Exception:
+        defn = None
+    _custom_def_cache[strategy_name] = defn
+    return defn
 
 
 def _base_result(polyorder, window_length, order, strategy_name, strategy_params=None):
@@ -353,18 +566,20 @@ def _evaluate(df, point_size, min_stop_dist, spread_arr,
 
     _clean_and_detect(df, polyorder, window_length, order)
 
-    strategy = ParameterizedStrategy(df)
-    strategy.configure(strategy_name, strategy_params)
-    plot_df = getattr(strategy, strategy_name)(RR=rr)
+    custom_def = _get_custom_def(strategy_name)
+    if custom_def is not None:
+        from custom_strategies.engine import generate_signals
+        plot_df = generate_signals(custom_def, df, rr=rr, params=strategy_params)
+    else:
+        strategy = ParameterizedStrategy(df, strategy_params)
+        plot_df = getattr(strategy, strategy_name)(RR=rr)
     if plot_df.empty:
         return -1.0, {**br, "error": "no trade signals"}
 
-    backtest_df, wins, losses, neither = _run_backtest(
+    wins, losses, neither, final_balance = _run_backtest(
         df, plot_df, rr, initial_balance, risk_amount,
         point_size=point_size, min_stop_dist=min_stop_dist, spread_arr=spread_arr,
     )
-    if backtest_df.empty:
-        return -1.0, {**br, "wins": wins, "losses": losses, "error": "backtest empty"}
 
     total_trades = wins + losses
     if total_trades < min_trades:
@@ -372,7 +587,6 @@ def _evaluate(df, point_size, min_stop_dist, spread_arr,
                        "total_trades": total_trades,
                        "error": f"only {total_trades} trades (<{min_trades})"}
 
-    final_balance = backtest_df.iloc[-1]["Balance"]
     profit = final_balance - initial_balance
     win_rate = wins / total_trades
     profit_factor = (wins * rr) / losses if losses > 0 else float("inf")
@@ -496,12 +710,12 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
              n_iterations=80, n_initial=20, rr=DEFAULT_RR,
              risk_amount=DEFAULT_RISK_AMOUNT, risk_type=DEFAULT_RISK_TYPE,
              initial_balance=DEFAULT_INITIAL_BALANCE, min_trades=DEFAULT_MIN_TRADES,
-             strategies=None, progress_callback=None):
-    if not mt5.initialize():
-        msg = "[ERROR] MT5 initialization failed."
-        if progress_callback:
-            progress_callback(msg)
-        return None, []
+             strategies=None, progress_callback=None, stop_check=None):
+    mt5_ok = False
+    try:
+        mt5_ok = mt5.initialize()
+    except Exception:
+        pass
 
     try:
         if start_str is None:
@@ -517,11 +731,22 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
             strategies = STRATEGIES
         strat_list = list(strategies)
 
+        # Make user-created strategies (web Strategy Lab) optimizable
+        try:
+            from custom_strategies.engine import register_with_optimizer
+            register_with_optimizer()
+            _custom_def_cache.clear()
+        except Exception:
+            pass
+
         def _report(msg):
             if progress_callback:
                 progress_callback(msg)
 
-        _report(f"[OPTIMIZE] {symbol} {timeframe} | {start.date()} → {end.date()}")
+        if not mt5_ok:
+            _report("[INFO] MT5 not connected. Using local historical datasets for optimization...")
+
+        _report(f"[OPTIMIZE] {symbol} {timeframe} | {start.date()} -> {end.date()}")
         _report(f"[OPTIMIZE] Strategies: {', '.join(strat_list)}")
         _report(f"[OPTIMIZE] Search space: polyorder=[{POLY_MIN},{POLY_MAX}] "
                 f"window_length=[{WIN_MIN},{WIN_MAX}] order=[{ORDER_MIN},{ORDER_MAX}]")
@@ -533,12 +758,16 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
             _report(f"[ERROR] Insufficient data for {symbol} ({len(raw_df) if raw_df is not None else 0} rows)")
             return None, []
 
-        symbol_info = mt5.symbol_info(symbol)
-        if symbol_info is None:
-            _report(f"[ERROR] Cannot retrieve symbol info for {symbol}")
-            return None, []
-        point_size = symbol_info.point
-        min_stop_dist = symbol_info.trade_stops_level * point_size
+        point_size = 0.01
+        min_stop_dist = 0.0
+        try:
+            symbol_info = mt5.symbol_info(symbol)
+            if symbol_info is not None:
+                point_size = symbol_info.point
+                min_stop_dist = symbol_info.trade_stops_level * point_size
+        except Exception:
+            pass
+
         raw_spreads = raw_df["spread"].to_numpy() if "spread" in raw_df.columns else np.zeros(len(raw_df))
         spread_arr = raw_spreads * point_size
 
@@ -556,6 +785,9 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
         rng = np.random.RandomState(42)
 
         for step in range(n_iterations):
+            if stop_check and stop_check():
+                _report("[INFO] Optimization halted by user request.")
+                break
             if step < n_init:
                 polyorder, window_length, order, strategy_name, strategy_params = initial_params[step]
             else:
@@ -598,9 +830,8 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
                 window_length += 1
             window_length = min(window_length, WIN_MAX)
 
-            df = raw_df.copy()
             score, details = _evaluate(
-                df, point_size, min_stop_dist, spread_arr,
+                raw_df, point_size, min_stop_dist, spread_arr,
                 int(polyorder), int(window_length), int(order), strategy_name,
                 rr, risk_amount, initial_balance, min_trades,
                 strategy_params=strategy_params,
@@ -614,9 +845,9 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
             sp_str = ""
             if strategy_params:
                 sp_str = " " + " ".join(f"{k}={v:.3f}" for k, v in sorted(strategy_params.items()))
-            status = "✓" if score > 0 else "✗"
+            status = "+" if score > 0 else "-"
             _report(f"[{status} {step+1}/{n_iterations}] P={polyorder} W={window_length} "
-                    f"O={order} S={strategy_name:<14}{sp_str} → "
+                    f"O={order} S={strategy_name:<14}{sp_str} -> "
                     f"profit={details.get('profit', 0):>8}  "
                     f"trades={details.get('total_trades', 0):>3}  "
                     f"wr={details.get('win_rate', 0):>6}  "
@@ -626,7 +857,7 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
         best = history[best_idx]
 
         _report("")
-        _report("═══════════════════════════════════════════")
+        _report("===========================================")
         _report(f" BEST: P={best['polyorder']} W={best['window_length']} "
                 f"O={best['order']} S={best['strategy']}")
         sp = best.get("strategy_params", {})
@@ -634,7 +865,7 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
             _report(f"       strategy params: {' '.join(f'{k}={v:.3f}' for k,v in sorted(sp.items()))}")
         _report(f"       profit={best['profit']}  trades={best['total_trades']}  "
                 f"wr={best['win_rate']}  pf={best['profit_factor']}")
-        _report("═══════════════════════════════════════════")
+        _report("===========================================")
 
         settings = load_settings()
         if symbol not in settings:

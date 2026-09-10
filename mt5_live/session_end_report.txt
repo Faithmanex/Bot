@@ -1,0 +1,1 @@
+[12:30:13] === session start 2026-09-10 12:30:13.497428 | magic 20260910 | symbols ['EURUSD', 'GBPUSD', 'USDJPY'] | stop at 2026-09-10 17:00:00

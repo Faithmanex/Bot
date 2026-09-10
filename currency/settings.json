@@ -15,9 +15,15 @@
         "order": 10
     },
     "Volatility 10 Index": {
-        "polyorder": 3,
-        "window_length": 7,
-        "order": 3
+        "polyorder": 8,
+        "window_length": 17,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3898,
+            "ob_retrace_level": 0.7984,
+            "sl_fib": 0.2506
+        }
     },
     "Volatility 50 (1s) Index": {
         "polyorder": 4,
@@ -30,9 +36,15 @@
         "order": 9
     },
     "Volatility 100 Index": {
-        "polyorder": 11,
-        "window_length": 18,
-        "order": 4
+        "polyorder": 14,
+        "window_length": 17,
+        "order": 12,
+        "best_strategy": "OB_Retest_Example",
+        "strategy_params": {
+            "min_expansion_ratio": 0.4885,
+            "ob_retrace_level": 0.5333,
+            "sl_fib": 0.4542
+        }
     },
     "Volatility 25 (1s) Index": {
         "polyorder": 8,
@@ -40,9 +52,17 @@
         "order": 9
     },
     "Crash 300 Index": {
-        "polyorder": 8,
-        "window_length": 15,
-        "order": 9
+        "polyorder": 13,
+        "window_length": 17,
+        "order": 2,
+        "best_strategy": "Noir",
+        "strategy_params": {
+            "min_swing_low_ratio": 1.6006,
+            "max_swing_low_ratio": 3.9378,
+            "min_swing_high_ratio": 1.3667,
+            "max_swing_high_ratio": 4.8109,
+            "sl_mult": 1.069
+        }
     },
     "Jump 10 Index": {
         "polyorder": 8,
@@ -60,8 +80,121 @@
         "order": 3
     },
     "Drift Switch Index 20": {
-        "polyorder": 4,
-        "window_length": 8,
-        "order": 7
+        "polyorder": 6,
+        "window_length": 19,
+        "order": 8,
+        "best_strategy": "Noir"
+    },
+    "Volatility 50 Index": {
+        "polyorder": 6,
+        "window_length": 9,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3057,
+            "ob_retrace_level": 0.982,
+            "sl_fib": 0.093
+        }
+    },
+    "Volatility 75 Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 250 (1s) Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 25 Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 150 (1s) Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 300 (1s) Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 10 (1s) Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 100 (1s) Index": {
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 100 Index_M10": {
+        "polyorder": 13,
+        "window_length": 15,
+        "order": 5,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3467,
+            "ob_retrace_level": 0.9442,
+            "sl_fib": 0.2165
+        }
+    },
+    "Volatility 100 Index_M5": {
+        "polyorder": 9,
+        "window_length": 15,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.4754,
+            "ob_retrace_level": 0.8513,
+            "sl_fib": 0.1841
+        }
+    },
+    "Volatility 50 Index_M10": {
+        "polyorder": 11,
+        "window_length": 13,
+        "order": 10,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3524,
+            "ob_retrace_level": 0.9525,
+            "sl_fib": 0.2456
+        }
+    },
+    "Volatility 50 Index_M5": {
+        "polyorder": 6,
+        "window_length": 9,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3057,
+            "ob_retrace_level": 0.982,
+            "sl_fib": 0.093
+        }
+    },
+    "Volatility 10 Index_M10": {
+        "polyorder": 8,
+        "window_length": 17,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3898,
+            "ob_retrace_level": 0.7984,
+            "sl_fib": 0.2506
+        }
+    },
+    "Volatility 10 Index_M5": {
+        "polyorder": 8,
+        "window_length": 17,
+        "order": 12,
+        "best_strategy": "Structure2",
+        "strategy_params": {
+            "min_expansion_ratio": 0.3898,
+            "ob_retrace_level": 0.7984,
+            "sl_fib": 0.2506
+        }
     }
 }

@@ -1,0 +1,30 @@
+{
+  "name": "OB_Retest_Example",
+  "description": "Example custom strategy (created in the Strategy Lab): Break of Structure + Order Block retest, both directions. Duplicate it and tweak the rules to build your own.",
+  "direction": "both",
+  "params": [
+    {
+      "key": "min_expansion_ratio",
+      "default": 0.488,
+      "min": 0.0,
+      "max": 0.5
+    },
+    {
+      "key": "ob_retrace_level",
+      "default": 0.544,
+      "min": 0.5,
+      "max": 1.0
+    },
+    {
+      "key": "sl_fib",
+      "default": 0.454,
+      "min": 0.05,
+      "max": 0.5
+    }
+  ],
+  "conditions": [
+    "(is_high & (high_0 > high_1) & (high_0 > low_0) & (low_0 < high_1) & ((high_1 - low_0) > 0) & ((high_0 - high_1) >= min_expansion_ratio * (high_1 - low_0))) | (is_low & (low_0 < low_1) & (low_0 < high_0) & (high_0 > low_1) & ((high_0 - low_1) > 0) & ((low_1 - low_0) >= min_expansion_ratio * (high_0 - low_1)))"
+  ],
+  "entry": "where(is_high, high_0 - ob_retrace_level * (high_0 - low_0), low_0 + ob_retrace_level * (high_0 - low_0))",
+  "stop": "where(is_high, low_0 - sl_fib * (high_0 - low_0), high_0 + sl_fib * (high_0 - low_0))"
+}
