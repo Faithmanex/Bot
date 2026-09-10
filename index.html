@@ -243,6 +243,11 @@
           <select id="cfgStrategy" class="gui-input flex-1 font-mono cursor-pointer">
             <option value="Structure2" selected>Structure2</option>
             <option value="Structure2_MTF">Structure2_MTF</option>
+            <option value="TurtleSoup">TurtleSoup</option>
+            <option value="SH_BMS_RTO">SH_BMS_RTO</option>
+            <option value="SMS_BMS_RTO">SMS_BMS_RTO</option>
+            <option value="DiscountPremium">DiscountPremium</option>
+            <option value="AMD_MTF">AMD_MTF</option>
             <option value="Noir">Noir</option>
             <option value="BreakerBlock">BreakerBlock</option>
             <option value="DoubleTop">DoubleTop</option>
@@ -443,6 +448,37 @@
               </div>
 
               <div id="labPalette" class="flex flex-wrap gap-1"></div>
+
+              <!-- Chart-driven builder -->
+              <div class="border-t border-[#2C2C2C] pt-2 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <label class="text-[10px] text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <input type="checkbox" id="labBuilderEnabled" class="accent-cyan-500">
+                    Build from chart &mdash; click swings to craft conditions
+                  </label>
+                  <div class="flex gap-1.5 items-center">
+                    <select id="labBuilderSymbol" class="gui-input font-mono text-[10px] py-0.5 px-1.5 w-[150px]"></select>
+                    <select id="labBuilderTf" class="gui-input font-mono text-[10px] py-0.5 px-1.5">
+                      <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                      <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                    </select>
+                    <button id="btnLabBuilderLoad" class="action-btn py-0.5 px-2 text-[10px]">&#8635; LOAD</button>
+                  </div>
+                </div>
+                <div id="labBuilderWrap" class="hidden flex flex-col gap-2">
+                  <div id="labBuilderChart" class="w-full h-[300px] relative rounded border border-[#2C2C2C] bg-[#0B0B0B]"></div>
+                  <div class="text-[10px] font-mono text-gray-500 leading-relaxed" id="labBuilderHint">
+                    Click a swing marker to set the ANCHOR (the pivot where the pattern completes). Then click further swings to add comparisons: 2nd click picks the role, relation auto-suggested (edit in the list).
+                  </div>
+                  <div id="labBuilderConds" class="flex flex-col gap-1"></div>
+                  <div class="flex gap-2 items-center flex-wrap">
+                    <span id="labBuilderMatchInfo" class="text-[10px] font-mono text-cyan-300"></span>
+                    <button id="btnLabBuilderMirror" class="action-btn py-0.5 px-2 text-[10px]">&#8646; MIRROR LONG/SHORT</button>
+                    <button id="btnLabBuilderUse" class="action-btn py-0.5 px-2 text-[10px] font-bold">USE PATTERN &rarr; EDITOR</button>
+                    <button id="btnLabBuilderClear" class="stop-btn py-0.5 px-2 text-[10px]">CLEAR</button>
+                  </div>
+                </div>
+              </div>
 
               <div class="flex gap-2 flex-wrap pt-1">
                 <button id="btnLabSave" class="action-btn py-1.5 px-4 text-xs font-bold">SAVE STRATEGY</button>
@@ -3020,6 +3056,39 @@
           o.value = s;
           labEls.labSymbolList.appendChild(o);
         });
+        // builder symbol dropdown: only symbols with candle data, best first
+        const bsel = document.getElementById("labBuilderSymbol");
+        if (bsel) {
+          bsel.innerHTML = "";
+          try {
+            const res2 = await fetch(`${API_BASE}/api/backtests`);
+            const bl = await res2.json();
+            const seen = new Set();
+            (bl || []).forEach(b2 => {
+              if ((b2.candles || 0) <= 0) return;
+              const key = `${b2.symbol}|${b2.timeframe}`;
+              if (seen.has(key)) return;
+              seen.add(key);
+              const o = document.createElement("option");
+              o.value = b2.symbol;
+              o.textContent = `${b2.symbol} (${b2.timeframe})`;
+              o.dataset.tf = b2.timeframe;
+              bsel.appendChild(o);
+            });
+            if (bsel.options.length) {
+              bsel.value = bsel.options[0].value;
+              const pref = [...bsel.options].find(o => o.dataset.tf === "M5");
+              if (pref) { bsel.value = pref.value; document.getElementById("labBuilderTf").value = "M5"; }
+            }
+          } catch (e) { /* fall back to settings symbols below */ }
+          if (!bsel.options.length) {
+            [...syms].sort().forEach(s => {
+              const o = document.createElement("option");
+              o.value = s; o.textContent = s;
+              bsel.appendChild(o);
+            });
+          }
+        }
       } catch (e) { /* datalist stays empty */ }
     }
 
@@ -3063,6 +3132,7 @@
       document.addEventListener("focusin", (e) => {
         if (e.target.classList && e.target.classList.contains("lab-expr")) labState.focusedExpr = e.target;
       });
+      wireBuilderEvents();
     }
 
     function initStrategyLab() {
@@ -3074,6 +3144,369 @@
       loadLabStrategies();
       loadLabSymbols();
       loadLabOptHistory();
+    }
+
+    // -----------------------------------------------------------------
+    // CHART-DRIVEN BUILDER — click swings on the chart to craft conditions
+    // -----------------------------------------------------------------
+    const builder = {
+      ctx: null,          // {candles, pivots} from /api/strategies/chart-context
+      chart: null,
+      series: null,
+      anchor: null,       // selected pivot index (pattern completion point)
+      pendingRole: null,  // role clicked waiting for relation
+      conds: [],          // [{left, cmp, right, paramScale}]
+      mirrored: false,    // craft short pattern at lows (default) or long at highs
+      markers: [],
+      priceLines: [],
+    };
+    const BUILDER_CMP = ["<", "<=", ">", ">=", "==", "!="];
+
+    function builderReset(keepCtx) {
+      builder.anchor = null;
+      builder.pendingRole = null;
+      builder.conds = [];
+      if (!keepCtx) { builder.ctx = null; }
+      renderBuilderConds();
+      builderDrawMarkers();
+      builderUpdateMatchInfo();
+    }
+
+    function builderSwingRoles(pivot) {
+      // Roles available relative to this pivot, sorted by distance (k asc)
+      const out = [];
+      for (let k = 0; k <= 5; k++) {
+        if (pivot.roles["high_" + k] !== undefined) out.push("high_" + k);
+        if (pivot.roles["low_" + k] !== undefined) out.push("low_" + k);
+      }
+      return out;
+    }
+
+    async function builderLoad() {
+      const symbol = document.getElementById("labBuilderSymbol").value || "Volatility 100 Index";
+      const tf = document.getElementById("labBuilderTf").value;
+      const btn = document.getElementById("btnLabBuilderLoad");
+      btn.disabled = true;
+      btn.textContent = "LOADING...";
+      try {
+        const res = await fetch(`${API_BASE}/api/strategies/chart-context?symbol=${encodeURIComponent(symbol)}&timeframe=${tf}`);
+        const data = await res.json();
+        if (!res.ok || data.error) { labFlashStatus("Chart load failed: " + (data.error || res.status), false); return; }
+        builder.ctx = data;
+        builderReset(true);
+        builderInitChart();
+        builderDrawMarkers();
+        document.getElementById("labBuilderHint").textContent =
+          `Loaded ${data.candles.length} candles / ${data.pivots.length} swings` +
+          (data.truncated ? " (latest window shown)" : "") +
+          ". Click a swing to set the ANCHOR — the pivot where your pattern completes.";
+      } catch (e) {
+        labFlashStatus("Chart load failed: " + e.message, false);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "&#8635; LOAD";
+      }
+    }
+
+    function builderInitChart() {
+      if (!builder.chart) {
+        builder.chart = LightweightCharts.createChart(document.getElementById("labBuilderChart"), {
+          layout: { background: { type: 'solid', color: '#0B0B0B' }, textColor: '#AAAAAA', fontSize: 9 },
+          grid: { vertLines: { color: '#151515' }, horzLines: { color: '#151515' } },
+          rightPriceScale: { borderColor: '#2C2C2C' },
+          timeScale: { borderColor: '#2C2C2C', timeVisible: true, secondsVisible: false },
+          crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+          localization: { timeFormatter: t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") },
+        });
+        builder.series = builder.chart.addCandlestickSeries({
+          upColor: '#00E676', downColor: '#FF1744', borderVisible: false,
+          wickUpColor: '#00E676', wickDownColor: '#FF1744',
+        });
+        builder.chart.subscribeClick(handlerBuilderChartClick);
+        new ResizeObserver(() => {
+          const el = document.getElementById("labBuilderChart");
+          if (el && builder.chart) builder.chart.resize(el.clientWidth, el.clientHeight);
+        }).observe(document.getElementById("labBuilderChart"));
+      }
+      const data = builder.ctx.candles.map(c => ({
+        time: parseToEpoch(c.time), open: c.open, high: c.high, low: c.low, close: c.close
+      })).filter((d, i, arr) => i === 0 || d.time > arr[i - 1].time);
+      builder.series.setData(data);
+      builder.chart.timeScale().fitContent();
+    }
+
+    function builderPivotTime(p) { return parseToEpoch(p.time); }
+
+    function handlerBuilderChartClick(param) {
+      if (!builder.ctx) return;
+      const pivots = builder.ctx.pivots;
+      if (!param.point || !param.time) { /* click on empty area: clear pending */ 
+        if (builder.pendingRole) { builder.pendingRole = null; builderDrawMarkers(); }
+        return;
+      }
+      // find pivot closest to click x, within tolerance
+      const logical = param.logical.time ?? param.time;
+      let best = -1, bestDist = Infinity;
+      pivots.forEach((p, i) => {
+        const pt = builderPivotTime(p);
+        const d = Math.abs(pt - logical);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      if (best === -1 || bestDist > 3600 * 4) return;
+      builderHandlePivotClick(best);
+    }
+
+    function builderHandlePivotClick(pivotIdx) {
+      const pivot = builder.ctx.pivots[pivotIdx];
+      if (builder.anchor === null) {
+        // anchor selection: pattern completes at this pivot
+        builder.anchor = pivotIdx;
+        builder.mirrored = pivot.type === "high";  // anchor at high => craft LONG (bull BOS); at low => SHORT
+        builder.conds = [];
+        builder.pendingRole = null;
+        renderBuilderConds();
+        builderDrawMarkers();
+        builderUpdateMatchInfo();
+        document.getElementById("labBuilderHint").textContent =
+          `Anchor set (${pivot.type.toUpperCase()} @ ${pivot.price.toFixed(5)}). Click further swings to add comparisons — ` +
+          `each becomes a condition like high_0 > high_1 evaluated at the anchor.`;
+        return;
+      }
+      // clicking a *role* — the user picks which swing value participates
+      // choose the role token for the clicked pivot relative to anchor
+      const roles = builderRoleForPivot(pivotIdx);
+      if (!roles.length) { labFlashStatus("That swing has no role relative to the anchor.", false); return; }
+      const role = roles[0];
+      // default relation from geometry
+      const anchorP = builder.ctx.pivots[builder.anchor];
+      const isAnchorHigh = builder.mirrored; // mirrored=true means anchor is high (long)
+      const sameKind = role.startsWith("high") === (pivot.type === "high");
+      let cmp = ">";
+      if (!builder.pendingRole) {
+        // first operand: anchor's own "0" role (high_0/low_0 of its kind)
+        builder.pendingRole = role;
+        builderDrawMarkers();
+        return;
+      }
+      // complete condition: pendingRole <cmp> role
+      const left = builder.pendingRole;
+      // auto-suggest: clicked lower than left's value => '<' else '>'
+      const lv = anchorP.roles[left], rv = anchorP.roles[role];
+      if (lv !== undefined && rv !== undefined) cmp = rv > lv ? ">" : "<";
+      builder.conds.push({ left, cmp, right: role });
+      builder.pendingRole = null;
+      renderBuilderConds();
+      builderDrawMarkers();
+      builderUpdateMatchInfo();
+    }
+
+    function builderRoleForPivot(pivotIdx) {
+      // Which role token does this pivot correspond to, seen from the anchor?
+      const anchor = builder.ctx.pivots[builder.anchor];
+      const target = builder.ctx.pivots[pivotIdx];
+      const anchorT = builderPivotTime(anchor), targetT = builderPivotTime(target);
+      if (targetT > anchorT) return []; // roles only look backwards
+      const kind = target.type === "high" ? "high" : "low";
+      // count swings of same kind between target (inclusive) and anchor (exclusive)
+      let count = 0;
+      for (let i = builder.anchor - 1; i >= 0; i--) {
+        const p = builder.ctx.pivots[i];
+        if (p.type === target.type) {
+          count++;
+          if (i === pivotIdx) return [`${kind}_${count - 1}`];
+        }
+      }
+      // anchor itself may be the target
+      if (pivotIdx === builder.anchor) return [`${kind}_0`];
+      return [];
+    }
+
+    function renderBuilderConds() {
+      const el = document.getElementById("labBuilderConds");
+      el.innerHTML = "";
+      if (builder.anchor === null) return;
+      builder.conds.forEach((c, i) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1.5";
+        row.innerHTML =
+          `<span class="text-[10px] text-gray-600 font-mono w-4">${i + 1}.</span>` +
+          `<input class="lab-bcond-left gui-input font-mono text-[10px] w-[86px]" value="${labEsc(c.left)}" readonly>` +
+          `<select class="lab-bcond-cmp gui-input font-mono text-[10px] w-[52px]">` +
+          BUILDER_CMP.map(o => `<option ${o === c.cmp ? "selected" : ""}>${o}</option>`).join("") +
+          `</select>` +
+          `<input class="lab-bcond-right gui-input font-mono text-[10px] w-[86px]" value="${labEsc(c.right)}" readonly>` +
+          `<button class="text-rose-500 hover:text-rose-400 px-1 text-[10px]" title="Remove">&#10005;</button>`;
+        row.querySelector(".lab-bcond-cmp").addEventListener("change", e => {
+          builder.conds[i].cmp = e.target.value;
+          builderUpdateMatchInfo();
+        });
+        row.querySelector("button").addEventListener("click", () => {
+          builder.conds.splice(i, 1);
+          renderBuilderConds();
+          builderDrawMarkers();
+          builderUpdateMatchInfo();
+        });
+        el.appendChild(row);
+      });
+    }
+
+    function builderDrawMarkers() {
+      if (!builder.series) return;
+      builder.series.setMarkers([]);
+      if (!builder.ctx || builder.anchor === null) return;
+      const pivots = builder.ctx.pivots.slice(Math.max(0, builder.anchor - 40), builder.anchor + 40);
+      const marks = [];
+      pivots.forEach((p, i) => {
+        const realIdx = Math.max(0, builder.anchor - 40) + i;
+        const isAnchor = realIdx === builder.anchor;
+        const isPending = builder.pendingRole && p.roles[builder.pendingRole] !== undefined && p.roles[builder.pendingRole] === p.price;
+        const isCond = builder.conds.some(c => p.roles[c.left] === p.price || p.roles[c.right] === p.price);
+        marks.push({
+          time: builderPivotTime(p),
+          position: p.type === "high" ? "aboveBar" : "belowBar",
+          color: isAnchor ? "#FFD600" : (isCond ? "#00E676" : "#394B59"),
+          shape: isAnchor ? "circle" : (p.type === "high" ? "arrowDown" : "arrowUp"),
+          size: isAnchor ? 2 : 1,
+          text: "",
+        });
+      });
+      builder.series.setMarks ? builder.series.setMarks(marks) : builder.series.setMarkers(marks);
+    }
+
+    function builderMirrorExpr(token) {
+      return token.startsWith("high") ? "low" + token.slice(4) : "high" + token.slice(3);
+    }
+
+    function builderUpdateMatchInfo() {
+      const el = document.getElementById("labBuilderMatchInfo");
+      if (builder.anchor === null || !builder.conds.length) { el.textContent = ""; return; }
+      const anchorP = builder.ctx.pivots[builder.anchor];
+      // client-side preview: how many pivots in the loaded window satisfy all conds?
+      let n = 0;
+      const conds = builder.conds;
+      builder.ctx.pivots.forEach(p => {
+        // same-kind anchor requirement
+        const anchorKind = builder.ctx.pivots[builder.anchor].type;
+        if (p.type !== anchorKind) return;
+        const ok = conds.every(c => {
+          const lv = p.roles[c.left], rv = p.roles[c.right];
+          if (lv === undefined || rv === undefined) return false;
+          switch (c.cmp) {
+            case "<": return lv < rv; case "<=": return lv <= rv;
+            case ">": return lv > rv; case ">=": return lv >= rv;
+            case "==": return lv === rv; case "!=": return lv !== rv;
+          }
+        });
+        if (ok) n++;
+      });
+      el.textContent = `Preview: ${n}/${builder.ctx.pivots.filter(p => p.type === anchorP.type).length} ` +
+        `${anchorP.type === "high" ? "highs (LONG setups)" : "lows (SHORT setups)"} match in window`;
+      el.className = "text-[10px] font-mono " + (n > 0 ? "text-emerald-400" : "text-rose-400");
+    }
+
+    function builderToEditor() {
+      // Crafted pattern -> expression editor form. Anchor at high => LONG
+      // (bull BOS): is_high & conds. Anchor at low => SHORT: is_low & conds.
+      if (builder.anchor === null || !builder.conds.length) {
+        labFlashStatus("Set an anchor and at least one condition first.", false);
+        return;
+      }
+      const anchorP = builder.ctx.pivots[builder.anchor];
+      const isLong = builder.mirrored; // anchor at high => long
+      const isTok = isLong ? "is_high" : "is_low";
+      const condStr = `${isTok} & ` + builder.conds.map(c => `(${c.left} ${c.cmp} ${c.right})`).join(" & ");
+
+      // Default entry/stop from anchor geometry: retest of the breakout leg
+      const hi = anchorP.roles["high_0"], lo = anchorP.roles["low_0"];
+      const entry = isLong ? `high_0 - ob_retrace_level * (high_0 - low_0)` : `low_0 + ob_retrace_level * (high_0 - low_0)`;
+      const stop = isLong ? `low_0 - sl_fib * (high_0 - low_0)` : `high_0 + sl_fib * (high_0 - low_0)`;
+
+      labState.selected = { kind: "custom-edit", name: "" };
+      labEls.labName.readOnly = false;
+      labEls.labName.value = "ChartCraft_" + Math.floor(Math.random() * 900 + 100);
+      labEls.labDesc.value = `Crafted on chart: ${document.getElementById("labBuilderSymbol").value} ${document.getElementById("labBuilderTf").value} — ${isLong ? "bull" : "bear"} pattern completing at ${anchorP.type} swing.`;
+      labEls.labDesc.readOnly = false;
+      labEls.labDirection.value = isLong ? "long" : "short";
+      labEls.labDirection.disabled = false;
+      labEls.labBuiltinInfo.classList.add("hidden");
+      renderLabParams([
+        { key: "ob_retrace_level", default: 1.0, min: 0.5, max: 1.0 },
+        { key: "sl_fib", default: 0.272, min: 0.05, max: 0.5 },
+      ], false);
+      renderLabConditions([condStr], false);
+      labEls.labEntry.value = entry;
+      labEls.labEntry.readOnly = false;
+      labEls.labStop.value = stop;
+      labEls.labStop.readOnly = false;
+      document.getElementById("btnLabSave").disabled = false;
+      document.getElementById("btnLabDuplicate").disabled = false;
+      document.getElementById("btnLabDelete").disabled = false;
+      labFlashStatus("Pattern moved to the editor — review, SAVE, then Quick Test it.", true);
+    }
+
+    function builderToggle(on) {
+      const wrap = document.getElementById("labBuilderWrap");
+      if (on) {
+        wrap.classList.remove("hidden");
+        wrap.classList.add("flex");
+        if (!builder.ctx) builderLoad();
+      } else {
+        wrap.classList.add("hidden");
+        wrap.classList.remove("flex");
+      }
+    }
+
+    function wireBuilderEvents() {
+      document.getElementById("labBuilderEnabled").addEventListener("change", e => builderToggle(e.target.checked));
+      document.getElementById("btnLabBuilderLoad").addEventListener("click", builderLoad);
+      document.getElementById("btnLabBuilderClear").addEventListener("click", () => builderReset(true));
+      document.getElementById("btnLabBuilderUse").addEventListener("click", builderToEditor);
+      const bSym = document.getElementById("labBuilderSymbol");
+      const bTf = document.getElementById("labBuilderTf");
+      bSym.addEventListener("change", () => {
+        const opt = bSym.selectedOptions[0];
+        if (opt && opt.dataset.tf) bTf.value = opt.dataset.tf;
+        if (builder.ctx) builderLoad();
+      });
+      bTf.addEventListener("change", () => { if (builder.ctx) builderLoad(); });
+      document.getElementById("btnLabBuilderMirror").addEventListener("click", () => {
+        // Mirror crafted conditions into the opposite direction as an extra strategy variant
+        if (builder.anchor === null || !builder.conds.length) { labFlashStatus("Craft a pattern first.", false); return; }
+        const anchorP = builder.ctx.pivots[builder.anchor];
+        const wasLong = builder.mirrored;
+        const isTok = wasLong ? "is_low" : "is_high";
+        const conds = builder.conds.map(c =>
+          `(${builderMirrorExpr(c.left)} ${c.cmp} ${builderMirrorExpr(c.right)})`).join(" & ");
+        const condStr = `${isTok} & ${conds}`;
+        const entry = wasLong ? `low_0 + ob_retrace_level * (high_0 - low_0)` : `high_0 - ob_retrace_level * (high_0 - low_0)`;
+        const stop = wasLong ? `high_0 + sl_fib * (high_0 - low_0)` : `low_0 - sl_fib * (high_0 - low_0)`;
+        // put mirrored variant directly into conditions editor as second entry path
+        labState.selected = { kind: "custom-edit", name: "" };
+        labEls.labName.readOnly = false;
+        labEls.labName.value = "ChartCraft_Mirror_" + Math.floor(Math.random() * 900 + 100);
+        labEls.labDesc.value = "Mirrored variant of the chart-crafted pattern (both directions).";
+        labEls.labDirection.value = "both";
+        labEls.labDirection.disabled = false;
+        renderLabParams([
+          { key: "ob_retrace_level", default: 1.0, min: 0.5, max: 1.0 },
+          { key: "sl_fib", default: 0.272, min: 0.05, max: 0.5 },
+        ], false);
+        // include original + mirrored as two condition groups (OR) so both directions trade
+        const origTok = wasLong ? "is_high" : "is_low";
+        const origConds = builder.conds.map(c => `(${c.left} ${c.cmp} ${c.right})`).join(" & ");
+        renderLabConditions([
+          `((${origTok} & ${origConds})) | ((${isTok} & ${conds}))`,
+        ], false);
+        labEls.labEntry.value = `where(${origTok}, ${wasLong ? "high_0 - ob_retrace_level * (high_0 - low_0)" : "low_0 + ob_retrace_level * (high_0 - low_0)"}, ${wasLong ? "low_0 + ob_retrace_level * (high_0 - low_0)" : "high_0 - ob_retrace_level * (high_0 - low_0)"})`;
+        labEls.labEntry.readOnly = false;
+        labEls.labStop.value = `where(${origTok}, ${wasLong ? "low_0 - sl_fib * (high_0 - low_0)" : "high_0 + sl_fib * (high_0 - low_0)"}, ${wasLong ? "high_0 + sl_fib * (high_0 - low_0)" : "low_0 - sl_fib * (high_0 - low_0)"})`;
+        labEls.labStop.readOnly = false;
+        document.getElementById("btnLabSave").disabled = false;
+        labFlashStatus("Mirrored both-direction variant moved to the editor — review & SAVE.", true);
+      });
+      // double-click a chart swing = move pattern to editor
+      const chartEl = document.getElementById("labBuilderChart");
+      chartEl.addEventListener("dblclick", () => builderToEditor());
     }
 
     // Initial setup

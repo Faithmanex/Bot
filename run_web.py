@@ -370,6 +370,11 @@ def get_backtest_detail(filename: str):
             "TripleTop": 5,
             "Structure2": 3,
             "Structure2_MTF": 3,
+            "TurtleSoup": 3,
+            "SH_BMS_RTO": 3,
+            "SMS_BMS_RTO": 3,
+            "DiscountPremium": 3,
+            "AMD_MTF": 3,
         }
         default_sw_count = strategy_pivot_map.get(detected_strategy, 3)
 
@@ -686,6 +691,19 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 })
             elif path == "/api/strategies":
                 self.send_json(get_strategies_payload())
+            elif path == "/api/strategies/chart-context":
+                from custom_strategies.engine import chart_context, StrategyValidationError
+                symbol = params.get("symbol", ["Volatility 100 Index"])[0]
+                timeframe = params.get("timeframe", ["M5"])[0]
+                settings = get_settings_raw()
+                sym_cfg = (settings.get(f"{symbol}_{timeframe}") or settings.get(symbol) or {}) \
+                    if isinstance(settings, dict) else {}
+                try:
+                    self.send_json(chart_context(symbol, timeframe, pivot_settings=sym_cfg))
+                except StrategyValidationError as e:
+                    self.send_json({"error": str(e)}, status=400)
+                except Exception as e:
+                    self.send_json({"error": f"Failed to build chart context: {e}"}, status=500)
             elif path == "/api/optimize-logs":
                 since = int(params.get("since", [0])[0])
                 with log_lock:

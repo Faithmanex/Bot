@@ -496,6 +496,118 @@ def get_strategy_params_for(strategy_name, symbol, timeframe=None):
 
 
 # ---------------------------------------------------------------------------
+# Chart-driven builder context
+# ---------------------------------------------------------------------------
+
+def chart_context(symbol, timeframe, pivot_settings=None, max_rows=6000, max_pivots=400):
+    """Candles + swing-role table for the visual strategy builder.
+
+    Returns the last ``max_rows`` candles and, for the final ``max_pivots``
+    pivots, the exact high_k/low_k values the expression engine would see at
+    that row (via build_swing_context), so what the user clicks on the chart
+    is what the strategy evaluates. Both long/short directions are exposed:
+    mirrored expressions swap highs and lows, so a bear pattern crafted at a
+    swing low row can also be previewed as a bull pattern at swing highs.
+    """
+    import numpy as np  # local import: only needed for this optional endpoint
+
+    df = _load_history(symbol, timeframe)
+    if df is None:
+        raise StrategyValidationError(
+            f"No local history data for {symbol} {timeframe}. Run a backtest first to download it.")
+
+    polyorder, window_length, order = 6, 7, 5
+    if pivot_settings:
+        polyorder = int(pivot_settings.get("polyorder", polyorder))
+        window_length = int(pivot_settings.get("window_length", window_length))
+        order = int(pivot_settings.get("order", order))
+
+    try:
+        from scipy.signal import argrelextrema, savgol_filter
+        close = df["Close"].to_numpy(dtype=float)
+        window_length = max(window_length, polyorder + 2)
+        if window_length % 2 == 0:
+            window_length += 1
+        smoothed = savgol_filter(close, window_length, polyorder)
+        highs = argrelextrema(smoothed, np.greater, mode="wrap", order=order)[0]
+        lows = argrelextrema(smoothed, np.less, mode="wrap", order=order)[0]
+        df = df.copy()
+        df["smoothed_close"] = smoothed
+        df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
+        df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+    except Exception as e:
+        raise StrategyValidationError(f"Pivot detection failed: {e}")
+
+    swing, env = build_swing_context(df)
+    if swing.empty:
+        return {"candles": [], "pivots": [], "truncated": False}
+
+    pivot_rows = swing.iloc[-max_pivots:]
+
+    pivots = []
+    for idx, row in pivot_rows.iterrows():
+        is_high = bool(pd.notna(row.get("Is_High")))
+        is_low = bool(pd.notna(row.get("Is_Low")))
+        roles = {}
+        for k in range(MAX_SWING_LOOKBACK + 1):
+            hv = env[f"high_{k}"].loc[idx]
+            lv = env[f"low_{k}"].loc[idx]
+            if pd.notna(hv):
+                roles[f"high_{k}"] = float(hv)
+            if pd.notna(lv):
+                roles[f"low_{k}"] = float(lv)
+        pivots.append({
+            "time": str(idx),
+            "price": float(row["Is_High"] if is_high else row["Is_Low"]),
+            "type": "high" if is_high else ("low" if is_low else "both"),
+            "roles": roles,
+        })
+
+    candles = df.iloc[-max_rows:][["Open", "High", "Low", "Close"]].copy()
+    candle_list = []
+    for idx, row in candles.iterrows():
+        candle_list.append({
+            "time": str(idx),
+            "open": float(row["Open"]), "high": float(row["High"]),
+            "low": float(row["Low"]), "close": float(row["Close"]),
+        })
+
+    return {
+        "candles": candle_list,
+        "pivots": pivots,
+        "truncated": len(df) > max_rows,
+        "total_pivots": int((swing["Is_High"].notna() | swing["Is_Low"].notna()).sum()),
+    }
+
+
+def _load_history(symbol, timeframe):
+    """Load OHLCV history for a symbol/timeframe from history_data."""
+    history_dir = os.path.join(os.path.dirname(CUSTOM_STRATEGIES_DIR), "history_data")
+    for cand in (f"{symbol}_data_{timeframe}.csv",
+                 f"{symbol.replace(' Index', '')}_data_{timeframe}.csv"):
+        path = os.path.join(history_dir, cand)
+        if not os.path.exists(path):
+            continue
+        try:
+            df = pd.read_csv(path)
+            col_map = {c.lower(): c for c in df.columns}
+            time_col = col_map.get("time", "time")
+            df[time_col] = pd.to_datetime(df[time_col])
+            df.set_index(time_col, inplace=True)
+            rename = {
+                col_map.get("open", "open"): "Open",
+                col_map.get("high", "high"): "High",
+                col_map.get("low", "low"): "Low",
+                col_map.get("close", "close"): "Close",
+            }
+            df.rename(columns=rename, inplace=True)
+            return df[["Open", "High", "Low", "Close"]]
+        except Exception:
+            continue
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Optimizer registration
 # ---------------------------------------------------------------------------
 
