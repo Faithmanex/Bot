@@ -129,9 +129,56 @@ def parse_symbol_and_tf(filename: str):
     return base, "M5"
 
 
+_candle_count_cache = {}
+
+
+def count_history_candles(symbol: str, tf: str) -> int:
+    """Rows in the local candle CSV for a symbol/timeframe (0 if missing).
+
+    Cached by file mtime so repeated /api/backtests calls don't re-read
+    multi-megabyte CSVs while the bot is actively downloading history.
+    """
+    for cand in (f"{symbol}_data_{tf}.csv", f"{symbol.replace(' Index', '')}_data_{tf}.csv"):
+        path = os.path.join(HISTORY_DIR, cand)
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        cached = _candle_count_cache.get(path)
+        if cached and cached[0] == mtime:
+            return cached[1]
+        try:
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                count = max(sum(1 for _ in f) - 1, 0)
+        except OSError:
+            continue
+        _candle_count_cache[path] = (mtime, count)
+        return count
+    return 0
+
+
+_backtests_cache = None  # (dir_signature, payload)
+
+
 def get_available_backtests():
+    """Available backtest runs, cached until the summary dir changes.
+
+    Parsing 69 result CSVs with pandas takes seconds; the UI polls this
+    endpoint on every backtest finish, so cache by (file, mtime) signature.
+    """
+    global _backtests_cache
+    try:
+        signature = tuple(
+            (os.path.basename(f), os.path.getmtime(f))
+            for f in sorted(glob.glob(os.path.join(SUMMARY_DIR, "detailed_results_*.csv")))
+        )
+    except OSError:
+        signature = None
+    if _backtests_cache and _backtests_cache[0] == signature:
+        return _backtests_cache[1]
+
     pattern = os.path.join(SUMMARY_DIR, "detailed_results_*.csv")
-    files = glob.glob(pattern)
+    files = sorted(glob.glob(pattern))
     results = []
 
     for filepath in sorted(files):
@@ -163,11 +210,13 @@ def get_available_backtests():
                 "pending": pending,
                 "winRate": round(win_rate, 2),
                 "finalBalance": round(final_bal, 2),
-                "netProfit": round(profit, 2)
+                "netProfit": round(profit, 2),
+                "candles": count_history_candles(symbol, tf),
             })
         except Exception:
             continue
 
+    _backtests_cache = (signature, results)
     return results
 
 

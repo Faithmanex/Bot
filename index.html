@@ -682,6 +682,11 @@
           </div>
           <div class="relative flex-1 w-full h-full min-h-[380px]">
             <div id="tvPatternChart" class="w-full h-full absolute inset-0"></div>
+            <div id="patternNoDataBanner" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+              <span class="px-4 py-2 rounded bg-[#1A1A1A]/90 border border-[#2C2C2C] text-xs font-mono text-gray-400">
+                No candle data for this symbol/timeframe — run a backtest to download it
+              </span>
+            </div>
             <canvas id="tvPatternOverlayCanvas" class="chart-overlay-canvas"></canvas>
           </div>
         </div>
@@ -826,12 +831,24 @@
       } else if (name === "equity") {
         if (!eqChart) initEquityChart();
         resizeEquityChart();
+        // Charts are created lazily on first tab open; data may already be
+        // loaded (or arrive later), so re-apply it whenever the tab is shown.
+        renderEquityChart();
       } else if (name === "patterns") {
-        if (!patternChart) initPatternChart();
+        if (!patternChart) {
+          initPatternChart();
+          if (currentBacktest) {
+            loadPatternCandles();
+            renderSelectedPatternTrade();
+          }
+        }
         resizePatternChart();
         renderPatternVLines();
       } else if (name === "replay") {
-        if (!replayChart) initReplayChart();
+        if (!replayChart) {
+          initReplayChart();
+          if (currentBacktest) initReplayEngineData();
+        }
         resizeReplayChart();
         renderReplayVLines();
       } else if (name === "leaderboard") {
@@ -1011,7 +1028,11 @@
         });
 
         if (backtestsList.length > 0 && !currentBacktest) {
-          loadBacktestDetail(backtestsList[0].file);
+          // Prefer a backtest whose candle data exists on disk so charts
+          // aren't blank; fall back to the first file otherwise.
+          const firstWithData = backtestsList.find(b => (b.candles || 0) > 0) || backtestsList[0];
+          savedBacktestsSelect.value = firstWithData.file;
+          loadBacktestDetail(firstWithData.file);
         }
       } catch (err) {
         console.error(err);
@@ -1323,6 +1344,7 @@
     // -----------------------------------------------------------------
     let patternChart = null;
     let patternCandleSeries = null;
+    let patternHasCandles = false;
     let patternActiveVLines = [];
     let patternActiveSwingPoints = [];
 
@@ -1400,18 +1422,20 @@
       raw.forEach(c => {
         const ep = parseToEpoch(c.time);
         if (ep > lastTime) {
-          parsed.push({
-            time: ep,
-            open: Number(c.Open || c.open),
-            high: Number(c.High || c.high),
-            low: Number(c.Low || c.low),
-            close: Number(c.Close || c.close),
-          });
+          const open = Number(c.Open ?? c.open);
+          const high = Number(c.High ?? c.high);
+          const low = Number(c.Low ?? c.low);
+          const close = Number(c.Close ?? c.close);
+          // Skip malformed rows: a null OHLC would throw "Value is null"
+          // inside setData and kill the whole chart render chain.
+          if ([open, high, low, close].some(v => !isFinite(v))) return;
+          parsed.push({ time: ep, open, high, low, close });
           lastTime = ep;
         }
       });
 
       patternCandleSeries.setData(parsed);
+      patternHasCandles = parsed.length > 0;
     }
 
     function populatePatternTradesDropdown() {
@@ -1448,6 +1472,12 @@
 
     function renderSelectedPatternTrade() {
       if (filteredTradesList.length === 0 || !patternChart) return;
+      const noDataBanner = document.getElementById("patternNoDataBanner");
+      if (!patternHasCandles) {
+        if (noDataBanner) noDataBanner.classList.remove("hidden");
+        return;
+      }
+      if (noDataBanner) noDataBanner.classList.add("hidden");
       const t = filteredTradesList[currentTradeIndex];
       if (!t) return;
 
@@ -1715,12 +1745,14 @@
       rawC.forEach(c => {
         const ep = parseToEpoch(c.time);
         if (ep > lastT) {
-          const closeP = Number(c.Close || c.close);
+          const open = Number(c.Open ?? c.open);
+          const high = Number(c.High ?? c.high);
+          const low = Number(c.Low ?? c.low);
+          const closeP = Number(c.Close ?? c.close);
+          if ([open, high, low, closeP].some(v => !isFinite(v))) return;
           repCandles.push({
             time: ep,
-            open: Number(c.Open || c.open),
-            high: Number(c.High || c.high),
-            low: Number(c.Low || c.low),
+            open, high, low,
             close: closeP,
             ask: Number((closeP + 0.05).toFixed(5)),
           });
