@@ -532,12 +532,19 @@ def chart_context(symbol, timeframe, pivot_settings=None, max_rows=6000, max_piv
         if window_length % 2 == 0:
             window_length += 1
         smoothed = savgol_filter(close, window_length, polyorder)
-        highs = argrelextrema(smoothed, np.greater, mode="wrap", order=order)[0]
-        lows = argrelextrema(smoothed, np.less, mode="wrap", order=order)[0]
+        # Causal confirmation delay: pivot at bar t is knowable only at
+        # t + order + window_length//2 (savgol + extrema lookahead).
+        lag = int(order) + int(window_length) // 2
+        highs = argrelextrema(smoothed, np.greater, mode="clip", order=order)[0]
+        lows = argrelextrema(smoothed, np.less, mode="clip", order=order)[0]
         df = df.copy()
         df["smoothed_close"] = smoothed
-        df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
-        df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+        n = len(df)
+        for src, col, price_col in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
+            for i in src:
+                j = i + lag
+                if j < n:
+                    df.loc[df.index[j], col] = df[price_col].iloc[i]
     except Exception as e:
         raise StrategyValidationError(f"Pivot detection failed: {e}")
 
@@ -675,10 +682,13 @@ def _synthetic_df(n=400, seed=7):
         from scipy.signal import argrelextrema, savgol_filter
         smoothed = savgol_filter(df["Close"].to_numpy(), 11, 3)
         df["smoothed_close"] = smoothed
-        highs = argrelextrema(smoothed, np.greater, mode="wrap", order=3)[0]
-        lows = argrelextrema(smoothed, np.less, mode="wrap", order=3)[0]
-        df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
-        df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+        highs = argrelextrema(smoothed, np.greater, mode="clip", order=3)[0]
+        lows = argrelextrema(smoothed, np.less, mode="clip", order=3)[0]
+        for src, col, pc in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
+            for i in src:
+                j = i + 3 + 11 // 2
+                if j < len(df):
+                    df.loc[df.index[j], col] = df[pc].iloc[i]
     except Exception:
         # crude fallback: alternating local extremes
         for i in range(2, n - 2, 4):

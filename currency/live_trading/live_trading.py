@@ -196,11 +196,17 @@ def detect_pivot_points(df, symbol, visualize=False):
     smoothed_close = df["smoothed_close"].to_numpy()
 
 
-    highs = argrelextrema(smoothed_close, np.greater, mode="wrap", order=order)[0]
-    lows = argrelextrema(smoothed_close, np.less, mode="wrap", order=order)[0]
+    highs = argrelextrema(smoothed_close, np.greater, mode="clip", order=order)[0]
+    lows = argrelextrema(smoothed_close, np.less, mode="clip", order=order)[0]
 
-    df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
-    df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+    # Causal confirmation delay (savgol half-window + extrema order).
+    _wl = settings.get(symbol, {}).get("window_length", 7) if isinstance(settings.get(symbol, {}), dict) else 7
+    _lag = int(order) + int(_wl) // 2
+    for _src, _col, _pc in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
+        for _i in _src:
+            _j = _i + _lag
+            if _j < len(df):
+                df.loc[df.index[_j], _col] = df[_pc].iloc[_i]
     
     if visualize:
         apd = [

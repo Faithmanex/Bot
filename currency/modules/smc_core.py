@@ -61,13 +61,15 @@ def pdf_session(timestamp):
 
 # ------------------------------------------------------------- liquidity map
 
-def liquidity_levels(df, lookback=200, equal_tol=3):
+def liquidity_levels(df, lookback=200, equal_tol=3, asof_pos=None):
     """Significant levels where liquidity rests, per the Wade FX PDF:
     swing highs/lows (old highs / old lows) and equal highs/lows.
     Returns a sorted list of (price, kind) with kind in
     {'BSL', 'SSL'}; BSL above market (buy stops), SSL below (sell stops).
     `equal_tol` is in fraction-of-range units -> caller converts to price.
     """
+    if asof_pos is not None:
+        df = df.iloc[:asof_pos + 1]
     highs = df["Is_High"].dropna()
     lows = df["Is_Low"].dropna()
     levels = [(float(v), "BSL") for v in highs.tail(lookback)]
@@ -78,6 +80,43 @@ def liquidity_levels(df, lookback=200, equal_tol=3):
     hv = sorted(float(v) for v in highs.tail(lookback))
     lv = sorted(float(v) for v in lows.tail(lookback))
     for arr, kind in ((hv, "BSL"), (lv, "SSL")):
+        for i in range(len(arr) - 1):
+            if arr[i + 1] - arr[i] <= tol:
+                levels.append((arr[i + 1], kind))
+    levels.sort()
+    return levels
+
+
+_LEVELS_CACHE = {}
+
+
+def _levels_asof(df, pos, lookback=200, equal_tol=3):
+    """Liquidity levels using only bars up to integer position `pos`.
+    Prevents future pivots leaking into historical signals/targets.
+    Pivot arrays are cached per dataframe so per-bar calls stay fast."""
+    import bisect
+    key = (id(df), len(df))
+    cache = _LEVELS_CACHE.get(key)
+    if cache is None:
+        if len(_LEVELS_CACHE) > 4:
+            _LEVELS_CACHE.clear()
+        hi = df["Is_High"].to_numpy(dtype=float)
+        lo = df["Is_Low"].to_numpy(dtype=float)
+        hi_pos = [int(i) for i in range(len(df)) if hi[i] == hi[i]]
+        lo_pos = [int(i) for i in range(len(df)) if lo[i] == lo[i]]
+        cum_hi = np.maximum.accumulate(df["High"].to_numpy(dtype=float))
+        cum_lo = np.minimum.accumulate(df["Low"].to_numpy(dtype=float))
+        cache = (hi, lo, hi_pos, lo_pos, cum_hi, cum_lo)
+        _LEVELS_CACHE[key] = cache
+    hi, lo, hi_pos, lo_pos, cum_hi, cum_lo = cache
+    h_end = bisect.bisect_right(hi_pos, pos)
+    l_end = bisect.bisect_right(lo_pos, pos)
+    hv = [float(hi[i]) for i in hi_pos[max(0, h_end - lookback):h_end]]
+    lv = [float(lo[i]) for i in lo_pos[max(0, l_end - lookback):l_end]]
+    levels = [(v, "BSL") for v in hv] + [(v, "SSL") for v in lv]
+    rng = float(cum_hi[pos] - cum_lo[pos]) or 1.0
+    tol = equal_tol / 100.0 * rng
+    for arr, kind in ((sorted(hv), "BSL"), (sorted(lv), "SSL")):
         for i in range(len(arr) - 1):
             if arr[i + 1] - arr[i] <= tol:
                 levels.append((arr[i + 1], kind))
@@ -209,6 +248,7 @@ def find_turtle_soup(df, levels, pip, RR,
         t = idx_list[i]
         hi, lo = df["High"].iloc[i], df["Low"].iloc[i]
         cl = df["Close"].iloc[i]
+        levels = _levels_asof(df, i)
         for p, kind in levels:
             dist = abs(p - cl)
             if dist > 40 * pip:
@@ -286,6 +326,7 @@ def find_bms_rto(df, levels, pip, RR, kind="SH",
     for ev in events:
         dir_ = ev["dir"]
         e_pos = pos_of[ev["idx"]]
+        levels = _levels_asof(df, e_pos)
         if e_pos < 20:
             continue     # every historical BOS is a valid occurrence; the
                           # live trader enforces freshness on its own window
@@ -365,6 +406,7 @@ def find_discountpremium(df, levels, pip, RR, min_sl_pips=10,
     for ev in events:
         dir_ = ev["dir"]
         e_pos = pos_of[ev["idx"]]
+        levels = _levels_asof(df, e_pos)
         if e_pos < 20:
             continue
         leg = abs(ev["broken_price"] - ev["origin_price"])
@@ -566,7 +608,7 @@ def pip_size(symbol, df=None):
     if df is not None:
         try:
             if "High" in df.columns and "Low" in df.columns:
-                rng = (df["High"] - df["Low"]).median()
+                rng = (df["High"].iloc[:2000] - df["Low"].iloc[:2000]).median()
                 if rng and rng > 0:
                     return float(rng)
         except Exception:

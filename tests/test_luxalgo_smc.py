@@ -229,7 +229,7 @@ def test_params_for_ignores_foreign_strategy_keys():
 
 def test_strategy_copies_expose_luxalgo():
     from currency.live_trading.strategy import Strategy as LiveStrategy
-    from Optimization.strategy import Strategy as OptStrategy
+    from optimization.strategy import Strategy as OptStrategy
     assert hasattr(LiveStrategy, "LuxAlgoSMC")
     assert hasattr(OptStrategy, "LuxAlgoSMC")
 

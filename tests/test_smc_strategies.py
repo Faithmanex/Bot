@@ -131,9 +131,12 @@ def test_turtle_soup_against_sweep(strategy):
     plot_df = strategy.TurtleSoup(RR=RR)
     if plot_df.empty:
         pytest.skip("no TS setups in dataset")
-    levels = smc_core.liquidity_levels(strategy.dataframe)
-    prices = sorted(p for p, _ in levels)
+    # Causal check: levels as of each trade's own bar, not full history.
+    idx_list = list(strategy.dataframe.index)
     for t in plot_df.itertuples():
+        pos = idx_list.index(t.Occurence)
+        levels = smc_core.liquidity_levels(strategy.dataframe, asof_pos=pos)
+        prices = sorted(p for p, _ in levels)
         nearest = min(abs(t.Entry - p) for p in prices)
         # synthetic index prices are large; use a relative band
         med = (prices[-1] - prices[0]) / 2 + prices[0]

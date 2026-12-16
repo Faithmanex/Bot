@@ -212,11 +212,23 @@ def detect_pivot_points(df, symbol, timeframe=None, visualize=False):
     model_symbol = f"{symbol}_{timeframe}" if timeframe else symbol
     sym_cfg = settings.get(model_symbol, settings.get(symbol, {}))
     order = sym_cfg.get("order", 5)
+    window_length = sym_cfg.get("window_length", 7)
     smoothed_close = df["smoothed_close"].to_numpy()
-    highs = argrelextrema(smoothed_close, np.greater, mode="wrap", order=order)[0]
-    lows = argrelextrema(smoothed_close, np.less, mode="wrap", order=order)[0]
-    df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
-    df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+    # CAUSALITY: savgol smoothing at bar t uses bars t +/- window_length//2,
+    # and argrelextrema(order) needs `order` further smoothed bars, so a
+    # pivot at bar t is only knowable at t + order + window_length//2.
+    # Stamp Is_High/Is_Low at that confirmation bar (keeping the pivot
+    # price) so no signal can use future candles. mode="clip" avoids
+    # wrap-around leakage from the end of the series into its start.
+    lag = int(order) + int(window_length) // 2
+    highs = argrelextrema(smoothed_close, np.greater, mode="clip", order=order)[0]
+    lows = argrelextrema(smoothed_close, np.less, mode="clip", order=order)[0]
+    n = len(df)
+    for src, col, price_col in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
+        for i in src:
+            j = i + lag
+            if j < n:
+                df.loc[df.index[j], col] = df[price_col].iloc[i]
     if visualize:
         apd = [
             mpf.make_addplot(df["Is_High"], scatter=True, markersize=30, marker="^", color="g"),
@@ -429,7 +441,7 @@ def get_symbol_min_stop_distance(symbol, sample_price=None):
     return 0.0
 
 
-def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbol, live_trading=False):
+def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbol, live_trading=False, max_pending_bars=96):
     # Try querying account info. If MT5 is offline/uninitialized, fall back to initial_balance
     balance = initial_balance
     if live_trading:
@@ -496,9 +508,38 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
         else:
             entry_mask = future_high >= entry_price
 
+        # Pending-order expiry: a limit entry that has not filled within
+        # max_pending_bars is cancelled (stale order block), instead of
+        # filling days/weeks later at a level that no longer means anything.
+        expired = False
+        if entry_mask.any() and int(entry_mask.argmax()) >= max_pending_bars:
+            expired = True
+            entry_mask = entry_mask.copy()
+            entry_mask[:] = False
+        elif not entry_mask.any() and len(future_high) > max_pending_bars:
+            expired = True
+
+        # Invalidation: if price crosses the stop-loss level before the
+        # entry fills, the setup is dead -- cancel instead of filling into
+        # a broken structure.
+        invalidated = False
+        if entry_mask.any():
+            ep0 = int(entry_mask.argmax())
+            if ep0 > 0:
+                pre_high = future_high[:ep0]
+                pre_low = future_low[:ep0]
+                pre_spread = future_spread[:ep0]
+                if is_buy:
+                    invalidated = bool((pre_low <= stop_loss).any())
+                else:
+                    invalidated = bool(((pre_high + pre_spread) >= stop_loss).any())
+            if invalidated:
+                entry_mask = entry_mask.copy()
+                entry_mask[:] = False
+
         if not entry_mask.any():
             neither += 1
-            if live_trading:
+            if live_trading and not expired and not invalidated:
                 desired_pending_patterns.append({
                     "Occurrence": occurrence_time,
                     "Entry": entry_price,
@@ -508,7 +549,8 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             results.append({
                 "Occurrence": occurrence_time, "Entry": entry_price,
                 "Stop_Loss": stop_loss, "Take_Profit": take_profit,
-                "Result": "Pending", "Balance": balance,
+                "Result": "Expired" if expired else ("Invalidated" if invalidated else "Pending"),
+                "Balance": balance,
             })
             balance_history.append({"Occurrence": occurrence_time, "Balance": balance})
             continue
@@ -525,6 +567,9 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             sl_mask = (post_high + post_spread) >= stop_loss
             tp_mask = (post_low + post_spread) <= take_profit
 
+        if len(tp_mask) > 0:
+            tp_mask = tp_mask.copy()
+            tp_mask[0] = False  # fill candle: TP touch order vs fill is unknown
         sl_pos = sl_mask.argmax() if sl_mask.any() else len(post_high)
         tp_pos = tp_mask.argmax() if tp_mask.any() else len(post_low)
 
@@ -533,7 +578,11 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             result = "SL"
             losses += 1
         elif tp_mask.any():
-            balance += risk_amount * RR
+            # Pay the trade's ACTUAL reward:risk (TP distance / SL distance),
+            # not the fixed RR parameter -- strategies that target liquidity
+            # pools have variable RR, and paying fixed RR inflates results.
+            actual_rr = abs(take_profit - entry_price) / max(abs(entry_price - stop_loss), 1e-12)
+            balance += risk_amount * actual_rr
             result = "TP"
             wins += 1
         else:

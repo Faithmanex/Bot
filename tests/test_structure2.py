@@ -9,7 +9,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from currency.modules.strategy import Strategy as ModulesStrategy
-from Optimization.strategy import Strategy as OptStrategy
+from optimization.strategy import Strategy as OptStrategy
 from currency.live_trading.strategy import Strategy as LiveStrategy
 from currency.modules import trading_pairs
 from currency.unified_trading import prep_data, clean_data, detect_pivot_points, run_strategy, analyze_symbol

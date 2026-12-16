@@ -508,14 +508,20 @@ def _clean_and_detect(df, polyorder, window_length, order):
     close_prices = df["Close"].to_numpy()
     smoothed = savgol_filter(close_prices, window_length, polyorder)
     df["smoothed_close"] = smoothed
-    highs = argrelextrema(smoothed, np.greater, mode="wrap", order=order)[0]
-    lows = argrelextrema(smoothed, np.less, mode="wrap", order=order)[0]
-    df.loc[df.index[highs], "Is_High"] = df["High"].iloc[highs]
-    df.loc[df.index[lows], "Is_Low"] = df["Low"].iloc[lows]
+    # Causal confirmation delay: see detect_pivot_points in unified_trading.
+    lag = int(order) + int(window_length) // 2
+    highs = argrelextrema(smoothed, np.greater, mode="clip", order=order)[0]
+    lows = argrelextrema(smoothed, np.less, mode="clip", order=order)[0]
+    n = len(df)
+    for src, col, price_col in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
+        for i in src:
+            j = i + lag
+            if j < n:
+                df.loc[df.index[j], col] = df[price_col].iloc[i]
 
 
 def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
-                  point_size, min_stop_dist, spread_arr):
+                  point_size, min_stop_dist, spread_arr, max_pending_bars=96):
     balance = initial_balance
     wins, losses, neither = 0, 0, 0
 
@@ -550,6 +556,20 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
         else:
             entry_mask = future_high >= entry_price
 
+        # Pending expiry + stop-cross invalidation (mirror run_strategy).
+        if entry_mask.any() and int(entry_mask.argmax()) >= max_pending_bars:
+            neither += 1
+            continue
+        if entry_mask.any():
+            ep0 = int(entry_mask.argmax())
+            if ep0 > 0:
+                if is_buy:
+                    invalidated = bool((future_low[:ep0] <= stop_loss).any())
+                else:
+                    invalidated = bool(((future_high[:ep0] + future_spread[:ep0]) >= stop_loss).any())
+                if invalidated:
+                    neither += 1
+                    continue
         if not entry_mask.any():
             neither += 1
             continue
@@ -566,6 +586,9 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
             sl_mask = (post_high + post_spread) >= stop_loss
             tp_mask = (post_low + post_spread) <= take_profit
 
+        if len(tp_mask) > 0:
+            tp_mask = tp_mask.copy()
+            tp_mask[0] = False
         sl_pos = sl_mask.argmax() if sl_mask.any() else len(post_high)
         tp_pos = tp_mask.argmax() if tp_mask.any() else len(post_low)
 
@@ -573,7 +596,8 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
             balance -= risk_amount
             losses += 1
         elif tp_mask.any():
-            balance += risk_amount * rr
+            actual_rr = abs(take_profit - entry_price) / max(abs(entry_price - stop_loss), 1e-12)
+            balance += risk_amount * actual_rr
             wins += 1
         else:
             neither += 1
