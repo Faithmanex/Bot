@@ -511,12 +511,14 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
         # Pending-order expiry: a limit entry that has not filled within
         # max_pending_bars is cancelled (stale order block), instead of
         # filling days/weeks later at a level that no longer means anything.
+        # max_pending_bars <= 0 or None means: never expire.
+        _expiry = max_pending_bars if (max_pending_bars and max_pending_bars > 0) else None
         expired = False
-        if entry_mask.any() and int(entry_mask.argmax()) >= max_pending_bars:
+        if _expiry and entry_mask.any() and int(entry_mask.argmax()) >= _expiry:
             expired = True
             entry_mask = entry_mask.copy()
             entry_mask[:] = False
-        elif not entry_mask.any() and len(future_high) > max_pending_bars:
+        elif _expiry and not entry_mask.any() and len(future_high) > _expiry:
             expired = True
 
         # Invalidation: if price crosses the stop-loss level before the
@@ -940,11 +942,14 @@ def analyze_symbol(symbol, live_trading=False, config=None):
             initial_balance = config.get("initial_balance", 1000.0)
             risk_amount = config.get("risk_amount", 25.0)
             risk_type = config.get("risk_type", "fixed")
+            # Pending-entry expiry in candles; 0/None = never expire.
+            max_pending_bars = config.get("max_pending_bars", 96)
 
             backtest_results_df, wins, losses, neither = run_strategy(
                 df, plot_df, RR=rr, initial_balance=initial_balance,
                 risk_amount=risk_amount, risk_type=risk_type,
                 symbol=symbol, live_trading=live_trading,
+                max_pending_bars=max_pending_bars,
             )
 
             if not backtest_results_df.empty:

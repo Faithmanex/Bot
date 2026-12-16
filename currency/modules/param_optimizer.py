@@ -557,7 +557,8 @@ def _run_backtest(df, plot_df, rr, initial_balance, risk_amount,
             entry_mask = future_high >= entry_price
 
         # Pending expiry + stop-cross invalidation (mirror run_strategy).
-        if entry_mask.any() and int(entry_mask.argmax()) >= max_pending_bars:
+        # max_pending_bars <= 0 or None means: never expire.
+        if max_pending_bars and max_pending_bars > 0 and entry_mask.any() and int(entry_mask.argmax()) >= max_pending_bars:
             neither += 1
             continue
         if entry_mask.any():

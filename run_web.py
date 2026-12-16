@@ -561,7 +561,8 @@ def get_strategies_payload():
 
 
 def test_strategy(defn, symbol, tf, rr=2.0, params=None,
-                  risk_amount=25.0, initial_balance=1000.0):
+                  risk_amount=25.0, initial_balance=1000.0,
+                  max_pending_bars=96):
     """Dry-run a custom strategy over local history and return quick stats."""
     from currency.modules.param_optimizer import _fetch_data, _clean_and_detect, _run_backtest
     from custom_strategies.engine import generate_signals
@@ -610,6 +611,7 @@ def test_strategy(defn, symbol, tf, rr=2.0, params=None,
     wins, losses, neither, final_balance = _run_backtest(
         df, plot_df, rr, initial_balance, risk_amount,
         point_size=0.01, min_stop_dist=0.0, spread_arr=spread_arr,
+        max_pending_bars=max_pending_bars,
     )
     total = wins + losses
     result.update({
@@ -748,6 +750,8 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 risk_amt = float(req_data.get("risk_amount", 25.0))
                 risk_type = req_data.get("risk_type", "fixed")
                 rr = float(req_data.get("rr", 5.0))
+                # Pending-entry expiry in candles; 0 = never expire.
+                max_pending_bars = int(req_data.get("max_pending_bars", 96))
                 direction = req_data.get("direction", "Both")
                 live_trading = req_data.get("mode", "backtest") == "live"
 
@@ -774,6 +778,7 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "risk_amount": risk_amt,
                     "risk_type": risk_type,
                     "rr": rr,
+                    "max_pending_bars": max_pending_bars,
                     "direction": direction,
                     "start_time": start_dt,
                     "end_time": end_dt
@@ -840,6 +845,7 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                         params=req_data.get("params"),
                         risk_amount=float(req_data.get("risk_amount", 25.0)),
                         initial_balance=float(req_data.get("initial_balance", 1000.0)),
+                        max_pending_bars=int(req_data.get("max_pending_bars", 96)),
                     )
                     self.send_json(result)
                 except StrategyValidationError as e:
