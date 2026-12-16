@@ -52,6 +52,8 @@ MAX_SWING_LOOKBACK = 5  # high_0 .. high_5 / low_0 .. low_5
 
 BUILTIN_STRATEGY_NAMES = [
     "Structure2", "Structure2_MTF", "Noir", "BreakerBlock", "DoubleTop", "TripleTop",
+    "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF",
+    "LuxAlgoSMC",
 ]
 
 BUILTIN_DESCRIPTIONS = {
@@ -61,6 +63,7 @@ BUILTIN_DESCRIPTIONS = {
     "BreakerBlock": "Breaker block short: prior low swept through after a higher high, sized against the breakout leg.",
     "DoubleTop": "Double top short: two swing highs within a tolerance band, entry below the neckline.",
     "TripleTop": "Triple-top style short: same structure as BreakerBlock with a deeper projected entry.",
+    "LuxAlgoSMC": "LuxAlgo Smart Money Concepts: BOS/CHoCH on swing (or internal) structure, order-block retest entries, 0.272 stop buffer, liquidity-based take profit. Params: swings_length, lux_ob_retrace_level, sl_buffer_fib, min_sl_units, min_leg_units.",
 }
 
 _NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,40}$")

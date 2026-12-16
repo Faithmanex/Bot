@@ -374,3 +374,104 @@ class Strategy:
             return res_df
         else:
             return pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])
+
+    # ------------------------------------------------------------ SMC PDFs
+    # Strategies extracted from "Trading Materials Docs/" PDFs. Logic lives
+    # in currency/modules/smc_core.py so backtest and live stay identical.
+
+    def _smc_context(self):
+        import os, sys
+        try:
+            from currency.modules import smc_core
+        except ImportError:
+            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+            from currency.modules import smc_core
+        pip = smc_core.pip_size(self.symbol, self.dataframe)
+        levels = smc_core.liquidity_levels(self.dataframe)
+        return smc_core, pip, levels
+
+    def _params_for(self, defaults):
+        sp = {}
+        try:
+            from currency.settings import load_settings
+            cfg = load_settings()
+            key = f"{self.symbol}_{self.timeframe}" if (self.symbol and self.timeframe) else self.symbol
+            if key in cfg:
+                sp = cfg[key].get("strategy_params", {})
+            elif self.symbol in cfg:
+                sp = cfg[self.symbol].get("strategy_params", {})
+        except Exception:
+            pass
+        return {**defaults, **{k: v for k, v in sp.items() if k in defaults}}
+
+    def TurtleSoup(self, RR):
+        """Wade FX Turtle Soup: sweep of a liquidity pool that closes back.
+        Trade against the sweep; SL beyond the extreme (10 pip min); TP at
+        the opposing liquidity pool when it pays >= 1R, else RR."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"min_sweep_pips": 5, "max_sweep_pips": 30})
+        trades = smc_core.find_turtle_soup(
+            self.dataframe, levels, pip, RR,
+            min_sweep_pips=p["min_sweep_pips"],
+            max_sweep_pips=p["max_sweep_pips"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def SH_BMS_RTO(self, RR):
+        """Wade FX SH + BMS + RTO: stop hunt, break of structure, return to
+        the order block."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"max_bms_age_bars": 48})
+        trades = smc_core.find_bms_rto(
+            self.dataframe, levels, pip, RR, kind="SH",
+            max_bms_age_bars=p["max_bms_age_bars"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def SMS_BMS_RTO(self, RR):
+        """Wade FX SMS + BMS + RTO: failure swing, break of structure,
+        return to the order block."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"max_bms_age_bars": 48})
+        trades = smc_core.find_bms_rto(
+            self.dataframe, levels, pip, RR, kind="SMS",
+            max_bms_age_bars=p["max_bms_age_bars"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def DiscountPremium(self, RR):
+        """Discount & Premium PDF: BOS retest entries filtered by the Fib
+        0.5 equilibrium - longs only in discount, shorts only in premium."""
+        smc_core, pip, levels = self._smc_context()
+        trades = smc_core.find_discountpremium(self.dataframe, levels, pip, RR)
+        return smc_core.trades_to_plot_df(trades)
+
+    def AMD_MTF(self, RR, htf="H1"):
+        """Wade FX AMD: Asian range accumulation, London/NY manipulation
+        sweep, distribution entry on the LTF order block, HTF-bias aligned."""
+        smc_core, pip, levels = self._smc_context()
+        htf_df = None
+        try:
+            from currency.unified_trading import get_htf_data
+            htf_df = get_htf_data(self.symbol, self.dataframe, htf=htf)
+        except Exception:
+            htf_df = None
+        trades = smc_core.find_amd(self.dataframe, pip, RR, htf_df=htf_df)
+        return smc_core.trades_to_plot_df(trades)
+
+    def LuxAlgoSMC(self, RR):
+        """LuxAlgo SMC (shared engine in currency/modules/luxalgo_smc.py):
+        BOS / CHoCH, order-block retest entries, liquidity take profits."""
+        import os
+        import sys
+        try:
+            from currency.modules import luxalgo_smc
+            from currency.modules.smc_core import pip_size
+        except ImportError:
+            sys.path.insert(0, os.path.dirname(os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__)))))
+            from currency.modules import luxalgo_smc
+            from currency.modules.smc_core import pip_size
+
+        pip = pip_size(self.symbol, self.dataframe)
+        p = luxalgo_smc.params_for(self.symbol, self.timeframe)
+        trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
+        return luxalgo_smc.trades_to_plot_df(trades)
+

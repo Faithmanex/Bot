@@ -58,6 +58,8 @@ def log_line(msg):
 # ----------------------------------------------------------------- MT5 utils
 
 def fetch(sym, tf, count):
+    """Completed bars only, chronological. copy_rates_from_pos returns
+    oldest->newest with the still-forming bar LAST, so drop the last row."""
     r = mt5.copy_rates_from_pos(sym, tf, 0, count)
     if r is None or len(r) == 0:
         return []
@@ -66,8 +68,7 @@ def fetch(sym, tf, count):
         out.append({'time': int(x['time']), 'open': float(x['open']),
                     'high': float(x['high']), 'low': float(x['low']),
                     'close': float(x['close'])})
-    # drop the still-forming bar: MT5 row 0 = forming bar
-    return out[1:] if len(out) > 1 else out
+    return out[:-1] if len(out) > 1 else []
 
 def pip_of(si):
     return 10 ** -(si.digits - 1) if si.digits >= 3 else 10 ** -(si.digits - 1)
@@ -331,7 +332,8 @@ def process_symbol(sym, stats):
             log_json({'type': 'reject', 'symbol': sym, 'setup': 'TS',
                       'dir': dir_, 'reason': 'pos-limit'})
             continue
-        place_ts_trade(sym, sig, factors, info)
+        if place_ts_trade(sym, sig, factors, info):
+            stats['trades'] += 1
 
     # ------- 4) cancel stale OB pending orders (BMS leg invalidated)
     cleanup_stale_pendings(sym, info)
@@ -411,8 +413,7 @@ def place_ts_trade(sym, sig, factors, info):
               'volume': vol, 'sweep_depth_pips': round(sig['depth_pips'], 1),
               'factors': factors, 'ok': ok,
               'retcode': r.retcode if r else None})
-    if ok:
-        stats['trades'] += 1
+    return ok
 
 def manage_position(pos, info):
     """Move SL to breakeven once 1R is reached (Wade FX: protect after the

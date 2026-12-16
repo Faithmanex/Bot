@@ -395,3 +395,118 @@ class Strategy:
         else:
             return pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])
 
+    # ------------------------------------------------------------ SMC PDFs
+    # Strategies extracted from "Trading Materials Docs/" PDFs, implemented
+    # in currency/modules/smc_core.py (see that file for the full rule set).
+
+    def _smc_context(self):
+        """Liquidity map + pip size shared by the SMC strategies."""
+        from . import smc_core
+        pip = smc_core.pip_size(self.symbol, self.dataframe)
+        levels = smc_core.liquidity_levels(self.dataframe)
+        return smc_core, pip, levels
+
+    def _params_for(self, defaults):
+        """Per-symbol strategy params from settings, falling back to the
+        provided defaults (same mechanism Structure2 uses)."""
+        sp = {}
+        try:
+            from currency.settings import load_settings
+            cfg = load_settings()
+            key = f"{self.symbol}_{self.timeframe}" if (self.symbol and self.timeframe) else self.symbol
+            if key in cfg:
+                sp = cfg[key].get("strategy_params", {})
+            elif self.symbol in cfg:
+                sp = cfg[self.symbol].get("strategy_params", {})
+        except Exception:
+            try:
+                from ..settings import load_settings
+                cfg = load_settings()
+                key = f"{self.symbol}_{self.timeframe}" if (self.symbol and self.timeframe) else self.symbol
+                if key in cfg:
+                    sp = cfg[key].get("strategy_params", {})
+                elif self.symbol in cfg:
+                    sp = cfg[self.symbol].get("strategy_params", {})
+            except Exception:
+                pass
+        return {**defaults, **{k: v for k, v in sp.items() if k in defaults}}
+
+    def TurtleSoup(self, RR):
+        """Wade FX Turtle Soup: a 5-20 pip sweep of a liquidity pool (old
+        high/low, equal highs/lows) that closes back on the other side.
+        Trade against the sweep; SL beyond the sweep extreme (10 pip min);
+        TP at the opposing liquidity pool when it pays >= 1R, else RR."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"min_sweep_pips": 5, "max_sweep_pips": 30})
+        trades = smc_core.find_turtle_soup(
+            self.dataframe, levels, pip, RR,
+            min_sweep_pips=p["min_sweep_pips"],
+            max_sweep_pips=p["max_sweep_pips"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def SH_BMS_RTO(self, RR):
+        """Wade FX SH + BMS + RTO: liquidity sweep (stop hunt), break of
+        structure confirming it, then entry on the return to the order
+        block. SL 0.272 beyond the OB, TP at opposing liquidity or RR."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"max_bms_age_bars": 48})
+        trades = smc_core.find_bms_rto(
+            self.dataframe, levels, pip, RR, kind="SH",
+            max_bms_age_bars=p["max_bms_age_bars"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def SMS_BMS_RTO(self, RR):
+        """Wade FX SMS + BMS + RTO: failure swing (trend fails to extend),
+        break of structure confirming the reversal, entry on the order
+        block retest."""
+        smc_core, pip, levels = self._smc_context()
+        p = self._params_for({"max_bms_age_bars": 48})
+        trades = smc_core.find_bms_rto(
+            self.dataframe, levels, pip, RR, kind="SMS",
+            max_bms_age_bars=p["max_bms_age_bars"])
+        return smc_core.trades_to_plot_df(trades)
+
+    def DiscountPremium(self, RR):
+        """Discount & Premium PDF: BOS retest entries filtered by the Fib
+        0.5 equilibrium of the dealing range - longs only in the discount,
+        shorts only in the premium."""
+        smc_core, pip, levels = self._smc_context()
+        trades = smc_core.find_discountpremium(self.dataframe, levels, pip, RR)
+        return smc_core.trades_to_plot_df(trades)
+
+    def AMD_MTF(self, RR, htf="H1"):
+        """Wade FX AMD (Accumulation, Manipulation, Distribution): Asian
+        session range = accumulation; London/NY open sweeps the Asian
+        high/low = manipulation (liquidity raid); distribution runs the
+        opposite way - enter on the LTF order block of the distribution
+        leg, aligned with the HTF BOS bias (top-down, STRUCTURE_2 PDF)."""
+        smc_core, pip, levels = self._smc_context()
+        htf_df = None
+        try:
+            from currency.unified_trading import get_htf_data
+            htf_df = get_htf_data(self.symbol, self.dataframe, htf=htf)
+        except Exception:
+            htf_df = None
+        trades = smc_core.find_amd(self.dataframe, pip, RR, htf_df=htf_df)
+        return smc_core.trades_to_plot_df(trades)
+
+    # ------------------------------------------------------------- LuxAlgo SMC
+    # Port of the "Smart Money Concepts [LuxAlgo]" indicator, implemented in
+    # currency/modules/luxalgo_smc.py (see that file for the full rule set).
+
+    def LuxAlgoSMC(self, RR):
+        """LuxAlgo SMC: BOS / CHoCH on swing (and optionally internal)
+        structure. Entry on the order block created by the break - a limit
+        inside the block by default (`lux_ob_retrace_level`), or at the break
+        close with `entry_mode="breakout"`. Stop beyond the block by
+        `sl_buffer_fib` with a minimum stop; target at the nearest opposing
+        liquidity pool paying >= 1R, else the RR multiple. Optional
+        confluence filters: active fair value gap and premium/discount."""
+        from . import luxalgo_smc
+        from .smc_core import pip_size
+
+        pip = pip_size(self.symbol, self.dataframe)
+        p = luxalgo_smc.params_for(self.symbol, self.timeframe)
+        trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
+        return luxalgo_smc.trades_to_plot_df(trades)
+

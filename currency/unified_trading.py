@@ -846,10 +846,11 @@ def analyze_symbol(symbol, live_trading=False, config=None):
             continue
 
         for strategy_name in strategies:
-            if strategy_name == "Structure2_MTF" or config.get("mtf", False):
-                htf_name = config.get("htf", "H4")
+            if strategy_name in ("Structure2_MTF", "AMD_MTF") or config.get("mtf", False):
+                htf_name = config.get("htf", "H4" if strategy_name == "Structure2_MTF" else "H1")
                 htf_df = get_htf_data(symbol, df, htf=htf_name)
-                detect_and_align_htf_order_blocks(df, htf_df)
+                if strategy_name == "Structure2_MTF":
+                    detect_and_align_htf_order_blocks(df, htf_df)
 
             rr = config.get("rr", 5.0)
 
@@ -874,6 +875,8 @@ def analyze_symbol(symbol, live_trading=False, config=None):
 
                 if strategy_name == "Structure2_MTF":
                     plot_df = strategy.Structure2_MTF(RR=rr, htf=config.get("htf", "H4"))
+                elif strategy_name == "AMD_MTF":
+                    plot_df = strategy.AMD_MTF(RR=rr, htf=config.get("htf", "H1"))
                 else:
                     plot_df = getattr(strategy, strategy_name)(RR=rr)
 

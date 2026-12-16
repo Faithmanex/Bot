@@ -374,3 +374,22 @@ class Strategy:
             return res_df
         else:
             return pd.DataFrame(columns=["Occurence", "Entry", "Stop_Loss", "Take_Profit", "Risk_to_Reward_Ratio"])
+
+    def LuxAlgoSMC(self, RR):
+        """LuxAlgo SMC (shared engine in currency/modules/luxalgo_smc.py):
+        BOS / CHoCH, order-block retest entries, liquidity take profits."""
+        import os
+        import sys
+        try:
+            from currency.modules import luxalgo_smc
+            from currency.modules.smc_core import pip_size
+        except ImportError:
+            sys.path.insert(0, os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__))))
+            from currency.modules import luxalgo_smc
+            from currency.modules.smc_core import pip_size
+
+        pip = pip_size(self.symbol, self.dataframe)
+        p = luxalgo_smc.params_for(self.symbol, self.timeframe)
+        trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
+        return luxalgo_smc.trades_to_plot_df(trades)

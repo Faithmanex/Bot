@@ -9,3 +9,25 @@
 {"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}
 {"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}
 {"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": 1, "reason": "zone-filter (D&P)", "price": 154.098, "t": "12:30:15"}
+{"type": "session_start", "symbols": ["EURUSD", "GBPUSD", "USDJPY"], "balance": 534.19, "magic": 20260910, "stop_at_local": "2026-09-10 17:00:00", "t": "12:35:45"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16223, "zone": "discount", "eq": "1.16336", "sessions": [], "t": "12:35:45"}
+{"type": "session_start", "symbols": ["EURUSD", "GBPUSD", "USDJPY"], "balance": 534.19, "magic": 20260910, "stop_at_local": "2026-09-10 17:00:00", "t": "12:38:12"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16227, "zone": "discount", "eq": "1.16336", "sessions": [], "t": "12:38:12"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.3535, "zone": "discount", "eq": "1.35467", "sessions": [], "t": "12:40:12"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16241, "zone": "discount", "eq": "1.16336", "sessions": [], "t": "12:50:12"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.35334, "zone": "discount", "eq": "1.35467", "sessions": [], "t": "12:50:12"}
+{"type": "status", "symbol": "USDJPY", "price": 154.116, "zone": "premium", "eq": "153.512", "sessions": [], "t": "12:55:12"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.116, "t": "12:55:12"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": 1, "reason": "zone-filter (D&P)", "price": 154.116, "t": "12:55:12"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16146, "zone": "discount", "eq": "1.16336", "sessions": ["NY"], "t": "13:05:12"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.35217, "zone": "discount", "eq": "1.35467", "sessions": ["NY"], "t": "13:05:12"}
+{"type": "status", "symbol": "USDJPY", "price": 154.185, "zone": "premium", "eq": "153.512", "sessions": ["NY"], "t": "13:05:12"}
+{"type": "session_start", "symbols": ["EURUSD", "GBPUSD", "USDJPY"], "balance": 534.19, "magic": 20260910, "stop_at_local": "2026-09-10 17:00:00", "t": "13:08:17"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16168, "zone": "discount", "eq": "1.16336", "sessions": ["NY"], "t": "13:08:17"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.35206, "zone": "discount", "eq": "1.35467", "sessions": ["NY"], "t": "13:10:12"}
+{"type": "status", "symbol": "EURUSD", "price": 1.16141, "zone": "discount", "eq": "1.16336", "sessions": ["NY"], "t": "13:20:12"}
+{"type": "status", "symbol": "GBPUSD", "price": 1.3517299999999999, "zone": "discount", "eq": "1.35467", "sessions": ["NY"], "t": "13:20:12"}
+{"type": "status", "symbol": "USDJPY", "price": 154.284, "zone": "premium", "eq": "153.512", "sessions": ["NY"], "t": "13:25:12"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": -1, "reason": "zone-filter (D&P)", "price": 154.284, "t": "13:25:12"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": 1, "reason": "zone-filter (D&P)", "price": 154.284, "t": "13:25:12"}
+{"type": "reject", "symbol": "USDJPY", "setup": "SH+BMS+RTO", "dir": 1, "reason": "zone-filter (D&P)", "price": 154.284, "t": "13:25:12"}

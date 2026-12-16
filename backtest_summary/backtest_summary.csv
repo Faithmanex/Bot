@@ -1,2 +1,8 @@
 Symbol,Timeframe,Strategy,Total Trades,Wins,Losses,Neither,Final Balance,Win Rate (%)
-Volatility 100 Index,M5,Structure2_MTF,3,1,1,1,1100.0,50.0
+Volatility 10 Index,M5,LuxAlgoSMC,102,32,56,14,1400.0,36.36
+Volatility 10 Index,M10,LuxAlgoSMC,53,11,33,9,1000.0,25.0
+Volatility 10 Index,M15,LuxAlgoSMC,41,6,27,8,910.0,18.18
+Volatility 10 Index,M30,LuxAlgoSMC,18,3,9,6,1000.0,25.0
+Volatility 10 Index,H1,LuxAlgoSMC,7,2,2,3,1040.0,50.0
+Volatility 10 Index,H4,LuxAlgoSMC,1,0,0,1,1000.0,0.0
+Volatility 10 Index,D1,LuxAlgoSMC,0,0,0,0,1000.0,0.0

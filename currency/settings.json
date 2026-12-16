@@ -196,5 +196,23 @@
             "ob_retrace_level": 0.7984,
             "sl_fib": 0.2506
         }
+    },
+    "SMC_defaults": {
+        "TurtleSoup": {
+            "min_sweep_pips": 5,
+            "max_sweep_pips": 30
+        },
+        "SH_BMS_RTO": {
+            "max_bms_age_bars": 48
+        },
+        "SMS_BMS_RTO": {
+            "max_bms_age_bars": 48
+        },
+        "DiscountPremium": {
+            "min_sl_pips": 10
+        },
+        "AMD_MTF": {
+            "htf": "H1"
+        }
     }
 }

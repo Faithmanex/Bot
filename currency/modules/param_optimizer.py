@@ -50,6 +50,27 @@ STRATEGY_PARAM_DEFAULTS = {
         "ob_retrace_level": 1.0,
         "sl_fib": 0.272,
     },
+    "TurtleSoup": {
+        "min_sweep_pips": 5,
+        "max_sweep_pips": 30,
+    },
+    "SH_BMS_RTO": {
+        "max_bms_age_bars": 48,
+    },
+    "SMS_BMS_RTO": {
+        "max_bms_age_bars": 48,
+    },
+    "DiscountPremium": {
+        "min_sl_pips": 10,
+    },
+    "AMD_MTF": {},
+    "LuxAlgoSMC": {
+        "swings_length": 50,
+        "lux_ob_retrace_level": 0.5,
+        "sl_buffer_fib": 0.272,
+        "min_sl_units": 1.0,
+        "min_leg_units": 1.0,
+    },
 }
 
 STRATEGY_PARAM_BOUNDS = {
@@ -68,12 +89,35 @@ STRATEGY_PARAM_BOUNDS = {
         "ob_retrace_level": (0.5, 1.0),
         "sl_fib": (0.05, 0.5),
     },
+    "TurtleSoup": {
+        "min_sweep_pips": (3, 10),
+        "max_sweep_pips": (15, 50),
+    },
+    "SH_BMS_RTO": {
+        "max_bms_age_bars": (24, 96),
+    },
+    "SMS_BMS_RTO": {
+        "max_bms_age_bars": (24, 96),
+    },
+    "DiscountPremium": {
+        "min_sl_pips": (5, 20),
+    },
+    "AMD_MTF": {},
+    "LuxAlgoSMC": {
+        "swings_length": (20, 100),
+        "lux_ob_retrace_level": (0.0, 1.0),
+        "sl_buffer_fib": (0.1, 0.6),
+        "min_sl_units": (0.5, 3.0),
+        "min_leg_units": (0.25, 3.0),
+    },
 }
 
 class ParameterizedStrategy:
-    def __init__(self, dataframe, params=None):
+    def __init__(self, dataframe, params=None, symbol=None):
         if params is None:
             params = {}
+        self.dataframe = dataframe
+        self.symbol = symbol
         self._sp = {**STRATEGY_PARAM_DEFAULTS.get("Noir", {}), **params}
         mask = dataframe["Is_High"].notna() | dataframe["Is_Low"].notna()
         self.new_df = dataframe.loc[mask]
@@ -332,7 +376,17 @@ class ParameterizedStrategy:
     def Structure2_MTF(self, RR):
         return self.Structure2(RR)
 
-STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop", "Structure2", "Structure2_MTF"]
+    def LuxAlgoSMC(self, RR):
+        """LuxAlgo SMC port - same engine as the main Strategy class."""
+        from . import luxalgo_smc
+        from .smc_core import pip_size
+
+        p = {**luxalgo_smc.DEFAULT_PARAMS, **self._sp}
+        pip = pip_size(self.symbol, self.dataframe)
+        trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
+        return luxalgo_smc.trades_to_plot_df(trades)
+
+STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop", "Structure2", "Structure2_MTF", "LuxAlgoSMC"]
 # Snapshot of the original built-ins; custom strategies get appended to
 # STRATEGIES at runtime by custom_strategies.engine.register_with_optimizer().
 BUILTIN_STRATEGIES = list(STRATEGIES)
@@ -559,7 +613,7 @@ def _base_result(polyorder, window_length, order, strategy_name, strategy_params
 def _evaluate(df, point_size, min_stop_dist, spread_arr,
               polyorder, window_length, order, strategy_name,
               rr, risk_amount, initial_balance, min_trades,
-              strategy_params=None):
+              strategy_params=None, symbol=None):
     if strategy_params is None:
         strategy_params = {}
     br = _base_result(polyorder, window_length, order, strategy_name, strategy_params)
@@ -571,7 +625,7 @@ def _evaluate(df, point_size, min_stop_dist, spread_arr,
         from custom_strategies.engine import generate_signals
         plot_df = generate_signals(custom_def, df, rr=rr, params=strategy_params)
     else:
-        strategy = ParameterizedStrategy(df, strategy_params)
+        strategy = ParameterizedStrategy(df, strategy_params, symbol=symbol)
         plot_df = getattr(strategy, strategy_name)(RR=rr)
     if plot_df.empty:
         return -1.0, {**br, "error": "no trade signals"}
@@ -834,7 +888,7 @@ def optimize(symbol, timeframe="M10", start_str=None, end_str=None,
                 raw_df, point_size, min_stop_dist, spread_arr,
                 int(polyorder), int(window_length), int(order), strategy_name,
                 rr, risk_amount, initial_balance, min_trades,
-                strategy_params=strategy_params,
+                strategy_params=strategy_params, symbol=symbol,
             )
 
             X.append(_encode_params(int(polyorder), int(window_length), int(order), strategy_name, strat_list,

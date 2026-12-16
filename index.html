@@ -248,6 +248,7 @@
             <option value="SMS_BMS_RTO">SMS_BMS_RTO</option>
             <option value="DiscountPremium">DiscountPremium</option>
             <option value="AMD_MTF">AMD_MTF</option>
+            <option value="LuxAlgoSMC">LuxAlgoSMC</option>
             <option value="Noir">Noir</option>
             <option value="BreakerBlock">BreakerBlock</option>
             <option value="DoubleTop">DoubleTop</option>
@@ -2402,6 +2403,21 @@
         ],
         entry: "where(is_high, high_0 - ob_retrace_level * (high_0 - low_0), low_0 + ob_retrace_level * (high_0 - low_0))",
         stop: "where(is_high, low_0 - sl_fib * (high_0 - low_0), high_0 + sl_fib * (high_0 - low_0))"
+      },
+      LuxAlgoSMC: {
+        name: "LuxAlgoSMC_Custom",
+        description: "Simplified pivot-based LuxAlgo SMC clone: break of the last swing with a block-retrace entry and a 0.272 stop buffer. The full engine (BOS/CHoCH, internal structure, ATR blocks, FVG/PD filters) is the built-in LuxAlgoSMC.",
+        direction: "both",
+        params: [
+          { key: "min_leg_ratio", default: 0.10, min: 0.0, max: 0.5 },
+          { key: "lux_ob_retrace_level", default: 0.5, min: 0.0, max: 1.0 },
+          { key: "sl_buffer_fib", default: 0.272, min: 0.1, max: 0.6 }
+        ],
+        conditions: [
+          "(is_high & (high_0 > high_1) & (low_0 < high_1) & ((high_0 - high_1) >= min_leg_ratio * (high_1 - low_0))) | (is_low & (low_0 < low_1) & (high_0 > low_1) & ((low_1 - low_0) >= min_leg_ratio * (high_0 - low_1)))"
+        ],
+        entry: "where(is_high, high_0 - lux_ob_retrace_level * (high_0 - low_0), low_0 + lux_ob_retrace_level * (high_0 - low_0))",
+        stop: "where(is_high, low_0 - sl_buffer_fib * (high_0 - low_0), high_0 + sl_buffer_fib * (high_0 - low_0))"
       },
       BreakerBlock: {
         name: "BreakerBlock_Custom",

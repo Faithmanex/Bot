@@ -1,1 +1,86 @@
 [12:30:13] === session start 2026-09-10 12:30:13.497428 | magic 20260910 | symbols ['EURUSD', 'GBPUSD', 'USDJPY'] | stop at 2026-09-10 17:00:00
+[12:35:45] === session start 2026-09-10 12:35:45.422346 | magic 20260910 | symbols ['EURUSD', 'GBPUSD', 'USDJPY'] | stop at 2026-09-10 17:00:00
+[12:35:45] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 479, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 306, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[12:38:12] === session start 2026-09-10 12:38:12.115522 | magic 20260910 | symbols ['EURUSD', 'GBPUSD', 'USDJPY'] | stop at 2026-09-10 17:00:00
+[12:38:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 479, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 306, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[12:40:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 479, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 306, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[12:45:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 479, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 306, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[12:50:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 479, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 306, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[13:08:17] === session start 2026-09-10 13:08:17.152257 | magic 20260910 | symbols ['EURUSD', 'GBPUSD', 'USDJPY'] | stop at 2026-09-10 17:00:00
+[13:08:17] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 480, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 307, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[13:10:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 480, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 307, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[13:15:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 480, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 307, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[13:20:12] ERROR cycle: Traceback (most recent call last):
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 480, in main
+    process_symbol(sym, stats)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\DELL XPS 9360\Documents\GitHub\Bot\mt5_live\trader.py", line 307, in process_symbol
+    s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
+                                            ^^
+NameError: name 'si' is not defined. Did you mean: 'st'?
+
+[17:00:12] === 17:00 reached - wrapping up

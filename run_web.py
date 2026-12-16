@@ -375,6 +375,7 @@ def get_backtest_detail(filename: str):
             "SMS_BMS_RTO": 3,
             "DiscountPremium": 3,
             "AMD_MTF": 3,
+            "LuxAlgoSMC": 3,
         }
         default_sw_count = strategy_pivot_map.get(detected_strategy, 3)
 
