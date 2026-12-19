@@ -388,7 +388,7 @@ class ParameterizedStrategy:
         trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
         return luxalgo_smc.trades_to_plot_df(trades)
 
-STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop", "Structure2", "Structure2_MTF", "LuxAlgoSMC"]
+STRATEGIES = ["Noir", "BreakerBlock", "DoubleTop", "TripleTop", "Structure2", "Structure2_MTF", "LuxAlgoSMC", "ChochPullbackRetest"]
 # Snapshot of the original built-ins; custom strategies get appended to
 # STRATEGIES at runtime by custom_strategies.engine.register_with_optimizer().
 BUILTIN_STRATEGIES = list(STRATEGIES)
