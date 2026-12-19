@@ -324,7 +324,7 @@ class TradingBotGUI(tk.Tk):
         self.var_start_date = add_field(2, "Start Date (YYYY-MM-DD):", "entry", two_months_ago)
         self.var_end_date = add_field(3, "End Date (YYYY-MM-DD):", "entry", datetime.now().strftime("%Y-%m-%d"))
         
-        self.var_strategy = add_field(4, "Strategy Model:", "combo", "Structure2_MTF", ["Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop", "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF", "LuxAlgoSMC"])
+        self.var_strategy = add_field(4, "Strategy Model:", "combo", "Structure2_MTF", ["Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop", "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF", "LuxAlgoSMC", "ChochPullbackRetest"])
         self.var_balance = add_field(5, "Initial Balance ($):", "entry", "1000.0")
         self.var_risk_amount = add_field(6, "Risk Value:", "entry", "25.0")
         self.var_risk_type = add_field(7, "Risk Metric Type:", "combo", "fixed", ["fixed", "percentage"])
@@ -1091,7 +1091,7 @@ class TradingBotGUI(tk.Tk):
         opt_settings = load_settings()
         opt_symbols = sorted(opt_settings.keys()) if opt_settings else ["EURUSD", "GBPUSD"]
 
-        OPT_STRATEGIES = ["All", "Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop", "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF", "LuxAlgoSMC"]
+        OPT_STRATEGIES = ["All", "Structure2_MTF", "Structure2", "Noir", "BreakerBlock", "DoubleTop", "TripleTop", "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF", "LuxAlgoSMC", "ChochPullbackRetest"]
 
         row = 1
         tk.Label(ctrl_card, text="Symbol:", bg=self.colors["card_bg"],

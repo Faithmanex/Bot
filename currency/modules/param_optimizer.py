@@ -64,6 +64,7 @@ STRATEGY_PARAM_DEFAULTS = {
         "min_sl_pips": 10,
     },
     "AMD_MTF": {},
+    "ChochPullbackRetest": {},
     "LuxAlgoSMC": {
         "swings_length": 50,
         "lux_ob_retrace_level": 0.5,
@@ -103,6 +104,7 @@ STRATEGY_PARAM_BOUNDS = {
         "min_sl_pips": (5, 20),
     },
     "AMD_MTF": {},
+    "ChochPullbackRetest": {},
     "LuxAlgoSMC": {
         "swings_length": (20, 100),
         "lux_ob_retrace_level": (0.0, 1.0),

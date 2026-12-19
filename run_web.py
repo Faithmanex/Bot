@@ -376,6 +376,7 @@ def get_backtest_detail(filename: str):
             "DiscountPremium": 3,
             "AMD_MTF": 3,
             "LuxAlgoSMC": 3,
+            "ChochPullbackRetest": 3,
         }
         default_sw_count = strategy_pivot_map.get(detected_strategy, 3)
 

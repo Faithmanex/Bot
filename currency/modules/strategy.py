@@ -510,3 +510,17 @@ class Strategy:
         trades = luxalgo_smc.find_luxalgo_smc(self.dataframe, pip, RR, p)
         return luxalgo_smc.trades_to_plot_df(trades)
 
+    def ChochPullbackRetest(self, RR=None):
+        """Boss pattern (approved v3, 2026-12-19): Strong High/Low
+        rejection, CHoCH crossing the last HL/LH, entry AFTER a
+        pullback that comes close to the crossed level, SL beyond
+        the Strong High/Low, TP at the Weak Low/High. RR is the
+        actual reward:risk to the weak extreme (RR arg ignored)."""
+        from .choch_pullback_retest import find_signals
+        trades = find_signals(self.dataframe)
+        cols = ["Occurence", "Entry", "Stop_Loss", "Take_Profit",
+                "Risk_to_Reward_Ratio"]
+        if not len(trades):
+            return pd.DataFrame(columns=cols)
+        out = trades.rename(columns={"EntryTime": "Occurence"})
+        return out[cols].reset_index(drop=True)
