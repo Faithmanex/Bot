@@ -225,26 +225,7 @@ class Strategy:
           Order Block (Supply) is at Swing High_1 (origin of the breakdown leg).
           Retest entry at OB level with Stop Loss above OB extreme and Take Profit at RR target.
         """
-        sp = {}
-        try:
-            from currency.settings import load_settings
-            cfg = load_settings()
-            sym_key = f"{self.symbol}_{self.timeframe}" if (self.symbol and self.timeframe) else self.symbol
-            if sym_key and sym_key in cfg:
-                sp = cfg[sym_key].get("strategy_params", {})
-            elif self.symbol and self.symbol in cfg:
-                sp = cfg[self.symbol].get("strategy_params", {})
-        except Exception:
-            try:
-                from ..settings import load_settings
-                cfg = load_settings()
-                sym_key = f"{self.symbol}_{self.timeframe}" if (self.symbol and self.timeframe) else self.symbol
-                if sym_key and sym_key in cfg:
-                    sp = cfg[sym_key].get("strategy_params", {})
-                elif self.symbol and self.symbol in cfg:
-                    sp = cfg[self.symbol].get("strategy_params", {})
-            except Exception:
-                pass
+        sp = self._load_strategy_params("Structure2")
 
         if min_expansion_ratio is None:
             min_expansion_ratio = float(sp.get("min_expansion_ratio", 0.10))
@@ -511,16 +492,83 @@ class Strategy:
         return luxalgo_smc.trades_to_plot_df(trades)
 
     def ChochPullbackRetest(self, RR=None):
-        """Boss pattern (approved v3, 2026-12-19): Strong High/Low
-        rejection, CHoCH crossing the last HL/LH, entry AFTER a
-        pullback that comes close to the crossed level, SL beyond
-        the Strong High/Low, TP at the Weak Low/High. RR is the
-        actual reward:risk to the weak extreme (RR arg ignored)."""
+        """Boss pattern (approved v3): Strong High/Low rejection,
+        CHoCH crossing the last HL/LH, entry AFTER a pullback close
+        to the crossed level, SL beyond the Strong High/Low.
+        When RR > 0 is provided, Take_Profit is set using that RR
+        multiple of |Entry - Stop_Loss|; otherwise falls back to the
+        structural Weak Low/High target."""
         from .choch_pullback_retest import find_signals
-        trades = find_signals(self.dataframe)
+        trades = find_signals(self.dataframe, sl_anchor="prev")
         cols = ["Occurence", "Entry", "Stop_Loss", "Take_Profit",
                 "Risk_to_Reward_Ratio"]
         if not len(trades):
             return pd.DataFrame(columns=cols)
-        out = trades.rename(columns={"EntryTime": "Occurence"})
+        out = trades.copy()
+        if RR is not None and float(RR) > 0:
+            rr_val = float(RR)
+            risk = (out["Entry"] - out["Stop_Loss"]).abs()
+            is_buy = out["Direction"].str.upper() == "BUY"
+            out["Take_Profit"] = np.where(
+                is_buy,
+                out["Entry"] + risk * rr_val,
+                out["Entry"] - risk * rr_val,
+            )
+            out["Risk_to_Reward_Ratio"] = rr_val
+        out = out.rename(columns={"EntryTime": "Occurence"})
         return out[cols].reset_index(drop=True)
+
+    def _load_strategy_params(self, strategy_name):
+        """Load per-strategy params from settings.json (timeframe key > symbol key).
+        Checks ``per_strategy_params[strategy_name]`` first so multiple strategies
+        coexist cleanly on the same symbol/timeframe, then falls back to legacy
+        ``strategy_params``."""
+        try:
+            from ..settings import load_settings
+            cfg = load_settings()
+            if not isinstance(cfg, dict):
+                return {}
+            keys = []
+            if self.symbol and self.timeframe:
+                keys.append(f"{self.symbol}_{self.timeframe}")
+            if self.symbol:
+                keys.append(self.symbol)
+            for k in keys:
+                entry = cfg.get(k)
+                if not isinstance(entry, dict):
+                    continue
+                psp = entry.get("per_strategy_params")
+                if isinstance(psp, dict) and isinstance(psp.get(strategy_name), dict):
+                    return dict(psp[strategy_name])
+                if isinstance(entry.get("strategy_params"), dict):
+                    if entry.get("best_strategy") in (None, strategy_name):
+                        return dict(entry["strategy_params"])
+        except Exception:
+            pass
+        return {}
+
+    def ChochScalper(self, RR=None):
+        """Fast causal Change of Character (CHoCH) scalper using micro
+        fractal swings and market entry on the next bar's open."""
+        from .choch_scalper import find_signals
+        params = self._load_strategy_params("ChochScalper")
+        rr_val = float(RR) if RR is not None and float(RR) > 0 else 2.0
+        trades = find_signals(self.dataframe, rr=rr_val, **params)
+        cols = ["Occurence", "Entry", "Stop_Loss", "Take_Profit",
+                "Risk_to_Reward_Ratio"]
+        if trades.empty:
+            return pd.DataFrame(columns=cols)
+        return trades[cols].reset_index(drop=True)
+
+    def MTF_TrendBreakout(self, RR=5.0):
+        """Multi-Timeframe Trend Breakout (H4 + D1 Dual-EMA bias + CHOP guard +
+        Donchian expansion breakout + ATR stop). Pair with Close-only trail_1r."""
+        from .mtf_trend_breakout import find_signals
+        params = self._load_strategy_params("MTF_TrendBreakout")
+        rr_val = float(RR) if RR is not None and float(RR) > 0 else 5.0
+        trades = find_signals(self.dataframe, rr=rr_val, symbol=self.symbol, **params)
+        cols = ["Occurence", "Entry", "Stop_Loss", "Take_Profit",
+                "Risk_to_Reward_Ratio"]
+        if trades.empty:
+            return pd.DataFrame(columns=cols)
+        return trades[cols].reset_index(drop=True)

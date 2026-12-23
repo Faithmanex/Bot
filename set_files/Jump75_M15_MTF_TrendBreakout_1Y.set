@@ -1,0 +1,27 @@
+; Echelnet Trading Engine Preset (.set)
+; VERIFIED 1-YEAR JUMP WINNER: Jump 75 Index M15 | MTF_TrendBreakout (H4 EMA + Close-Only Trail 1R)
+; Survived even worst-case jump-candle SL slippage: +$2,111 | PF 1.27 | t=+2.34 (p=0.0096) across 599 trades
+symbol=Jump 75 Index
+timeframe=M15
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=4.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.chop_max=0.0
+param.htf1=H4
+param.htf1_fast=20
+param.htf1_slow=50
+param.htf2=off
+param.lookback=20
+param.sl_atr=1.5

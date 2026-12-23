@@ -1,0 +1,24 @@
+; Echelnet Trading Engine Preset (.set)
+; Genetic Optimizer Winner (+$1,725 / 321 trades / PF 1.27 on V100 M5 Jul-Aug 2026)
+symbol=Volatility 100 Index
+timeframe=M5
+start_date=2026-07-01
+end_date=2026-08-31
+strategy=Structure2
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+trailing_sl=off
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+polyorder=13
+window_length=15
+order=5
+param.min_expansion_ratio=0.3768
+param.ob_retrace_level=0.8743
+param.sl_fib=0.2633

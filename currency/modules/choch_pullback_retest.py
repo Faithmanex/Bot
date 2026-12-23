@@ -65,10 +65,12 @@ from currency.modules.limit_confirmation import _swings
 DEFAULTS = dict(
     wing=2,
     eqh_tol_atr=1.0,
+    eqh_lookback_swings=3,
     close_tol_frac=0.15,
     min_leg_atr=0.5,
     expiry_bars=48,
     sl_buffer_atr=0.10,
+    sl_anchor="strong",  # "strong" = beyond Strong High/Low; "prev" = beyond swing just before it
     weak_lookback_bars=300,
     min_rr=0.0,
 )
@@ -122,7 +124,8 @@ def _find_sells(df, p):
                     if (s["close_enough"] and i > s["pull_pos"]
                             and c[i] < o[i] and c[i] < l[i - 1]):
                         entry = float(o[i + 1])
-                        stop = s["strong"] + p["sl_buffer_atr"] * atr[i]
+                        sl_ref = s["prev_high"] if p.get("sl_anchor") == "prev" else s["strong"]
+                        stop = sl_ref + p["sl_buffer_atr"] * atr[i]
                         tp = s["weak"]
                         risk = stop - entry
                         if risk > 0 and tp < entry:
@@ -133,6 +136,7 @@ def _find_sells(df, p):
                                     "StrongExtreme": s["strong"],
                                     "StrongPos": s["strong_pos"],
                                     "EqhLevel": s["eqh"],
+                                    "EqhPos": s["eqh_pos"],
                                     "CrossedLevel": s["crossed"],
                                     "CrossedPos": s["crossed_pos"],
                                     "ChochTime": idx[s["choch_pos"]],
@@ -172,11 +176,13 @@ def _find_sells(df, p):
         # CHoCH: this close crosses the HL, previous close had not
         if not (c[i - 1] >= crossed > c[i]):
             continue
-        # EQH shelf: earlier swing high near the Strong High
-        eqh_cands = [v for pos, v in sh[max(0, kh - 30):kh]
+        # EQH shelf: recent swing high in the current leg near the Strong High
+        eqh_start = max(0, kh - int(p["eqh_lookback_swings"]))
+        eqh_cands = [(pos, v) for pos, v in sh[eqh_start:kh]
                      if strong - p["eqh_tol_atr"] * atr[i] <= v < strong]
         if not eqh_cands:
             continue
+        eqh_confirm_pos, eqh_val = max(eqh_cands, key=lambda x: x[1])
         strong_bar = strong_pos - p["wing"]
         if c[strong_bar:i + 1].max() > strong:
             continue
@@ -189,7 +195,9 @@ def _find_sells(df, p):
         used_strong.add(strong_pos)
         setup = {
             "strong": float(strong), "strong_pos": strong_bar,
-            "eqh": float(max(eqh_cands)),
+            "prev_high": float(prev_high),
+            "eqh": float(eqh_val),
+            "eqh_pos": int(eqh_confirm_pos - p["wing"]),
             "crossed": float(crossed),
             "crossed_pos": crossed_pos - p["wing"],
             "choch_pos": i, "weak": float(weak),

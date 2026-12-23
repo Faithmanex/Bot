@@ -1,0 +1,27 @@
+; Echelnet Trading Engine Preset (.set)
+; Saved: 2026-12-22 14:07:59
+symbol=Volatility 50 Index
+timeframe=M5
+start_date=2026-07-01
+end_date=2026-08-31
+strategy=ChochScalper
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=2.0
+max_pending_bars=96
+direction=Both
+trend_filter=ms_wing2
+trailing_sl=off
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+polyorder=13
+window_length=15
+order=10
+param.close_tol_frac=0.13945844644304736
+param.eqh_tol_atr=2.859721432507674
+param.expiry_bars=48.13685109034718
+param.min_leg_atr=1.2
+param.sl_buffer_atr=0.16053525002818134
+param.wing=2.8026103556165074

@@ -73,19 +73,32 @@ def collect_zones(strategy_obj, rr=3.0, names=ZONE_STRATEGIES):
 
 def _swings(df, wing=2):
     """Confirmed fractal swing highs/lows: list of (confirm_pos, price, kind).
-    A swing at bar i is only known at bar i+wing."""
-    high, low = df["High"].to_numpy(), df["Low"].to_numpy()
-    out = []
-    for i in range(wing, len(df) - wing):
-        if high[i] == high[i - wing:i + wing + 1].max() and \
-                (high[i] > high[i - wing:i]).all() and \
-                (high[i] >= high[i + 1:i + wing + 1]).all():
-            out.append((i + wing, high[i], "H"))
-        if low[i] == low[i - wing:i + wing + 1].min() and \
-                (low[i] < low[i - wing:i]).all() and \
-                (low[i] <= low[i + 1:i + wing + 1]).all():
-            out.append((i + wing, low[i], "L"))
-    return out
+    A swing at bar i is only known at bar i+wing (vectorized with NumPy)."""
+    high = df["High"].to_numpy(dtype=float)
+    low = df["Low"].to_numpy(dtype=float)
+    n = len(high)
+    if n < 2 * wing + 1:
+        return []
+    win = 2 * wing + 1
+    hw = np.lib.stride_tricks.sliding_window_view(high, win)
+    lw = np.lib.stride_tricks.sliding_window_view(low, win)
+    center_h = hw[:, wing:wing + 1]
+    center_l = lw[:, wing:wing + 1]
+    is_h = (
+        (center_h > hw[:, :wing]).all(axis=1)
+        & (center_h >= hw[:, wing + 1:]).all(axis=1)
+    )
+    is_l = (
+        (center_l < lw[:, :wing]).all(axis=1)
+        & (center_l <= lw[:, wing + 1:]).all(axis=1)
+    )
+    h_idx = np.flatnonzero(is_h) + wing
+    l_idx = np.flatnonzero(is_l) + wing
+    # Preserve exact chronological order (and H before L on the same bar)
+    combined = [(int(i) + wing, float(high[i]), 0, "H") for i in h_idx]
+    combined.extend((int(i) + wing, float(low[i]), 1, "L") for i in l_idx)
+    combined.sort()
+    return [(pos, price, kind) for pos, price, _, kind in combined]
 
 
 def _find_choch(df, swings, start_pos, end_pos, is_buy):

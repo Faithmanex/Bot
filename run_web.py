@@ -39,6 +39,7 @@ PORT = 5000
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HISTORY_DIR = os.path.join(BASE_DIR, "history_data")
 SUMMARY_DIR = os.path.join(BASE_DIR, "backtest_summary")
+SET_FILES_DIR = os.path.join(BASE_DIR, "set_files")
 
 # Global Backtest Execution State
 active_backtest_thread = None
@@ -59,12 +60,15 @@ SETTINGS_PATH = os.path.join(BASE_DIR, "currency", "settings.json")
 
 
 class LogCapture(io.TextIOBase):
+    def __init__(self, target=None):
+        self._target = target if target is not None else backtest_logs
+
     def write(self, s):
         if s:
             with log_lock:
                 for line in s.splitlines():
                     if line.strip():
-                        backtest_logs.append(line)
+                        self._target.append(line)
         return len(s)
 
     def flush(self):
@@ -77,7 +81,7 @@ def run_backtest_worker(live_trading, config):
 
     old_stdout = sys.stdout
     old_stderr = sys.stderr
-    capture = LogCapture()
+    capture = LogCapture(backtest_logs)
     sys.stdout = capture
     sys.stderr = capture
 
@@ -221,9 +225,14 @@ def get_available_backtests():
 
 
 def get_backtest_detail(filename: str):
-    filepath = os.path.join(SUMMARY_DIR, filename)
-    if not os.path.exists(filepath):
+    summary_root = os.path.realpath(SUMMARY_DIR)
+    safe_name = os.path.basename(str(filename or ""))
+    if not safe_name or not safe_name.endswith(".csv"):
+        return {"error": "Invalid file parameter"}
+    filepath = os.path.realpath(os.path.join(SUMMARY_DIR, safe_name))
+    if not filepath.startswith(summary_root + os.sep) or not os.path.exists(filepath):
         return {"error": "File not found"}
+    filename = safe_name
 
     try:
         df = pd.read_csv(filepath)
@@ -363,22 +372,89 @@ def get_backtest_detail(filename: str):
             except Exception:
                 pass
 
-        strategy_pivot_map = {
-            "Noir": 6,
-            "BreakerBlock": 5,
-            "DoubleTop": 5,
-            "TripleTop": 5,
-            "Structure2": 3,
-            "Structure2_MTF": 3,
-            "TurtleSoup": 3,
-            "SH_BMS_RTO": 3,
-            "SMS_BMS_RTO": 3,
-            "DiscountPremium": 3,
-            "AMD_MTF": 3,
-            "LuxAlgoSMC": 3,
-            "ChochPullbackRetest": 3,
-        }
+        from currency.modules.strategy_registry import (
+            STRATEGY_PIVOT_COUNTS as strategy_pivot_map,
+            MARKET_ENTRY_STRATEGIES,
+        )
+        is_market_strategy = detected_strategy in MARKET_ENTRY_STRATEGIES
         default_sw_count = strategy_pivot_map.get(detected_strategy, 3)
+
+        # Precompute exact CHoCH pullback-retest role annotations (Strong High/Low, Crossed HL/LH, Pullback)
+        choch_signal_map = {}
+        fractal_swings = []
+        fractal_wing = 2
+        if detected_strategy in ("ChochPullbackRetest", "ChochScalper"):
+            try:
+                from currency.modules.choch_pullback_retest import find_signals as _choch_find_signals
+                from currency.modules.choch_scalper import DEFAULTS as _choch_scalper_defaults
+                cdf_idx = cdf.copy()
+                cdf_idx["time"] = pd.to_datetime(cdf_idx["time"])
+                cdf_idx.set_index("time", inplace=True)
+                cdf_idx.sort_index(inplace=True)
+                sigs = (
+                    _choch_find_signals(cdf_idx, **_choch_scalper_defaults)
+                    if detected_strategy == "ChochScalper"
+                    else _choch_find_signals(cdf_idx)
+                )
+                for _, sr in sigs.iterrows():
+                    key = str(pd.Timestamp(sr["EntryTime"]))
+                    is_sell = str(sr["Direction"]).upper() == "SELL"
+                    roles = []
+                    if pd.notna(sr.get("EqhPos")):
+                        eqp = int(sr["EqhPos"])
+                        if 0 <= eqp < c_len:
+                            roles.append({
+                                "time": c_times[eqp],
+                                "type": "High" if is_sell else "Low",
+                                "role": "EQH" if is_sell else "EQL",
+                                "price": round(float(sr["EqhLevel"]), 5)
+                            })
+                    if pd.notna(sr.get("StrongPos")):
+                        sp = int(sr["StrongPos"])
+                        if 0 <= sp < c_len:
+                            roles.append({
+                                "time": c_times[sp],
+                                "type": "High" if is_sell else "Low",
+                                "role": "Strong High" if is_sell else "Strong Low",
+                                "price": round(float(sr["StrongExtreme"]), 5)
+                            })
+                    if pd.notna(sr.get("CrossedPos")):
+                        cp = int(sr["CrossedPos"])
+                        if 0 <= cp < c_len:
+                            roles.append({
+                                "time": c_times[cp],
+                                "type": "Low" if is_sell else "High",
+                                "role": "Crossed HL" if is_sell else "Crossed LH",
+                                "price": round(float(sr["CrossedLevel"]), 5)
+                            })
+                    if pd.notna(sr.get("ChochPos")):
+                        chp = int(sr["ChochPos"])
+                        if 0 <= chp < c_len:
+                            roles.append({
+                                "time": c_times[chp],
+                                "type": "Low" if is_sell else "High",
+                                "role": "CHoCH down" if is_sell else "CHoCH up",
+                                "price": round(float(cdf["Close"].iloc[chp]), 5)
+                            })
+                    if pd.notna(sr.get("PullbackPos")):
+                        pp = int(sr["PullbackPos"])
+                        if 0 <= pp < c_len:
+                            roles.append({
+                                "time": c_times[pp],
+                                "type": "High" if is_sell else "Low",
+                                "role": "Pullback LH" if is_sell else "Pullback HL",
+                                "price": round(float(sr["PullbackExtreme"]), 5)
+                            })
+                    roles.sort(key=lambda r: r["time"])
+                    if roles:
+                        choch_signal_map[key] = roles
+            except Exception:
+                choch_signal_map = {}
+            try:
+                from currency.modules.limit_confirmation import _swings
+                fractal_swings = _swings(cdf, wing=fractal_wing)
+            except Exception:
+                fractal_swings = []
 
         for t in trades:
             t_time_str = t["time"]
@@ -406,15 +482,29 @@ def get_backtest_detail(filename: str):
             t["exit_time"] = None
             t["exit_reason"] = t["result"]
             t["exit_price"] = t["tp"] if t["result"] == "TP" else (t["sl"] if t["result"] == "SL" else None)
+            t["order_type"] = "MARKET" if is_market_strategy else "LIMIT"
             t["swing_points"] = []
 
             if sig_idx != -1:
-                # Key swing points that caused this trade
-                if "Is_High" in cdf.columns:
+                # Key swing points that caused this trade (plotted at the REAL pivot bar timestamp)
+                if detected_strategy in ("ChochPullbackRetest", "ChochScalper") and t_time_str in choch_signal_map:
+                    t["swing_points"] = choch_signal_map[t_time_str]
+                elif detected_strategy in ("ChochPullbackRetest", "ChochScalper") and fractal_swings:
+                    # Fallback: only swings confirmed on or before sig_idx; display at actual pivot bar (confirm_pos - wing)
+                    known_swings = [s for s in fractal_swings if max(0, sig_idx - 120) <= s[0] <= sig_idx]
+                    key_swings = known_swings[-default_sw_count:] if len(known_swings) >= default_sw_count else known_swings
+                    for confirm_pos, price_val, kind in key_swings:
+                        pivot_pos = max(0, confirm_pos - fractal_wing)
+                        t["swing_points"].append({
+                            "time": c_times[pivot_pos],
+                            "type": "High" if kind == "H" else "Low",
+                            "price": round(float(price_val), 5)
+                        })
+                elif "Is_High" in cdf.columns:
                     start_search = max(0, sig_idx - 120)
                     sub_cdf = cdf.iloc[start_search:sig_idx + 1]
                     pivots_sub = sub_cdf[sub_cdf["Is_High"].notna() | sub_cdf["Is_Low"].notna()]
-                    
+
                     sw_count = default_sw_count
                     if len(pivots_sub) >= 6:
                         # Detect Noir: 6th pivot back is High equal to entry price
@@ -427,8 +517,10 @@ def get_backtest_detail(filename: str):
                     for _, r in key_swings.iterrows():
                         is_h = pd.notna(r["Is_High"])
                         val = float(r["Is_High"] if is_h else r["Is_Low"])
+                        t_col = "Is_High_Time" if is_h else "Is_Low_Time"
+                        pivot_time = str(r[t_col]) if (t_col in r and pd.notna(r[t_col])) else str(r["time"])
                         t["swing_points"].append({
-                            "time": str(r["time"]),
+                            "time": pivot_time,
                             "type": "High" if is_h else "Low",
                             "price": round(val, 5)
                         })
@@ -438,13 +530,17 @@ def get_backtest_detail(filename: str):
                 sl_price = t["sl"]
                 tp_price = t["tp"]
 
-                for i in range(sig_idx + 1, min(c_len, sig_idx + 500)):
-                    lo = c_lows[i]
-                    hi = c_highs[i]
-                    if (is_buy and lo <= entry_price) or (not is_buy and hi >= entry_price):
-                        t["entry_idx"] = i
-                        t["entry_time"] = c_times[i]
-                        break
+                if is_market_strategy:
+                    t["entry_idx"] = sig_idx
+                    t["entry_time"] = c_times[sig_idx]
+                else:
+                    for i in range(sig_idx + 1, min(c_len, sig_idx + 500)):
+                        lo = c_lows[i]
+                        hi = c_highs[i]
+                        if (is_buy and lo <= entry_price) or (not is_buy and hi >= entry_price):
+                            t["entry_idx"] = i
+                            t["entry_time"] = c_times[i]
+                            break
 
                 if t["entry_idx"] != -1:
                     for j in range(t["entry_idx"], min(c_len, t["entry_idx"] + 1000)):
@@ -462,10 +558,43 @@ def get_backtest_detail(filename: str):
                             t["exit_time"] = c_times[j]
                             break
 
+    all_pivots = []
+    if candles and "cdf" in locals():
+        try:
+            if detected_strategy in ("ChochPullbackRetest", "ChochScalper") and fractal_swings:
+                for confirm_pos, price_val, kind in fractal_swings:
+                    pivot_pos = max(0, confirm_pos - fractal_wing)
+                    all_pivots.append({
+                        "time": c_times[pivot_pos],
+                        "type": "High" if kind == "H" else "Low",
+                        "price": round(float(price_val), 5),
+                    })
+            elif "Is_High" in cdf.columns:
+                piv_df = cdf[cdf["Is_High"].notna() | cdf["Is_Low"].notna()]
+                for _, r in piv_df.iterrows():
+                    if pd.notna(r["Is_High"]):
+                        pt = str(r["Is_High_Time"]) if ("Is_High_Time" in r and pd.notna(r["Is_High_Time"])) else str(r["time"])
+                        all_pivots.append({
+                            "time": pt,
+                            "type": "High",
+                            "price": round(float(r["Is_High"]), 5),
+                        })
+                    if pd.notna(r["Is_Low"]):
+                        pt = str(r["Is_Low_Time"]) if ("Is_Low_Time" in r and pd.notna(r["Is_Low_Time"])) else str(r["time"])
+                        all_pivots.append({
+                            "time": pt,
+                            "type": "Low",
+                            "price": round(float(r["Is_Low"]), 5),
+                        })
+            all_pivots.sort(key=lambda p: p["time"])
+        except Exception:
+            all_pivots = []
+
     return {
         "symbol": symbol,
         "timeframe": tf,
         "filename": filename,
+        "pivots": all_pivots,
         "metrics": {
             "initialBalance": 1000.0,
             "finalBalance": round(final_bal, 2),
@@ -514,7 +643,7 @@ def run_optimize_worker(opts):
 
     old_stdout = sys.stdout
     old_stderr = sys.stderr
-    capture = LogCapture()
+    capture = LogCapture(opt_logs)
     sys.stdout = capture
     sys.stderr = capture
 
@@ -536,6 +665,20 @@ def run_optimize_worker(opts):
             strategies=opts.get("strategies") or None,
             progress_callback=_opt_log,
             stop_check=opt_stop_event.is_set,
+            trend_filter=str(opts.get("trend_filter", "off") or "off"),
+            optimize_trend=bool(opts.get("optimize_trend", False)),
+            trend_wing_min=int(opts.get("trend_wing_min", 0)),
+            trend_wing_max=int(opts.get("trend_wing_max", 20)),
+            allow_tight_sl=opts.get("allow_tight_sl", "auto"),
+            spread_points=opts.get("spread_points", None),
+            consolidation_filter=str(opts.get("consolidation_filter", "off") or "off"),
+            htf_bias=str(opts.get("htf_bias", "off") or "off"),
+            optimize_htf=bool(opts.get("optimize_htf", False)),
+            method=str(opts.get("method", "bayesian") or "bayesian"),
+            pop_size=int(opts.get("pop_size", 40)),
+            generations=int(opts.get("generations", 25)),
+            mutation_rate=float(opts.get("mutation_rate", 0.18)),
+            fitness=str(opts.get("fitness", "profit") or "profit"),
         )
         opt_result_info = {
             "best": best,
@@ -651,6 +794,138 @@ def save_settings_raw(settings):
     return True
 
 
+def _sanitize_set_filename(raw_name):
+    import re
+    base = os.path.basename(str(raw_name or "").strip())
+    if base.lower().endswith(".set"):
+        base = base[:-4]
+    clean = re.sub(r"[^A-Za-z0-9._\- ]+", "_", base).strip(" ._")
+    if not clean:
+        raise ValueError("Invalid .set file name")
+    return f"{clean}.set"
+
+
+def serialize_set_dict(data):
+    """Serialize UI + strategy + pivot config to MT5-style key=value .set text."""
+    lines = [
+        "; Echelnet Trading Engine Preset (.set)",
+        f"; Saved: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+    ]
+    ordered_keys = [
+        "symbol", "timeframe", "start_date", "end_date", "strategy",
+        "initial_balance", "risk_amount", "risk_type", "rr",
+        "max_pending_bars", "direction", "trend_filter", "htf_bias", "trailing_sl",
+        "consolidation_filter", "allow_tight_sl", "spread_points",
+        "polyorder", "window_length", "order",
+    ]
+    for k in ordered_keys:
+        v = data.get(k, "")
+        if v is None:
+            v = ""
+        lines.append(f"{k}={v}")
+    sp = data.get("strategy_params") or {}
+    if isinstance(sp, dict):
+        for pk, pv in sorted(sp.items()):
+            lines.append(f"param.{pk}={pv}")
+    return "\n".join(lines) + "\n"
+
+
+def parse_set_text(text):
+    """Parse MT5-style key=value .set text into a structured dict."""
+    out = {"strategy_params": {}}
+    num_float_keys = {"initial_balance", "risk_amount", "rr", "spread_points"}
+    num_int_keys = {"max_pending_bars", "polyorder", "window_length", "order"}
+    for raw_line in str(text or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith(";") or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip()
+        if k.startswith("param."):
+            pk = k[6:].strip()
+            if pk:
+                try:
+                    out["strategy_params"][pk] = float(v)
+                except ValueError:
+                    out["strategy_params"][pk] = v
+        elif k in num_int_keys:
+            if v != "":
+                try:
+                    out[k] = int(round(float(v)))
+                except ValueError:
+                    pass
+        elif k in num_float_keys:
+            if v == "":
+                out[k] = None
+            else:
+                try:
+                    out[k] = float(v)
+                except ValueError:
+                    pass
+        else:
+            out[k] = v
+    return out
+
+
+def apply_set_to_settings(data):
+    """Persist pivot & strategy_params from a loaded .set file into currency/settings.json."""
+    sym = str(data.get("symbol", "") or "").split(",")[0].strip()
+    tf = str(data.get("timeframe", "M5") or "M5").strip()
+    strat = str(data.get("strategy", "") or "").strip()
+    if not sym:
+        return
+    settings = get_settings_raw()
+    if not isinstance(settings, dict):
+        settings = {}
+    targets = [sym]
+    if tf and tf != "All Timeframes" and "," not in tf:
+        targets.append(f"{sym}_{tf}")
+    sp = data.get("strategy_params") or {}
+    for tk in targets:
+        if tk not in settings or not isinstance(settings[tk], dict):
+            settings[tk] = {}
+        for pkey in ("polyorder", "window_length", "order"):
+            if pkey in data and data[pkey] is not None:
+                settings[tk][pkey] = int(data[pkey])
+        if strat:
+            settings[tk]["best_strategy"] = strat
+        if data.get("trend_filter"):
+            settings[tk]["trend_filter"] = str(data["trend_filter"])
+        if data.get("htf_bias"):
+            settings[tk]["htf_bias"] = str(data["htf_bias"])
+        if isinstance(sp, dict) and sp:
+            settings[tk]["strategy_params"] = dict(sp)
+            psp = settings[tk].get("per_strategy_params")
+            if not isinstance(psp, dict):
+                psp = {}
+            if strat:
+                psp[strat] = dict(sp)
+            settings[tk]["per_strategy_params"] = psp
+    save_settings_raw(settings)
+
+
+def list_set_files():
+    os.makedirs(SET_FILES_DIR, exist_ok=True)
+    items = []
+    for path in sorted(glob.glob(os.path.join(SET_FILES_DIR, "*.set"))):
+        fname = os.path.basename(path)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                parsed = parse_set_text(f.read())
+            items.append({
+                "file": fname,
+                "name": fname[:-4],
+                "symbol": parsed.get("symbol", ""),
+                "timeframe": parsed.get("timeframe", ""),
+                "strategy": parsed.get("strategy", ""),
+                "mtime": os.path.getmtime(path),
+            })
+        except OSError:
+            continue
+    return items
+
+
 class ThreadedHTTPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -724,11 +999,32 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_json(load_opt_history())
             elif path == "/api/settings":
                 self.send_json(get_settings_raw())
+            elif path == "/api/set-files":
+                self.send_json(list_set_files())
+            elif path == "/api/set-files/load":
+                raw_name = params.get("file", [""])[0]
+                try:
+                    fname = _sanitize_set_filename(raw_name)
+                    os.makedirs(SET_FILES_DIR, exist_ok=True)
+                    root = os.path.realpath(SET_FILES_DIR)
+                    target = os.path.realpath(os.path.join(SET_FILES_DIR, fname))
+                    if not target.startswith(root + os.sep) or not os.path.exists(target):
+                        self.send_json({"error": f"Set file '{fname}' not found"}, status=404)
+                    else:
+                        with open(target, "r", encoding="utf-8") as f:
+                            text = f.read()
+                        parsed = parse_set_text(text)
+                        apply_set_to_settings(parsed)
+                        self.send_json({"file": fname, "config": parsed, "text": text})
+                except ValueError as e:
+                    self.send_json({"error": str(e)}, status=400)
             else:
                 super().do_GET()
-        except Exception as e:
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except Exception:
             import traceback
-            traceback.print_exc()
+            traceback.print_exc(file=sys.__stderr__)
 
     def do_POST(self):
         try:
@@ -754,6 +1050,18 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 # Pending-entry expiry in candles; 0 = never expire.
                 max_pending_bars = int(req_data.get("max_pending_bars", 96))
                 direction = req_data.get("direction", "Both")
+                trend_filter = str(req_data.get("trend_filter", "off") or "off")
+                htf_bias = str(req_data.get("htf_bias", "off") or "off")
+                trailing_sl = str(req_data.get("trailing_sl", "off") or "off")
+                consolidation_filter = str(req_data.get("consolidation_filter", "off") or "off")
+                allow_tight_sl = str(req_data.get("allow_tight_sl", "auto") or "auto")
+                raw_sp = req_data.get("spread_points", None)
+                spread_points = None
+                if raw_sp not in (None, ""):
+                    try:
+                        spread_points = max(0.0, float(raw_sp))
+                    except (TypeError, ValueError):
+                        spread_points = None
                 live_trading = req_data.get("mode", "backtest") == "live"
 
                 start_date_str = req_data.get("start_date", "")
@@ -767,7 +1075,7 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                         pass
                 if end_date_str:
                     try:
-                        end_dt = datetime.strptime(end_date_str, "%Y-%m-%d")
+                        end_dt = datetime.strptime(end_date_str, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
                     except Exception:
                         pass
 
@@ -781,6 +1089,12 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "rr": rr,
                     "max_pending_bars": max_pending_bars,
                     "direction": direction,
+                    "trend_filter": trend_filter,
+                    "htf_bias": htf_bias,
+                    "trailing_sl": trailing_sl,
+                    "consolidation_filter": consolidation_filter,
+                    "allow_tight_sl": allow_tight_sl,
+                    "spread_points": spread_points,
                     "start_time": start_dt,
                     "end_time": end_dt
                 }
@@ -854,6 +1168,37 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 except Exception as e:
                     self.send_json({"error": f"Test run failed: {e}"}, status=500)
 
+            elif path == "/api/backtests/delete":
+                summary_root = os.path.realpath(SUMMARY_DIR)
+                if req_data.get("all"):
+                    deleted = 0
+                    locked = []
+                    for f in glob.glob(os.path.join(SUMMARY_DIR, "*.csv")):
+                        rf = os.path.realpath(f)
+                        if not rf.startswith(summary_root + os.sep):
+                            continue
+                        try:
+                            os.remove(rf)
+                            deleted += 1
+                        except OSError:
+                            locked.append(os.path.basename(rf))
+                    self.send_json({"status": "deleted", "deleted": deleted, "locked": locked})
+                else:
+                    raw_name = str(req_data.get("file", "") or "")
+                    fname = os.path.basename(raw_name)
+                    if not fname or not fname.endswith(".csv"):
+                        self.send_json({"error": "Invalid backtest filename"}, status=400)
+                        return
+                    target = os.path.realpath(os.path.join(SUMMARY_DIR, fname))
+                    if not target.startswith(summary_root + os.sep) or not os.path.exists(target):
+                        self.send_json({"error": f"Backtest '{fname}' not found"}, status=404)
+                        return
+                    try:
+                        os.remove(target)
+                        self.send_json({"status": "deleted", "file": fname})
+                    except OSError as e:
+                        self.send_json({"error": f"Could not delete '{fname}': {e}"}, status=409)
+
             elif path == "/api/optimize":
                 global opt_thread, opt_stop_event, opt_logs, opt_status, opt_result_info
 
@@ -861,6 +1206,14 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 strategies = req_data.get("strategies") or None
                 if strategies is not None and not isinstance(strategies, list):
                     strategies = [strategies]
+
+                raw_opt_sp = req_data.get("spread_points", None)
+                opt_spread_points = None
+                if raw_opt_sp not in (None, ""):
+                    try:
+                        opt_spread_points = max(0.0, float(raw_opt_sp))
+                    except (TypeError, ValueError):
+                        opt_spread_points = None
 
                 opts = {
                     "symbol": req_data.get("symbol", "Volatility 100 Index"),
@@ -873,6 +1226,20 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "initial_balance": req_data.get("initial_balance", 1000.0),
                     "min_trades": req_data.get("min_trades", 5),
                     "strategies": strategies,
+                    "trend_filter": str(req_data.get("trend_filter", "off") or "off"),
+                    "optimize_trend": bool(req_data.get("optimize_trend", False)),
+                    "trend_wing_min": max(0, min(100, int(req_data.get("trend_wing_min", 0)))),
+                    "trend_wing_max": max(0, min(100, int(req_data.get("trend_wing_max", 20)))),
+                    "allow_tight_sl": str(req_data.get("allow_tight_sl", "auto") or "auto"),
+                    "spread_points": opt_spread_points,
+                    "consolidation_filter": str(req_data.get("consolidation_filter", "off") or "off"),
+                    "htf_bias": str(req_data.get("htf_bias", "off") or "off"),
+                    "optimize_htf": bool(req_data.get("optimize_htf", False)),
+                    "method": str(req_data.get("method", "bayesian") or "bayesian"),
+                    "pop_size": max(8, min(500, int(req_data.get("pop_size", 40)))),
+                    "generations": max(2, min(500, int(req_data.get("generations", 25)))),
+                    "mutation_rate": max(0.02, min(0.8, float(req_data.get("mutation_rate", 0.18)))),
+                    "fitness": str(req_data.get("fitness", "profit") or "profit"),
                 }
 
                 with log_lock:
@@ -906,6 +1273,72 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 except (ValueError, OSError) as e:
                     self.send_json({"error": str(e)}, status=400)
 
+            elif path == "/api/set-files/save":
+                try:
+                    fname = _sanitize_set_filename(req_data.get("name", ""))
+                    cfg = dict(req_data.get("config") or {})
+                    # Enrich with current settings.json pivot & per_strategy_params if not supplied
+                    sym = str(cfg.get("symbol", "") or "").split(",")[0].strip()
+                    tf = str(cfg.get("timeframe", "M5") or "M5").strip()
+                    strat = str(cfg.get("strategy", "") or "").strip()
+                    cur_settings = get_settings_raw()
+                    if isinstance(cur_settings, dict) and sym:
+                        entry = cur_settings.get(f"{sym}_{tf}") or cur_settings.get(sym) or {}
+                        if isinstance(entry, dict):
+                            for pkey in ("polyorder", "window_length", "order"):
+                                if pkey not in cfg and pkey in entry:
+                                    cfg[pkey] = entry[pkey]
+                            if not cfg.get("strategy_params"):
+                                psp = entry.get("per_strategy_params") or {}
+                                if isinstance(psp, dict) and strat in psp and isinstance(psp[strat], dict):
+                                    cfg["strategy_params"] = dict(psp[strat])
+                                elif isinstance(entry.get("strategy_params"), dict):
+                                    cfg["strategy_params"] = dict(entry["strategy_params"])
+                    os.makedirs(SET_FILES_DIR, exist_ok=True)
+                    root = os.path.realpath(SET_FILES_DIR)
+                    target = os.path.realpath(os.path.join(SET_FILES_DIR, fname))
+                    if not target.startswith(root + os.sep):
+                        self.send_json({"error": "Invalid path"}, status=400)
+                        return
+                    text = serialize_set_dict(cfg)
+                    with open(target, "w", encoding="utf-8") as f:
+                        f.write(text)
+                    self.send_json({"status": "saved", "file": fname, "text": text})
+                except (ValueError, OSError) as e:
+                    self.send_json({"error": str(e)}, status=400)
+
+            elif path == "/api/set-files/import":
+                try:
+                    text = str(req_data.get("text", "") or "")
+                    parsed = parse_set_text(text)
+                    apply_set_to_settings(parsed)
+                    saved_file = None
+                    if req_data.get("name"):
+                        fname = _sanitize_set_filename(req_data.get("name"))
+                        os.makedirs(SET_FILES_DIR, exist_ok=True)
+                        root = os.path.realpath(SET_FILES_DIR)
+                        target = os.path.realpath(os.path.join(SET_FILES_DIR, fname))
+                        if target.startswith(root + os.sep):
+                            with open(target, "w", encoding="utf-8") as f:
+                                f.write(text)
+                            saved_file = fname
+                    self.send_json({"status": "imported", "file": saved_file, "config": parsed})
+                except (ValueError, OSError) as e:
+                    self.send_json({"error": str(e)}, status=400)
+
+            elif path == "/api/set-files/delete":
+                try:
+                    fname = _sanitize_set_filename(req_data.get("file", ""))
+                    root = os.path.realpath(SET_FILES_DIR)
+                    target = os.path.realpath(os.path.join(SET_FILES_DIR, fname))
+                    if not target.startswith(root + os.sep) or not os.path.exists(target):
+                        self.send_json({"error": f"Set file '{fname}' not found"}, status=404)
+                        return
+                    os.remove(target)
+                    self.send_json({"status": "deleted", "file": fname})
+                except (ValueError, OSError) as e:
+                    self.send_json({"error": str(e)}, status=400)
+
             else:
                 self.send_json({"error": "Unknown endpoint"}, status=404)
 
@@ -935,9 +1368,11 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.end_headers()
             self.wfile.write(body)
-        except Exception as e:
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except Exception:
             import traceback
-            traceback.print_exc()
+            traceback.print_exc(file=sys.__stderr__)
 
 
 def main():

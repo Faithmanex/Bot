@@ -1,0 +1,29 @@
+; Echelnet Trading Engine Preset (.set)
+; VERIFIED 1-YEAR WINNER: BTCUSD H1 | MTF_TrendBreakout (H4+D1 EMA + CHOP<60 + Close-Only Trail 1R)
+; Full-year verified (2025-12-22 -> 2026-12-22, real MT5 spread): +$653 | Calmar 1.98 | PF 1.40 | 3/3 stages positive
+symbol=BTCUSD
+timeframe=H1
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.chop_max=60.0
+param.htf1=H4
+param.htf1_fast=20
+param.htf1_slow=50
+param.htf2=D1
+param.htf2_fast=10
+param.htf2_slow=30
+param.lookback=15
+param.sl_atr=1.8

@@ -4,8 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Echelnet Unified Algorithmic Trading Terminal</title>
-  <!-- Tailwind CSS -->
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <!-- Tailwind CSS (Local + CDN Fallback) -->
+  <script src="./tailwindcss.min.js"></script>
+  <script>
+    if (typeof tailwind === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.tailwindcss.com/3.4.17';
+      document.head.appendChild(s);
+    }
+  </script>
   <!-- TradingView Lightweight Charts (Local + CDN Fallback) -->
   <script src="./lightweight-charts.standalone.production.js"></script>
   <script>
@@ -17,17 +24,23 @@
   </script>
   <style>
     :root {
-      --bg: #121212;
-      --card-bg: #1E1E1E;
-      --accent: #00ADB5;
-      --accent-hover: #00F5FF;
-      --text: #EEEEEE;
-      --text-muted: #888888;
+      --bg: #0D1117;
+      --card-bg: #151B23;
+      --accent: #00D4DE;
+      --accent-hover: #3BF0F8;
+      --text: #EAEFF5;
+      --text-muted: #8B97A8;
       --success: #00E676;
-      --danger: #FF1744;
+      --danger: #FF3B5C;
       --warning: #FFD600;
-      --border: #2C2C2C;
-      --input-bg: #2A2A2A;
+      --border: #26303D;
+      --input-bg: #1C2430;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    .hidden {
+      display: none !important;
     }
     body {
       background-color: var(--bg);
@@ -42,11 +55,11 @@
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: #141414;
+      background: transparent;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: #2C2C2C;
-      border-radius: 3px;
+      background: #2C3747;
+      border-radius: 999px;
     }
     .custom-scroll::-webkit-scrollbar-thumb:hover {
       background: var(--accent);
@@ -54,95 +67,131 @@
     .gui-card {
       background-color: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 8px;
     }
     .gui-tab {
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.8px;
-      padding: 8px 18px;
-      background-color: #1A1A1A;
+      letter-spacing: 0.6px;
+      padding: 8px 14px;
+      background-color: transparent;
       color: var(--text-muted);
-      border-top-left-radius: 4px;
-      border-top-right-radius: 4px;
+      border-radius: 6px 6px 0 0;
+      border-bottom: 2px solid transparent;
       transition: all 0.15s ease;
       cursor: pointer;
+      white-space: nowrap;
     }
     .gui-tab:hover {
-      background-color: #252525;
+      background-color: #1D2532;
       color: var(--text);
     }
     .gui-tab.active {
       background-color: var(--card-bg);
       color: var(--accent);
-      border-top: 2px solid var(--accent);
+      border-bottom: 2px solid var(--accent);
     }
     .gui-input {
       background-color: var(--input-bg);
       color: var(--text);
-      border: 1px solid #3A3A3A;
-      border-radius: 3px;
+      border: 1px solid #2E3A4B;
+      border-radius: 6px;
       font-size: 12px;
-      padding: 5px 8px;
+      padding: 6px 9px;
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .gui-input:focus {
       border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 212, 222, 0.18);
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid rgba(0, 212, 222, 0.65);
+      outline-offset: 1px;
     }
     .action-btn {
-      background-color: var(--accent);
-      color: #FFFFFF;
-      font-weight: 700;
+      background: linear-gradient(135deg, #00B8C2, #00D4DE);
+      color: #081217;
+      font-weight: 800;
       font-size: 11px;
       letter-spacing: 0.5px;
-      padding: 8px 14px;
-      border-radius: 3px;
+      padding: 9px 14px;
+      border-radius: 6px;
       transition: all 0.15s ease;
       cursor: pointer;
     }
     .action-btn:hover:not(:disabled) {
-      background-color: var(--accent-hover);
-      color: #121212;
+      filter: brightness(1.1);
+      transform: translateY(-0.5px);
     }
     .action-btn:disabled {
-      background-color: #333333;
-      color: #666666;
+      background: #27303C;
+      color: #647082;
       cursor: not-allowed;
+      transform: none;
     }
     .stop-btn {
-      background-color: var(--danger);
-      color: #FFFFFF;
+      background-color: rgba(255, 59, 92, 0.15);
+      color: #FF6B84;
+      border: 1px solid rgba(255, 59, 92, 0.45);
       font-weight: 700;
       font-size: 11px;
       letter-spacing: 0.5px;
-      padding: 8px 14px;
-      border-radius: 3px;
+      padding: 9px 14px;
+      border-radius: 6px;
       transition: all 0.15s ease;
       cursor: pointer;
     }
     .stop-btn:hover:not(:disabled) {
-      background-color: #FF5252;
+      background-color: var(--danger);
+      color: #FFFFFF;
     }
     .stop-btn:disabled {
-      background-color: #333333;
-      color: #666666;
+      background-color: #1C222B;
+      border-color: #2A3340;
+      color: #556070;
       cursor: not-allowed;
     }
     .preset-btn {
-      background-color: #222831;
+      background-color: #1A2330;
       color: var(--accent);
       font-weight: 700;
       font-size: 10px;
       padding: 3px 8px;
-      border-radius: 3px;
-      border: 1px solid var(--accent);
+      border-radius: 5px;
+      border: 1px solid rgba(0, 212, 222, 0.35);
       transition: all 0.12s ease;
       cursor: pointer;
     }
     .preset-btn:hover {
       background-color: var(--accent);
-      color: #222831;
+      color: #081217;
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] .chev-rot {
+      transform: rotate(90deg);
+    }
+    .toast-item {
+      background: #18202B;
+      border: 1px solid #2C394B;
+      border-left: 3px solid var(--accent);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 7px;
+      font-size: 11px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      animation: toastIn 0.18s ease-out;
+    }
+    .toast-item.err { border-left-color: var(--danger); }
+    .toast-item.ok { border-left-color: var(--success); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .seek-marker {
       position: absolute;
@@ -168,185 +217,394 @@
       pointer-events: none;
       z-index: 4;
     }
+    .lab-subtab {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 7px 12px;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .lab-subtab:hover {
+      color: var(--text);
+      background-color: #1A2330;
+    }
+    .lab-subtab.active {
+      color: var(--accent);
+      background-color: #151B23;
+      border-bottom-color: var(--accent);
+    }
+    .lab-filter-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background-color: #1A222D;
+      color: #8B97A8;
+      border: 1px solid #26303D;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .lab-filter-pill:hover {
+      color: #EAEFF5;
+      border-color: #364559;
+    }
+    .lab-filter-pill.active {
+      color: #081217;
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .lab-list-item {
+      border: 1px solid #232D3A;
+      border-left: 3px solid transparent;
+      background-color: #11161D;
+      border-radius: 6px;
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .lab-list-item:hover {
+      border-color: #324357;
+      background-color: #171E28;
+    }
+    .lab-list-item.active {
+      border-color: rgba(0, 212, 222, 0.55);
+      border-left-color: var(--accent);
+      background-color: rgba(0, 212, 222, 0.09);
+    }
+    .lab-badge {
+      font-size: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col p-3.5 custom-scroll">
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col p-2.5 custom-scroll">
 
-  <!-- MAIN 2-COLUMN DESKTOP LAYOUT (MATCHING GUI.PY) -->
-  <div class="flex-1 flex flex-col lg:flex-row gap-3.5 items-stretch">
+  <!-- MAIN 2-COLUMN DESKTOP LAYOUT -->
+  <div class="flex-1 flex flex-col lg:flex-row gap-2.5 items-stretch min-h-0">
 
     <!-- ============================================================= -->
-    <!-- LEFT PANEL: CONTROLS & STRATEGY FORM (2/5 WIDTH)              -->
+    <!-- LEFT PANEL: STICKY CONTROLS & STRATEGY FORM                   -->
     <!-- ============================================================= -->
-    <div class="w-full lg:w-[380px] xl:w-[410px] flex flex-col gap-3 flex-shrink-0">
-      <!-- Title Block -->
-      <div class="flex items-center justify-between pb-1">
+    <aside id="leftSidebar" class="w-full lg:w-[360px] xl:w-[390px] flex flex-col gui-card overflow-hidden flex-shrink-0 shadow-lg">
+      <!-- Fixed Compact Header -->
+      <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-[#26303D] bg-[#11161D] flex-shrink-0">
         <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center border border-cyan-500/40 text-sm">
+          <div class="w-6 h-6 rounded-md bg-cyan-500/20 text-cyan-300 font-black flex items-center justify-center border border-cyan-500/40 text-xs">
             E
           </div>
-          <h1 class="text-sm font-bold tracking-wider text-cyan-400 font-mono uppercase">ECHELNET TRADING ENGINE</h1>
+          <h1 class="text-xs font-bold tracking-wider text-cyan-300 font-mono uppercase">ECHELNET TERMINAL</h1>
         </div>
-        <div id="engineStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-400 border border-gray-700">
+        <div id="engineStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#1C2430] text-gray-400 border border-[#2E3A4B]">
           IDLE
         </div>
       </div>
 
-      <!-- CARD 1: STRATEGY PARAMETERS -->
-      <div class="gui-card p-3.5 flex flex-col gap-2.5 shadow-md">
-        <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5 flex items-center justify-between">
-          <span>STRATEGY PARAMETERS</span>
-          <span class="text-[10px] text-gray-500 font-mono">Structure 2 Engine</span>
-        </div>
+      <!-- Scrollable Controls Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-3 flex flex-col gap-3 min-h-0">
+        <!-- CORE SETUP -->
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-1">
+            <label for="cfgSymbols" class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Symbols</label>
+            <input type="text" id="cfgSymbols" class="gui-input font-mono text-cyan-300" value="Volatility 100 Index" placeholder="Comma-separated symbols">
+            <div class="flex items-center gap-1 flex-wrap mt-0.5">
+              <button type="button" data-sym-chip="XAUUSD" class="sym-chip preset-btn">XAUUSD</button>
+              <button type="button" data-sym-chip="BTCUSD" class="sym-chip preset-btn">BTCUSD</button>
+              <button type="button" data-sym-chip="EURUSD" class="sym-chip preset-btn">EURUSD</button>
+              <button type="button" data-sym-chip="Volatility 100 Index" class="sym-chip preset-btn">V100</button>
+              <button type="button" data-sym-chip="Volatility 50 Index" class="sym-chip preset-btn">V50</button>
+              <button type="button" data-sym-chip="Volatility 10 Index" class="sym-chip preset-btn">V10</button>
+              <button type="button" id="btnAllVols" class="preset-btn">&#9889; All Vols</button>
+              <button type="button" id="btnAllTfs" class="preset-btn">&#9201; All TFs</button>
+            </div>
+          </div>
 
-        <!-- Symbols -->
-        <div class="flex flex-col gap-1">
-          <label class="text-[11px] text-gray-300 font-medium">Symbols (comma list):</label>
-          <input type="text" id="cfgSymbols" class="gui-input font-mono text-cyan-300" value="Volatility 100 Index">
-          <div class="flex items-center gap-1.5 mt-0.5">
-            <button id="btnAllVols" class="preset-btn">&#9889; Volatility Indices (All)</button>
-            <button id="btnAllTfs" class="preset-btn">&#9201; All Timeframes</button>
+          <!-- Strategy & Timeframe -->
+          <div class="grid grid-cols-[1fr_92px] gap-2">
+            <div class="flex flex-col gap-1">
+              <label for="cfgStrategy" class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Strategy</label>
+              <select id="cfgStrategy" class="gui-input font-mono cursor-pointer">
+                <option value="Structure2" selected>Structure2</option>
+                <option value="Structure2_MTF">Structure2_MTF</option>
+                <option value="TurtleSoup">TurtleSoup</option>
+                <option value="SH_BMS_RTO">SH_BMS_RTO</option>
+                <option value="SMS_BMS_RTO">SMS_BMS_RTO</option>
+                <option value="DiscountPremium">DiscountPremium</option>
+                <option value="AMD_MTF">AMD_MTF</option>
+                <option value="LuxAlgoSMC">LuxAlgoSMC</option>
+                <option value="Noir">Noir</option>
+                <option value="BreakerBlock">BreakerBlock</option>
+                <option value="DoubleTop">DoubleTop</option>
+                <option value="TripleTop">TripleTop</option>
+                <option value="ChochPullbackRetest">ChochPullbackRetest</option>
+                <option value="ChochScalper">ChochScalper</option>
+                <option value="MTF_TrendBreakout">MTF_TrendBreakout (Verified)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="cfgTimeframe" class="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">TF</label>
+              <select id="cfgTimeframe" class="gui-input font-mono cursor-pointer">
+                <option value="M5" selected>M5</option>
+                <option value="M1">M1</option>
+                <option value="M10">M10</option>
+                <option value="M15">M15</option>
+                <option value="M30">M30</option>
+                <option value="H1">H1</option>
+                <option value="H4">H4</option>
+                <option value="D1">D1</option>
+                <option value="All Timeframes">All TFs</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dates -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1">
+              <label for="cfgStartDate" class="text-[10px] text-gray-400">Start Date</label>
+              <input type="date" id="cfgStartDate" class="gui-input text-[11px]" value="2026-07-01">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="cfgEndDate" class="text-[10px] text-gray-400">End Date</label>
+              <input type="date" id="cfgEndDate" class="gui-input text-[11px]" value="2026-08-31">
+            </div>
+          </div>
+
+          <!-- Capital, Risk, RR (compact 2x2) -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1">
+              <label for="cfgBalance" class="text-[10px] text-gray-400">Capital ($)</label>
+              <input type="number" id="cfgBalance" class="gui-input font-mono" value="1000.0" step="100">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="cfgRiskAmount" class="text-[10px] text-gray-400">Risk Value</label>
+              <input type="number" id="cfgRiskAmount" class="gui-input font-mono" value="25.0" step="5">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-1">
+              <label for="cfgRiskType" class="text-[10px] text-gray-400">Risk Mode</label>
+              <select id="cfgRiskType" class="gui-input font-mono cursor-pointer">
+                <option value="fixed" selected>fixed ($)</option>
+                <option value="percentage">percentage (%)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="cfgRr" class="text-[10px] text-gray-400">Reward:Risk (RR)</label>
+              <input type="number" id="cfgRr" class="gui-input font-mono" value="2.0" step="0.5">
+              <span id="cfgRrHint" class="hidden text-[9px] text-amber-400 font-mono leading-tight">Uses structural TP; RR ignored</span>
+            </div>
           </div>
         </div>
 
-        <!-- Timeframe -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Timeframe:</label>
-          <select id="cfgTimeframe" class="gui-input flex-1 font-mono cursor-pointer">
-            <option value="M5" selected>M5</option>
-            <option value="M1">M1</option>
-            <option value="M10">M10</option>
-            <option value="M15">M15</option>
-            <option value="M30">M30</option>
-            <option value="H1">H1</option>
-            <option value="H4">H4</option>
-            <option value="D1">D1</option>
-            <option value="All Timeframes">All Timeframes</option>
-          </select>
-        </div>
+        <!-- COLLAPSIBLE FILTERS & EXECUTION -->
+        <details id="cfgFiltersAccordion" class="rounded-md border border-[#26303D] bg-[#11161D]/80">
+          <summary class="px-2.5 py-2 flex items-center justify-between cursor-pointer select-none text-[11px] font-semibold text-gray-300 hover:text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="chev-rot inline-block transition-transform text-cyan-400 text-[10px]">&#9654;</span>
+              <span>Filters &amp; Execution</span>
+            </span>
+            <span id="activeFiltersBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C2430] text-gray-400">Default</span>
+          </summary>
+          <div class="px-2.5 pb-2.5 pt-1 flex flex-col gap-2 border-t border-[#222B37]">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-1">
+                <label for="cfgDirection" class="text-[10px] text-gray-400">Direction</label>
+                <select id="cfgDirection" class="gui-input font-mono cursor-pointer">
+                  <option value="Both" selected>Both</option>
+                  <option value="Buys Only">Buys Only</option>
+                  <option value="Sells Only">Sells Only</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="cfgMaxPendingBars" class="text-[10px] text-gray-400" title="0 = never expire">Pending Expiry</label>
+                <input type="number" id="cfgMaxPendingBars" class="gui-input font-mono" value="96" min="0" step="1">
+              </div>
+            </div>
 
-        <!-- Dates -->
-        <div class="grid grid-cols-2 gap-2">
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">Start Date:</label>
-            <input type="date" id="cfgStartDate" class="gui-input text-[11px]" value="2026-07-01">
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">End Date:</label>
-            <input type="date" id="cfgEndDate" class="gui-input text-[11px]" value="2026-08-31">
-          </div>
-        </div>
+            <!-- Trend Filter & Trailing SL -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-1">
+                <label for="cfgTrendFilter" class="text-[10px] text-gray-400">Trend Filter (HH/HL)</label>
+                <select id="cfgTrendFilter" class="gui-input font-mono cursor-pointer">
+                  <option value="off" selected>Off</option>
+                  <option value="ms_wing2">wing 2 (Fast)</option>
+                  <option value="ms_wing5">wing 5 (Swing)</option>
+                  <option value="ms_wing10">wing 10 (Macro)</option>
+                  <option value="custom">Custom wing...</option>
+                </select>
+                <div id="cfgTrendWingRow" class="hidden flex items-center gap-1.5 mt-0.5">
+                  <label for="cfgTrendWing" class="text-[10px] text-gray-400 whitespace-nowrap">Wing:</label>
+                  <input id="cfgTrendWing" type="number" min="1" max="100" step="1" value="5" class="gui-input flex-1 font-mono text-[11px] py-0.5">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="cfgTrailingSl" class="text-[10px] text-gray-400">Trailing SL</label>
+                <select id="cfgTrailingSl" class="gui-input font-mono cursor-pointer">
+                  <option value="off" selected>Off</option>
+                  <option value="be_1r">BE @ +1R</option>
+                  <option value="trail_1r">Trail 1R @ +1R</option>
+                  <option value="trail_0.5r">Trail 0.5R @ +0.5R</option>
+                </select>
+              </div>
+            </div>
 
-        <!-- Strategy Model -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Strategy Model:</label>
-          <select id="cfgStrategy" class="gui-input flex-1 font-mono cursor-pointer">
-            <option value="Structure2" selected>Structure2</option>
-            <option value="Structure2_MTF">Structure2_MTF</option>
-            <option value="TurtleSoup">TurtleSoup</option>
-            <option value="SH_BMS_RTO">SH_BMS_RTO</option>
-            <option value="SMS_BMS_RTO">SMS_BMS_RTO</option>
-            <option value="DiscountPremium">DiscountPremium</option>
-            <option value="AMD_MTF">AMD_MTF</option>
-            <option value="LuxAlgoSMC">LuxAlgoSMC</option>
-            <option value="Noir">Noir</option>
-            <option value="BreakerBlock">BreakerBlock</option>
-            <option value="DoubleTop">DoubleTop</option>
-            <option value="TripleTop">TripleTop</option>
-            <option value="ChochPullbackRetest">ChochPullbackRetest</option>
-          </select>
-        </div>
+            <!-- Higher-Timeframe (MTF) Bias -->
+            <div class="flex flex-col gap-1">
+              <label for="cfgHtfBias" class="text-[10px] text-gray-400">HTF Bias Filter (Multi-Timeframe, Causal)</label>
+              <select id="cfgHtfBias" class="gui-input font-mono cursor-pointer" title="Only take LTF setups aligned with closed Higher-Timeframe HH/HL or LH/LL structure">
+                <option value="off" selected>Off</option>
+                <option value="M15_wing2">M15 · wing 2</option>
+                <option value="M30_wing2">M30 · wing 2</option>
+                <option value="H1_wing2">H1 · wing 2 (Intraday)</option>
+                <option value="H1_wing3">H1 · wing 3 (Smooth)</option>
+                <option value="H4_wing2">H4 · wing 2 (Swing)</option>
+                <option value="H4_wing3">H4 · wing 3 (Macro)</option>
+                <option value="D1_wing2">D1 · wing 2 (Daily)</option>
+              </select>
+            </div>
 
-        <!-- Balance & Risk -->
-        <div class="grid grid-cols-2 gap-2">
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">Initial Balance ($):</label>
-            <input type="number" id="cfgBalance" class="gui-input font-mono" value="1000.0" step="100">
-          </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">Risk Value:</label>
-            <input type="number" id="cfgRiskAmount" class="gui-input font-mono" value="25.0" step="5">
-          </div>
-        </div>
+            <!-- Consolidation Filter -->
+            <div class="flex flex-col gap-1">
+              <label for="cfgConsolidationFilter" class="text-[10px] text-gray-400">Consolidation Filter (CHOP)</label>
+              <select id="cfgConsolidationFilter" class="gui-input font-mono cursor-pointer" title="Skip trades when Choppiness Index (CHOP) indicates sideways consolidation">
+                <option value="off" selected>Off</option>
+                <option value="chop_14_61.8">Standard · CHOP(14) &lt; 61.8</option>
+                <option value="chop_20_61.8">Balanced · CHOP(20) &lt; 61.8</option>
+                <option value="chop_20_55.0">Strict · CHOP(20) &lt; 55.0</option>
+                <option value="custom">Custom CHOP...</option>
+              </select>
+              <div id="cfgChopCustomRow" class="hidden grid grid-cols-2 gap-2 mt-0.5">
+                <div class="flex items-center gap-1">
+                  <label for="cfgChopPeriod" class="text-[10px] text-gray-400 whitespace-nowrap">Bars:</label>
+                  <input id="cfgChopPeriod" type="number" min="5" max="100" step="1" value="14" class="gui-input flex-1 font-mono text-[11px] py-0.5">
+                </div>
+                <div class="flex items-center gap-1">
+                  <label for="cfgChopMax" class="text-[10px] text-gray-400 whitespace-nowrap">Max:</label>
+                  <input id="cfgChopMax" type="number" min="30" max="85" step="0.5" value="61.8" class="gui-input flex-1 font-mono text-[11px] py-0.5">
+                </div>
+              </div>
+            </div>
 
-        <!-- Risk Metric & RR -->
-        <div class="grid grid-cols-2 gap-2">
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">Risk Type:</label>
-            <select id="cfgRiskType" class="gui-input font-mono cursor-pointer">
-              <option value="fixed" selected>fixed ($)</option>
-              <option value="percentage">percentage (%)</option>
+            <!-- Scalping Tight SL & Spread -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-1">
+                <label for="cfgTightSl" class="text-[10px] text-gray-400">Tight SL (Scalp)</label>
+                <select id="cfgTightSl" class="gui-input font-mono cursor-pointer">
+                  <option value="auto" selected>Auto (Scalpers)</option>
+                  <option value="on">Always Allow</option>
+                  <option value="off">Strict Broker Min</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="cfgSpreadPts" class="text-[10px] text-gray-400">Spread (pts)</label>
+                <input id="cfgSpreadPts" type="number" min="0" step="1" placeholder="Auto" class="gui-input font-mono text-[11px]">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- COLLAPSIBLE .SET PRESET FILES -->
+        <details id="cfgSetFilesAccordion" class="rounded-md border border-[#26303D] bg-[#11161D]/80" open>
+          <summary class="px-2.5 py-2 flex items-center justify-between cursor-pointer select-none text-[11px] font-semibold text-gray-300 hover:text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="chev-rot inline-block transition-transform text-cyan-400 text-[10px]">&#9654;</span>
+              <span>Preset .set Files</span>
+            </span>
+            <span id="setFilesCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C2430] text-cyan-300">0</span>
+          </summary>
+          <div class="px-2.5 pb-2.5 pt-1.5 flex flex-col gap-1.5 border-t border-[#222B37]">
+            <div class="grid grid-cols-[1fr_auto] gap-1.5">
+              <input id="setFilesFilter" type="search" placeholder="Filter presets..." aria-label="Filter preset .set files" class="gui-input font-mono text-[10px] py-1 px-2 min-w-0">
+              <select id="setFilesSort" aria-label="Sort preset .set files" class="gui-input font-mono text-[10px] py-1 px-1.5 text-gray-200 cursor-pointer" title="Sort preset .set files">
+                <option value="name_asc" selected>Name A&rarr;Z</option>
+                <option value="name_desc">Name Z&rarr;A</option>
+                <option value="strategy">Strategy</option>
+                <option value="symbol">Symbol</option>
+                <option value="timeframe">Timeframe</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+              </select>
+            </div>
+            <div class="flex gap-1.5">
+              <select id="setFilesSelect" class="gui-input flex-1 font-mono text-cyan-300 cursor-pointer text-[11px] min-w-0">
+                <option value="">No .set files yet</option>
+              </select>
+              <button type="button" id="btnLoadSetFile" class="preset-btn px-2.5 py-1 text-[10px]">Load</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" id="btnSaveSetFile" class="preset-btn py-1 text-[10px]" title="Save current settings to set_files/*.set">Save</button>
+              <button type="button" id="btnImportSetFile" class="preset-btn py-1 text-[10px]" title="Import a .set file from your PC">Import</button>
+              <button type="button" id="btnExportSetFile" class="preset-btn py-1 text-[10px]" title="Download current settings as a .set file">Export</button>
+              <button type="button" id="btnDeleteSetFile" class="stop-btn py-1 px-1 text-[10px]" title="Delete selected .set file">Del</button>
+            </div>
+            <input type="file" id="setFileInputHidden" accept=".set,.txt" class="hidden">
+          </div>
+        </details>
+
+        <!-- COLLAPSIBLE SAVED BACKTESTS -->
+        <details class="rounded-md border border-[#26303D] bg-[#11161D]/80" open>
+          <summary class="px-2.5 py-2 flex items-center justify-between cursor-pointer select-none text-[11px] font-semibold text-gray-300 hover:text-white">
+            <span class="flex items-center gap-1.5">
+              <span class="chev-rot inline-block transition-transform text-cyan-400 text-[10px]">&#9654;</span>
+              <span>Saved Backtests</span>
+            </span>
+          </summary>
+          <div class="px-2.5 pb-2.5 pt-1 flex flex-col gap-1.5 border-t border-[#222B37]">
+            <select id="savedBacktestsSelect" class="gui-input font-mono text-cyan-300 cursor-pointer text-xs">
+              <option value="">Loading backtest files...</option>
             </select>
+            <div class="flex gap-1.5">
+              <button id="btnDeleteBacktest" class="stop-btn py-1 px-2 text-[10px] flex-1">Delete</button>
+              <button id="btnDeleteAllBacktests" class="stop-btn py-1 px-2 text-[10px] flex-1">Clear All</button>
+            </div>
           </div>
-          <div class="flex flex-col gap-1">
-            <label class="text-[10px] text-gray-400">Reward:Risk (RR):</label>
-            <input type="number" id="cfgRr" class="gui-input font-mono" value="5.0" step="0.5">
-          </div>
-        </div>
-
-        <!-- Pending Entry Expiry -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap" title="Cancel a pending limit entry if it has not filled within this many candles. 0 = never expire.">Pending Expiry (candles):</label>
-          <input type="number" id="cfgMaxPendingBars" class="gui-input flex-1 font-mono" value="96" min="0" step="1">
-        </div>
-
-        <!-- Allowed Direction -->
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-[11px] text-gray-300 font-medium whitespace-nowrap">Allowed Direction:</label>
-          <select id="cfgDirection" class="gui-input flex-1 font-mono cursor-pointer">
-            <option value="Both" selected>Both</option>
-            <option value="Buys Only">Buys Only</option>
-            <option value="Sells Only">Sells Only</option>
-          </select>
-        </div>
+        </details>
       </div>
 
-      <!-- CARD 2: OPERATIONAL CONTROLS -->
-      <div class="gui-card p-3.5 flex flex-col gap-2.5 shadow-md">
-        <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5">
-          OPERATIONAL CONTROLS
-        </div>
-
-        <div class="flex items-center gap-4 text-xs">
+      <!-- STICKY BOTTOM ACTION BAR (ALWAYS VISIBLE, ZERO SCROLLING) -->
+      <div class="p-3 border-t border-[#26303D] bg-[#11161D] flex flex-col gap-2 flex-shrink-0">
+        <div class="flex items-center justify-between text-[11px]">
           <label class="flex items-center gap-1.5 text-gray-200 cursor-pointer">
-            <input type="radio" name="opMode" value="backtest" checked class="accent-cyan-500">
-            <span>Run Backtest Simulation</span>
+            <input type="radio" name="opMode" value="backtest" checked class="accent-cyan-400">
+            <span>Backtest</span>
           </label>
           <label class="flex items-center gap-1.5 text-gray-400 cursor-pointer">
-            <input type="radio" name="opMode" value="live" class="accent-cyan-500">
-            <span>Execute Live Market</span>
+            <input type="radio" name="opMode" value="live" class="accent-cyan-400">
+            <span>Live MT5</span>
           </label>
+          <span class="text-[9px] font-mono text-gray-500">Ctrl+Enter</span>
         </div>
-
-        <div class="grid grid-cols-2 gap-2 pt-1">
+        <div class="grid grid-cols-[1fr_auto] gap-2">
           <button id="btnStartBot" class="action-btn text-center">
-            START BOT ENGINE
+            &#9654; START ENGINE
           </button>
-          <button id="btnStopBot" class="stop-btn text-center" disabled>
-            FORCE SHUTDOWN
+          <button id="btnStopBot" class="stop-btn px-3" disabled title="Force shutdown">
+            STOP
           </button>
         </div>
       </div>
-
-      <!-- SAVED BACKTESTS LOADER -->
-      <div class="gui-card p-3 flex flex-col gap-1.5 shadow-sm">
-        <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Load Existing Backtest Run:</label>
-        <select id="savedBacktestsSelect" class="gui-input font-mono text-cyan-300 cursor-pointer text-xs">
-          <option value="">Loading backtest files...</option>
-        </select>
-      </div>
-    </div>
+    </aside>
 
     <!-- ============================================================= -->
-    <!-- RIGHT PANEL: NOTEBOOK DASHBOARD TABS (3/5 WIDTH)             -->
+    <!-- RIGHT PANEL: NOTEBOOK DASHBOARD TABS                          -->
     <!-- ============================================================= -->
-    <div class="flex-1 flex flex-col gui-card overflow-hidden shadow-lg">
+    <div class="flex-1 flex flex-col gui-card overflow-hidden shadow-lg min-w-0">
 
-      <!-- NOTEBOOK TAB BAR (EXACT TABS FROM GUI.PY) -->
-      <div class="flex items-center bg-[#141414] border-b border-[#2C2C2C] px-2 pt-2 gap-1 overflow-x-auto custom-scroll">
-        <button data-tab="console" class="gui-tab active flex items-center gap-1.5">
-          <span>LOG TERMINAL</span>
-        </button>
+      <!-- NOTEBOOK TAB BAR -->
+      <div class="flex items-center justify-between bg-[#11161D] border-b border-[#26303D] px-2 pt-1.5 gap-1">
+        <div class="flex items-center gap-1 overflow-x-auto custom-scroll">
+          <button type="button" id="btnToggleSidebar" class="px-2 py-1.5 mb-1 mr-1 rounded text-[11px] font-mono text-gray-400 hover:text-cyan-300 hover:bg-[#1C2430] transition-colors cursor-pointer" title="Toggle left controls sidebar for full-width charts">&#9776;</button>
+          <button data-tab="console" class="gui-tab active flex items-center gap-1.5">
+            <span>LOG TERMINAL</span>
+          </button>
         <button data-tab="strategylab" class="gui-tab flex items-center gap-1.5">
           <span>STRATEGY LAB</span>
         </button>
@@ -362,234 +620,399 @@
         <button data-tab="leaderboard" class="gui-tab flex items-center gap-1.5">
           <span>BATCH LEADERBOARD</span>
         </button>
+        </div>
       </div>
 
       <!-- TAB 1: LOG TERMINAL -->
-      <div id="tabContentConsole" class="flex-1 flex flex-col p-3 bg-[#0B0B0B]">
-        <div class="flex items-center justify-between pb-2 border-b border-gray-900 text-xs font-mono text-gray-500">
-          <span>TERMINAL STDOUT / STDERR STREAM</span>
-          <span id="logCounter" class="text-cyan-500 font-semibold">0 Lines</span>
+      <div id="tabContentConsole" class="flex-1 flex flex-col p-3 bg-[#0A0E14] min-h-0">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#1E2733] text-xs font-mono text-gray-400 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-bold text-gray-300 mr-1">STREAM</span>
+            <button type="button" data-log-level="all" class="log-level-btn preset-btn bg-cyan-500/20 text-cyan-300">All</button>
+            <button type="button" data-log-level="warn" class="log-level-btn preset-btn opacity-60">Warn/Err</button>
+            <button type="button" data-log-level="summary" class="log-level-btn preset-btn opacity-60">Summary</button>
+            <input type="text" id="logSearchInput" placeholder="Filter logs..." class="gui-input font-mono text-[11px] py-0.5 px-2 w-[150px]">
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1 text-[10px] text-gray-400 cursor-pointer select-none">
+              <input type="checkbox" id="logAutoScroll" checked class="accent-cyan-400">
+              <span>Auto-scroll</span>
+            </label>
+            <span id="logCounter" class="text-[10px] text-cyan-400 font-semibold">0 Lines</span>
+            <button type="button" id="btnCopyLogs" class="preset-btn py-0.5 px-2 text-[10px]">Copy</button>
+            <button type="button" id="btnClearLogs" class="stop-btn py-0.5 px-2 text-[10px]">Clear</button>
+          </div>
         </div>
-        <div id="terminalLogArea" class="flex-1 font-mono text-xs text-[#00FF66] overflow-y-auto custom-scroll p-2 leading-relaxed whitespace-pre-wrap select-text h-[520px]">
+        <div id="terminalLogArea" class="flex-1 font-mono text-[11px] text-[#00FF66] overflow-y-auto custom-scroll p-2 leading-relaxed whitespace-pre-wrap select-text min-h-[300px]">
 [INFO] Echelnet Unified Algorithmic Trading Terminal initialized.
 [INFO] Ready to launch backtests or review past performance setups.
         </div>
       </div>
 
-      <!-- TAB: STRATEGY LAB -->
-      <div id="tabContentStrategyLab" class="hidden flex-1 flex-col p-3.5 gap-3 bg-[#121212] overflow-hidden">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-            <h2 class="text-sm font-bold text-cyan-400 uppercase tracking-wider font-mono">Strategy Lab &mdash; Create &middot; Modify &middot; Optimize</h2>
-          </div>
-          <span id="labStatus" class="text-xs font-mono"></span>
-          <div class="flex gap-2">
-            <button id="btnLabNew" class="action-btn py-1 px-3 text-xs font-bold">&#65291; NEW STRATEGY</button>
-            <button id="btnLabRefresh" class="action-btn py-1 px-3 text-xs">&#8635; REFRESH</button>
-          </div>
-        </div>
-
-        <div class="flex-1 grid grid-cols-12 gap-3 min-h-0 overflow-hidden max-lg:overflow-y-auto">
-          <!-- COL 1: strategy list -->
-          <div class="col-span-12 lg:col-span-2 flex flex-col gap-2 min-h-0">
-            <span class="text-[10px] text-gray-400 uppercase tracking-wider">Strategies</span>
-            <div id="labList" class="flex-1 overflow-y-auto custom-scroll flex flex-col gap-1.5 pr-1"></div>
-          </div>
-
-          <!-- COL 2: editor -->
-          <div class="col-span-12 lg:col-span-6 flex flex-col min-h-0 overflow-y-auto custom-scroll pr-1">
-            <div class="flex flex-col gap-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Name:</label>
-                  <input id="labName" class="gui-input font-mono text-cyan-300" placeholder="My_Breakout">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Direction:</label>
-                  <select id="labDirection" class="gui-input font-mono cursor-pointer">
-                    <option value="both" selected>Both (auto)</option>
-                    <option value="long">Longs Only</option>
-                    <option value="short">Shorts Only</option>
-                  </select>
-                </div>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-[10px] text-gray-400">Description:</label>
-                <input id="labDesc" class="gui-input text-gray-300" placeholder="What does this strategy trade?">
-              </div>
-
-              <div id="labBuiltinInfo" class="hidden px-3 py-2 rounded bg-[#1A1A1A] border border-[#2C2C2C] text-[11px] text-gray-400 font-mono leading-relaxed"></div>
-
-              <div class="flex flex-col gap-1">
-                <div class="flex items-center justify-between">
-                  <label class="text-[10px] text-gray-400 uppercase tracking-wider">Optimizable Parameters (default / min / max)</label>
-                  <button id="btnLabAddParam" class="text-[10px] text-cyan-400 hover:text-cyan-300 font-mono">&#65291; add param</button>
-                </div>
-                <div id="labParamsRows" class="flex flex-col gap-1.5"></div>
-              </div>
-
-              <div class="flex flex-col gap-1">
-                <div class="flex items-center justify-between">
-                  <label class="text-[10px] text-gray-400 uppercase tracking-wider">Conditions (ALL must be true)</label>
-                  <button id="btnLabAddCond" class="text-[10px] text-cyan-400 hover:text-cyan-300 font-mono">&#65291; add condition</button>
-                </div>
-                <div id="labCondRows" class="flex flex-col gap-1.5"></div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Entry Price Expression:</label>
-                  <input id="labEntry" class="gui-input lab-expr font-mono text-[11px] text-emerald-300" placeholder="high_0 - retrace * (high_0 - low_0)">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Stop Loss Expression:</label>
-                  <input id="labStop" class="gui-input lab-expr font-mono text-[11px] text-rose-300" placeholder="low_0 - sl_fib * (high_0 - low_0)">
-                </div>
-              </div>
-
-              <div class="text-[10px] text-gray-500 font-mono leading-relaxed">
-                TP is automatic: entry &plusmn; risk &times; RR (risk = |entry &minus; stop|; stop &lt; entry &rArr; LONG).<br>
-                Tokens: <span class="text-cyan-500">high_0..5</span>/<span class="text-cyan-500">low_0..5</span> = k-th most recent swing high/low &bull;
-                <span class="text-cyan-500">is_high</span>/<span class="text-cyan-500">is_low</span> &bull; your params &bull;
-                ops + - * / &gt; &gt;= &lt; &lt;= == != &amp; | and or not &bull; abs() min() max() where(cond, a, b)
-              </div>
-
-              <div id="labPalette" class="flex flex-wrap gap-1"></div>
-
-              <!-- Chart-driven builder -->
-              <div class="border-t border-[#2C2C2C] pt-2 flex flex-col gap-2">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <label class="text-[10px] text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                    <input type="checkbox" id="labBuilderEnabled" class="accent-cyan-500">
-                    Build from chart &mdash; click swings to craft conditions
-                  </label>
-                  <div class="flex gap-1.5 items-center">
-                    <select id="labBuilderSymbol" class="gui-input font-mono text-[10px] py-0.5 px-1.5 w-[150px]"></select>
-                    <select id="labBuilderTf" class="gui-input font-mono text-[10px] py-0.5 px-1.5">
-                      <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
-                      <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-                    </select>
-                    <button id="btnLabBuilderLoad" class="action-btn py-0.5 px-2 text-[10px]">&#8635; LOAD</button>
-                  </div>
-                </div>
-                <div id="labBuilderWrap" class="hidden flex flex-col gap-2">
-                  <div id="labBuilderChart" class="w-full h-[300px] relative rounded border border-[#2C2C2C] bg-[#0B0B0B]"></div>
-                  <div class="text-[10px] font-mono text-gray-500 leading-relaxed" id="labBuilderHint">
-                    Click a swing marker to set the ANCHOR (the pivot where the pattern completes). Then click further swings to add comparisons: 2nd click picks the role, relation auto-suggested (edit in the list).
-                  </div>
-                  <div id="labBuilderConds" class="flex flex-col gap-1"></div>
-                  <div class="flex gap-2 items-center flex-wrap">
-                    <span id="labBuilderMatchInfo" class="text-[10px] font-mono text-cyan-300"></span>
-                    <button id="btnLabBuilderMirror" class="action-btn py-0.5 px-2 text-[10px]">&#8646; MIRROR LONG/SHORT</button>
-                    <button id="btnLabBuilderUse" class="action-btn py-0.5 px-2 text-[10px] font-bold">USE PATTERN &rarr; EDITOR</button>
-                    <button id="btnLabBuilderClear" class="stop-btn py-0.5 px-2 text-[10px]">CLEAR</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex gap-2 flex-wrap pt-1">
-                <button id="btnLabSave" class="action-btn py-1.5 px-4 text-xs font-bold">SAVE STRATEGY</button>
-                <button id="btnLabDuplicate" class="action-btn py-1.5 px-3 text-xs" disabled>DUPLICATE</button>
-                <button id="btnLabDelete" class="stop-btn py-1.5 px-3 text-xs" disabled>DELETE</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- COL 3: test / tuning / optimizer -->
-          <div class="col-span-12 lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-y-auto custom-scroll">
-            <!-- Quick Test -->
-            <div class="gui-card p-3 flex flex-col gap-2">
-              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Quick Test (local data)</h3>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Symbol:</label>
-                  <input id="labTestSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Timeframe:</label>
-                  <select id="labTestTf" class="gui-input font-mono text-[11px] cursor-pointer">
-                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
-                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-                  </select>
-                </div>
-              </div>
-              <button id="btnLabTest" class="action-btn py-1.5 text-xs font-bold">&#9654; RUN TEST</button>
-              <div id="labTestResults" class="hidden flex-col gap-1.5 text-[11px] font-mono text-gray-300"></div>
-            </div>
-
-            <!-- Built-in per-symbol tuning -->
-            <div id="labTuneCard" class="gui-card p-3 flex-col gap-2 hidden">
-              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Built-in Params (per symbol)</h3>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Symbol:</label>
-                  <input id="labTuneSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Timeframe:</label>
-                  <select id="labTuneTf" class="gui-input font-mono text-[11px] cursor-pointer">
-                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
-                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-                  </select>
-                </div>
-              </div>
-              <div id="labTuneRows" class="flex flex-col gap-1.5"></div>
-              <button id="btnLabTuneSave" class="action-btn py-1.5 text-xs font-bold">SAVE PARAMS</button>
-            </div>
-
-            <!-- Optimizer -->
-            <div class="gui-card p-3 flex flex-col gap-2">
-              <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Parameter Optimizer (Bayesian)</h3>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Symbol:</label>
-                  <input id="labOptSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Timeframe:</label>
-                  <select id="labOptTf" class="gui-input font-mono text-[11px] cursor-pointer">
-                    <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
-                    <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
-                  </select>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Start Date:</label>
-                  <input type="date" id="labOptStart" class="gui-input text-[11px]" value="2026-07-01">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">End Date:</label>
-                  <input type="date" id="labOptEnd" class="gui-input text-[11px]" value="2026-08-31">
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="text-[10px] text-gray-400">Iterations:</label>
-                  <input type="number" id="labOptIters" class="gui-input font-mono text-[11px]" value="40" min="6" max="500">
-                </div>
-              </div>
-              <div class="flex flex-col gap-1">
-                <label class="text-[10px] text-gray-400">Scope:</label>
-                <select id="labOptScope" class="gui-input font-mono text-[11px] cursor-pointer">
-                  <option value="selected" selected>Selected strategy only</option>
-                  <option value="all">All built-ins + custom</option>
-                </select>
-              </div>
-              <div class="flex gap-2">
-                <button id="btnLabOptimize" class="action-btn py-1.5 px-3 text-xs font-bold flex-1">&#9889; RUN OPTIMIZER</button>
-                <button id="btnLabOptStop" class="stop-btn py-1.5 px-3 text-xs" disabled>STOP</button>
-              </div>
-              <div id="labOptBest" class="hidden px-3 py-2 rounded bg-[#102010] border border-emerald-800 text-[11px] font-mono text-emerald-300 leading-relaxed"></div>
-              <div id="labOptLog" class="font-mono text-[10px] text-[#00FF66] bg-[#0B0B0B] rounded p-2 h-[200px] overflow-y-auto custom-scroll whitespace-pre-wrap select-text leading-relaxed">Optimizer idle.</div>
-            </div>
-
-            <!-- Optimization history -->
-            <div class="gui-card p-3 flex flex-col gap-2">
+      <!-- TAB: STRATEGY LAB (REVAMPED STUDIO) -->
+      <div id="tabContentStrategyLab" class="hidden flex-1 flex-col bg-[#0D1117] overflow-hidden min-h-0">
+        <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden max-lg:overflow-y-auto">
+          <!-- LEFT RAIL: STRATEGY LIBRARY -->
+          <aside class="w-full lg:w-[248px] xl:w-[268px] flex-shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-[#26303D] bg-[#11161D] min-h-0 max-lg:max-h-[280px]">
+            <div class="p-2.5 border-b border-[#222B37] flex flex-col gap-2">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold text-gray-200 uppercase tracking-wider font-mono">Optimization History</h3>
-                <button id="btnLabOptHistory" class="action-btn py-0.5 px-2 text-[10px]">&#8635;</button>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-gray-200 font-mono">Strategies</span>
+                </div>
+                <span id="labLibraryCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C2430] text-cyan-300 border border-[#26303D]">0</span>
               </div>
-              <div id="labOptHistory" class="flex flex-col gap-1.5 text-[11px] font-mono text-gray-400"></div>
+              <input id="labSearch" type="search" placeholder="Search strategies..." aria-label="Search strategies" class="gui-input font-mono text-[11px] py-1 px-2">
+              <div class="flex items-center gap-1">
+                <button type="button" data-lab-filter="all" class="lab-filter-pill active flex-1">All</button>
+                <button type="button" data-lab-filter="builtin" class="lab-filter-pill flex-1">Built-in</button>
+                <button type="button" data-lab-filter="custom" class="lab-filter-pill flex-1">Custom</button>
+              </div>
+            </div>
+            <div id="labList" class="flex-1 overflow-y-auto custom-scroll p-2 flex flex-col gap-1 min-h-0"></div>
+            <div class="p-2 border-t border-[#222B37] bg-[#0D1117]/60 flex-shrink-0">
+              <button type="button" id="btnLabNew" class="action-btn w-full py-1.5 px-2.5 text-[11px]">&#65291; New Custom Strategy</button>
+            </div>
+          </aside>
+
+          <!-- MAIN WORKSPACE -->
+          <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            <!-- Hero Header -->
+            <div class="px-4 py-3 bg-[#151B23] border-b border-[#26303D] flex flex-col gap-2 flex-shrink-0">
+              <div class="flex items-start justify-between gap-3 flex-wrap">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 id="labHeroName" class="text-base font-bold text-white font-mono tracking-tight">Structure2</h2>
+                    <div id="labHeroBadges" class="flex items-center gap-1.5 flex-wrap"></div>
+                    <span id="labStatus" class="text-[11px] font-mono ml-1"></span>
+                  </div>
+                  <p id="labHeroDesc" class="text-[11px] text-gray-400 leading-relaxed mt-1 max-w-4xl">Select a strategy from the library to tune parameters, run optimizations, test locally, or build custom rules.</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap flex-shrink-0">
+                  <button type="button" id="btnLabUseInTerminal" class="action-btn py-1.5 px-3 text-[11px]" title="Select this strategy in the left sidebar Backtest/Live terminal">Use in Terminal</button>
+                  <button type="button" id="btnLabDuplicate" class="preset-btn py-1.5 px-2.5 text-[11px]" disabled>Duplicate</button>
+                  <button type="button" id="btnLabDelete" class="stop-btn py-1.5 px-2.5 text-[11px]" disabled>Delete</button>
+                  <button type="button" id="btnLabRefresh" class="preset-btn py-1.5 px-2 text-[11px]" title="Reload strategies from server">&#8635;</button>
+                </div>
+              </div>
+              <!-- Sub-tab Bar -->
+              <div class="flex items-center gap-1 border-t border-[#222B37] pt-2 -mb-3 overflow-x-auto custom-scroll">
+                <button type="button" data-lab-tab="tune" class="lab-subtab active">Tune &amp; Params</button>
+                <button type="button" data-lab-tab="optimize" class="lab-subtab">Optimize (GA / Bayes)</button>
+                <button type="button" data-lab-tab="test" class="lab-subtab">Quick Test</button>
+                <button type="button" data-lab-tab="builder" class="lab-subtab">Rule &amp; Chart Builder</button>
+              </div>
+            </div>
+
+            <!-- Sub-tab Content Area -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-3.5 min-h-0">
+
+              <!-- SUB-TAB 1: TUNE & PARAMS -->
+              <div id="labSubTune" class="flex flex-col gap-3 max-w-5xl">
+                <!-- Built-in per-symbol tuning -->
+                <div id="labTuneCard" class="gui-card p-4 flex-col gap-3 flex">
+                  <div class="flex items-center justify-between gap-2 flex-wrap border-b border-[#222B37] pb-2.5">
+                    <div>
+                      <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider font-mono">Per-Symbol Parameters</h3>
+                      <p class="text-[11px] text-gray-400 mt-0.5">Loaded from <code class="text-gray-300">per_strategy_params</code> in <code class="text-gray-300">currency/settings.json</code>.</p>
+                    </div>
+                    <span id="labTuneStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1C2430] text-gray-400 border border-[#26303D]">Defaults</span>
+                  </div>
+                  <div class="flex items-end gap-2 flex-wrap">
+                    <div class="flex flex-col gap-1 flex-1 min-w-[180px]">
+                      <label for="labTuneSymbol" class="text-[10px] text-gray-400 uppercase tracking-wider">Symbol</label>
+                      <input id="labTuneSymbol" class="gui-input font-mono text-xs text-cyan-200" value="Volatility 100 Index" list="labSymbolList">
+                    </div>
+                    <div class="flex flex-col gap-1 w-[110px]">
+                      <label for="labTuneTf" class="text-[10px] text-gray-400 uppercase tracking-wider">Timeframe</label>
+                      <select id="labTuneTf" class="gui-input font-mono text-xs cursor-pointer">
+                        <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                      </select>
+                    </div>
+                    <button type="button" id="btnLabTuneSync" class="preset-btn py-2 px-3 text-[11px]" title="Copy symbol and timeframe from the left sidebar">Sync Sidebar</button>
+                  </div>
+                  <div id="labTuneRows" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1"></div>
+                  <div class="flex items-center justify-between gap-2 flex-wrap border-t border-[#222B37] pt-3">
+                    <div class="flex items-center gap-2">
+                      <button type="button" id="btnLabTuneReset" class="preset-btn py-1.5 px-3 text-[11px]">Reset Defaults</button>
+                      <button type="button" id="btnLabTuneSaveSet" class="preset-btn py-1.5 px-3 text-[11px]">Export as .set</button>
+                    </div>
+                    <button type="button" id="btnLabTuneSave" class="action-btn py-1.5 px-5 text-xs">SAVE PARAMS</button>
+                  </div>
+                </div>
+
+                <!-- Custom strategy quick summary card shown when custom is selected on Tune tab -->
+                <div id="labCustomTuneCard" class="hidden gui-card p-4 flex-col gap-3">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <h3 class="text-xs font-bold text-emerald-300 uppercase tracking-wider font-mono">Custom Strategy Summary</h3>
+                      <p class="text-[11px] text-gray-400 mt-0.5">Custom strategy parameters and rules are edited in the Rule &amp; Chart Builder.</p>
+                    </div>
+                    <button type="button" id="btnLabJumpBuilder" class="action-btn py-1.5 px-3.5 text-xs">Open Rule Builder &rarr;</button>
+                  </div>
+                  <div id="labCustomTuneSummary" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono"></div>
+                </div>
+              </div>
+
+              <!-- SUB-TAB 2: OPTIMIZER -->
+              <div id="labSubOptimize" class="hidden grid grid-cols-1 xl:grid-cols-[370px_1fr] gap-3.5 items-start">
+                <!-- Optimizer Settings -->
+                <div class="gui-card p-3.5 flex flex-col gap-2.5">
+                  <div class="flex items-center justify-between border-b border-[#222B37] pb-2">
+                    <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider font-mono">Optimizer Config</h3>
+                    <button type="button" id="btnLabOptSync" class="preset-btn py-0.5 px-2 text-[10px]">Sync Sidebar</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptMethod" class="text-[10px] text-gray-400">Algorithm</label>
+                      <select id="labOptMethod" class="gui-input font-mono text-[11px] cursor-pointer">
+                        <option value="genetic" selected>Genetic (Fast)</option>
+                        <option value="bayesian">Bayesian (GP)</option>
+                      </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptFitness" class="text-[10px] text-gray-400">Fitness Objective</label>
+                      <select id="labOptFitness" class="gui-input font-mono text-[11px] cursor-pointer">
+                        <option value="profit" selected>Net Profit ($)</option>
+                        <option value="calmar">Calmar (P/DD)</option>
+                        <option value="profit_factor">Profit Factor</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div id="labOptGaRow" class="grid grid-cols-3 gap-2">
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptPop" class="text-[10px] text-gray-400">Population</label>
+                      <input type="number" id="labOptPop" class="gui-input font-mono text-[11px]" value="60" min="8" max="500">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptGen" class="text-[10px] text-gray-400">Generations</label>
+                      <input type="number" id="labOptGen" class="gui-input font-mono text-[11px]" value="30" min="2" max="500">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptMut" class="text-[10px] text-gray-400">Mutation</label>
+                      <input type="number" id="labOptMut" class="gui-input font-mono text-[11px]" value="0.18" min="0.02" max="0.80" step="0.02">
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-[1fr_92px] gap-2">
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptSymbol" class="text-[10px] text-gray-400">Symbol</label>
+                      <input id="labOptSymbol" class="gui-input font-mono text-[11px]" value="Volatility 100 Index" list="labSymbolList">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptTf" class="text-[10px] text-gray-400">Timeframe</label>
+                      <select id="labOptTf" class="gui-input font-mono text-[11px] cursor-pointer">
+                        <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptStart" class="text-[10px] text-gray-400">Start Date</label>
+                      <input type="date" id="labOptStart" class="gui-input text-[11px]" value="2026-07-01">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptEnd" class="text-[10px] text-gray-400">End Date</label>
+                      <input type="date" id="labOptEnd" class="gui-input text-[11px]" value="2026-08-31">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labOptIters" class="text-[10px] text-gray-400">Iterations</label>
+                      <input type="number" id="labOptIters" class="gui-input font-mono text-[11px]" value="40" min="6" max="500">
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="labOptScope" class="text-[10px] text-gray-400">Scope</label>
+                    <select id="labOptScope" class="gui-input font-mono text-[11px] cursor-pointer">
+                      <option value="selected" selected>Selected strategy only</option>
+                      <option value="all">All built-ins + custom</option>
+                    </select>
+                  </div>
+                  <div class="flex flex-col gap-1.5 rounded-md border border-[#222B37] bg-[#11161D] p-2.5">
+                    <label class="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer select-none">
+                      <input type="checkbox" id="labOptTrend" class="accent-cyan-400">
+                      <span>Optimize Trend Filter Wing (0 = Off)</span>
+                    </label>
+                    <div id="labOptTrendRange" class="hidden grid grid-cols-2 gap-2 pl-5 pt-0.5">
+                      <div class="flex flex-col gap-0.5">
+                        <label for="labOptTrendMin" class="text-[9px] text-gray-400">Min Wing</label>
+                        <input type="number" id="labOptTrendMin" class="gui-input font-mono text-[11px] py-0.5" value="0" min="0" max="100" step="1">
+                      </div>
+                      <div class="flex flex-col gap-0.5">
+                        <label for="labOptTrendMax" class="text-[9px] text-gray-400">Max Wing</label>
+                        <input type="number" id="labOptTrendMax" class="gui-input font-mono text-[11px] py-0.5" value="20" min="0" max="100" step="1">
+                      </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer select-none">
+                      <input type="checkbox" id="labOptHtf" class="accent-cyan-400">
+                      <span>Optimize HTF Bias (M15 &ndash; D1)</span>
+                    </label>
+                  </div>
+                  <div class="flex gap-2 pt-0.5">
+                    <button id="btnLabOptimize" class="action-btn py-2 px-3 text-xs flex-1">&#9889; RUN OPTIMIZER</button>
+                    <button id="btnLabOptStop" class="stop-btn py-2 px-3 text-xs" disabled>STOP</button>
+                  </div>
+                </div>
+
+                <!-- Right: Best Result + Live Log + History -->
+                <div class="flex flex-col gap-3 min-w-0">
+                  <div id="labOptBest" class="hidden px-4 py-3 rounded-lg bg-emerald-950/35 border border-emerald-700/60 text-xs font-mono text-emerald-200 leading-relaxed"></div>
+
+                  <div class="gui-card p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between border-b border-[#222B37] pb-1.5">
+                      <span class="text-[11px] font-bold text-gray-300 uppercase tracking-wider font-mono">Optimizer Log</span>
+                      <button type="button" id="btnLabOptCopyLog" class="preset-btn py-0.5 px-2 text-[10px]">Copy</button>
+                    </div>
+                    <div id="labOptLog" class="font-mono text-[11px] text-[#00FF66] bg-[#0A0E14] border border-[#1E2733] rounded-md p-2.5 h-[260px] overflow-y-auto custom-scroll whitespace-pre-wrap select-text leading-relaxed">Optimizer idle. Configure parameters on the left and press RUN OPTIMIZER.</div>
+                  </div>
+
+                  <div class="gui-card p-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between border-b border-[#222B37] pb-1.5">
+                      <h3 class="text-[11px] font-bold text-gray-300 uppercase tracking-wider font-mono">Optimization History</h3>
+                      <button type="button" id="btnLabOptHistory" class="preset-btn py-0.5 px-2 text-[10px]">&#8635; Refresh</button>
+                    </div>
+                    <div id="labOptHistory" class="flex flex-col gap-1.5 text-[11px] font-mono text-gray-400 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUB-TAB 3: QUICK TEST -->
+              <div id="labSubTest" class="hidden flex flex-col gap-3 max-w-5xl">
+                <div class="gui-card p-4 flex flex-col gap-3">
+                  <div class="flex items-center justify-between gap-2 flex-wrap border-b border-[#222B37] pb-2.5">
+                    <div>
+                      <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider font-mono">Quick Test (Local CSV History)</h3>
+                      <p class="text-[11px] text-gray-400 mt-0.5">Uses current sidebar Balance, Risk, RR, and Pending Expiry for fast signal sanity-checks.</p>
+                    </div>
+                    <span id="labTestCtxBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1C2430] text-gray-300 border border-[#26303D]"></span>
+                  </div>
+                  <div class="flex items-end gap-2 flex-wrap">
+                    <div class="flex flex-col gap-1 flex-1 min-w-[180px]">
+                      <label for="labTestSymbol" class="text-[10px] text-gray-400 uppercase tracking-wider">Symbol</label>
+                      <input id="labTestSymbol" class="gui-input font-mono text-xs text-cyan-200" value="Volatility 100 Index" list="labSymbolList">
+                    </div>
+                    <div class="flex flex-col gap-1 w-[110px]">
+                      <label for="labTestTf" class="text-[10px] text-gray-400 uppercase tracking-wider">Timeframe</label>
+                      <select id="labTestTf" class="gui-input font-mono text-xs cursor-pointer">
+                        <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                      </select>
+                    </div>
+                    <button type="button" id="btnLabTestSync" class="preset-btn py-2 px-3 text-[11px]">Sync Sidebar</button>
+                    <button type="button" id="btnLabTest" class="action-btn py-2 px-5 text-xs">&#9654; RUN TEST</button>
+                  </div>
+                </div>
+                <div id="labTestResults" class="hidden flex-col gap-3 text-[11px] font-mono text-gray-300"></div>
+              </div>
+
+              <!-- SUB-TAB 4: RULE & CHART BUILDER -->
+              <div id="labSubBuilder" class="hidden flex flex-col gap-3 max-w-5xl">
+                <div id="labBuiltinInfo" class="hidden px-3.5 py-2.5 rounded-lg bg-[#152230] border border-cyan-800/50 text-[11px] text-cyan-200 font-mono leading-relaxed flex items-center justify-between gap-2 flex-wrap"></div>
+
+                <!-- Metadata Card -->
+                <div class="gui-card p-3.5 flex flex-col gap-2.5">
+                  <div class="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-2.5">
+                    <div class="flex flex-col gap-1">
+                      <label for="labName" class="text-[10px] text-gray-400 uppercase tracking-wider">Strategy Name</label>
+                      <input id="labName" class="gui-input font-mono text-cyan-300" placeholder="My_Breakout">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labDirection" class="text-[10px] text-gray-400 uppercase tracking-wider">Direction</label>
+                      <select id="labDirection" class="gui-input font-mono cursor-pointer">
+                        <option value="both" selected>Both (auto)</option>
+                        <option value="long">Longs Only</option>
+                        <option value="short">Shorts Only</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="labDesc" class="text-[10px] text-gray-400 uppercase tracking-wider">Description</label>
+                    <input id="labDesc" class="gui-input text-gray-200" placeholder="Describe the entry pattern and logic...">
+                  </div>
+                </div>
+
+                <!-- Optimizable Params Card -->
+                <div class="gui-card p-3.5 flex flex-col gap-2">
+                  <div class="flex items-center justify-between border-b border-[#222B37] pb-1.5">
+                    <label class="text-[11px] font-bold text-gray-200 uppercase tracking-wider font-mono">Optimizable Parameters</label>
+                    <button type="button" id="btnLabAddParam" class="preset-btn py-0.5 px-2 text-[10px]">&#65291; Add Param</button>
+                  </div>
+                  <div class="grid grid-cols-[1.4fr_1fr_1fr_1fr_auto] gap-1.5 text-[9px] font-mono text-gray-500 uppercase px-1">
+                    <span>Key</span><span>Default</span><span>Min</span><span>Max</span><span class="w-5"></span>
+                  </div>
+                  <div id="labParamsRows" class="flex flex-col gap-1.5"></div>
+                </div>
+
+                <!-- Conditions & Expressions Card -->
+                <div class="gui-card p-3.5 flex flex-col gap-2.5">
+                  <div class="flex items-center justify-between border-b border-[#222B37] pb-1.5">
+                    <label class="text-[11px] font-bold text-gray-200 uppercase tracking-wider font-mono">Conditions (ALL must be true)</label>
+                    <button type="button" id="btnLabAddCond" class="preset-btn py-0.5 px-2 text-[10px]">&#65291; Add Condition</button>
+                  </div>
+                  <div id="labCondRows" class="flex flex-col gap-1.5"></div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                    <div class="flex flex-col gap-1">
+                      <label for="labEntry" class="text-[10px] text-gray-400 uppercase tracking-wider">Entry Price Expression</label>
+                      <input id="labEntry" class="gui-input lab-expr font-mono text-[11px] text-emerald-300" placeholder="high_0 - retrace * (high_0 - low_0)">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <label for="labStop" class="text-[10px] text-gray-400 uppercase tracking-wider">Stop Loss Expression</label>
+                      <input id="labStop" class="gui-input lab-expr font-mono text-[11px] text-rose-300" placeholder="low_0 - sl_fib * (high_0 - low_0)">
+                    </div>
+                  </div>
+                  <div class="text-[10px] text-gray-400 font-mono leading-relaxed bg-[#11161D] border border-[#222B37] rounded-md px-2.5 py-2">
+                    TP is automatic: <span class="text-gray-200">entry &plusmn; risk &times; RR</span> (risk = |entry &minus; stop|; stop &lt; entry &rArr; LONG).
+                    Click any token below to insert it into the focused expression:
+                  </div>
+                  <div id="labPalette" class="flex flex-wrap gap-1"></div>
+                </div>
+
+                <!-- Visual Chart Pattern Builder -->
+                <div class="gui-card p-3.5 flex flex-col gap-2.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <label class="text-[11px] font-bold text-gray-200 uppercase tracking-wider font-mono flex items-center gap-2 cursor-pointer select-none">
+                      <input type="checkbox" id="labBuilderEnabled" class="accent-cyan-400">
+                      <span>Visual Chart Builder</span>
+                      <span class="text-[10px] font-normal text-gray-500 normal-case">click swing dots to craft rules</span>
+                    </label>
+                    <div class="flex gap-1.5 items-center flex-wrap">
+                      <select id="labBuilderSymbol" class="gui-input font-mono text-[10px] py-1 px-2 min-w-[180px]"></select>
+                      <select id="labBuilderTf" class="gui-input font-mono text-[10px] py-1 px-1.5">
+                        <option>M1</option><option selected>M5</option><option>M10</option><option>M15</option>
+                        <option>M30</option><option>H1</option><option>H4</option><option>D1</option>
+                      </select>
+                      <button type="button" id="btnLabBuilderLoad" class="preset-btn py-1 px-2.5 text-[10px]">&#8635; Load</button>
+                    </div>
+                  </div>
+                  <div id="labBuilderWrap" class="hidden flex flex-col gap-2">
+                    <div id="labBuilderChart" class="w-full h-[380px] relative rounded-md border border-[#26303D] bg-[#0A0E14]"></div>
+                    <div class="text-[11px] font-mono text-cyan-200 bg-[#11161D] border border-[#243442] rounded-md px-2.5 py-1.5 leading-relaxed" id="labBuilderHint">
+                      Click any grey pivot dots on the chart to turn them green. Rules auto-build from your selected pivots (click a green dot to unselect).
+                    </div>
+                    <div id="labBuilderConds" class="flex flex-col gap-1"></div>
+                    <div class="flex gap-2 items-center flex-wrap">
+                      <span id="labBuilderMatchInfo" class="text-[10px] font-mono text-cyan-300 flex-1 min-w-[140px]"></span>
+                      <button type="button" id="btnLabBuilderMirror" class="preset-btn py-1 px-2.5 text-[10px]">&#8646; Mirror L/S</button>
+                      <button type="button" id="btnLabBuilderUse" class="action-btn py-1 px-3 text-[10px]">Use Pattern &rarr; Editor</button>
+                      <button type="button" id="btnLabBuilderClear" class="stop-btn py-1 px-2.5 text-[10px]">Clear</button>
+                    </div>
+                    <div id="labBuilderSamplesBar" class="hidden flex-col gap-1.5 bg-[#11161D] border border-[#26303D] rounded-md px-2.5 py-2">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="btnLabSamplePrev" class="preset-btn py-0.5 px-2 text-[10px]">&larr; Prev</button>
+                        <button type="button" id="btnLabSampleNext" class="preset-btn py-0.5 px-2 text-[10px]">Next &rarr;</button>
+                        <span id="labBuilderSampleStatus" class="text-[10px] font-mono text-amber-300 flex-1 min-w-[140px]"></span>
+                        <button type="button" id="btnLabSampleBack" class="hidden preset-btn py-0.5 px-2 text-[10px]">&#8617; Back to my pattern</button>
+                      </div>
+                      <div id="labBuilderSampleChips" class="flex gap-1 flex-wrap max-h-[54px] overflow-y-auto custom-scroll"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sticky Save Bar -->
+                <div class="flex items-center justify-end gap-2 pt-1">
+                  <button type="button" id="btnLabSave" class="action-btn py-2 px-5 text-xs">SAVE STRATEGY</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -875,9 +1298,11 @@
       } else if (name === "equity") {
         if (!eqChart) initEquityChart();
         resizeEquityChart();
-        // Charts are created lazily on first tab open; data may already be
-        // loaded (or arrive later), so re-apply it whenever the tab is shown.
         renderEquityChart();
+        requestAnimationFrame(() => {
+          resizeEquityChart();
+          renderEquityChart();
+        });
       } else if (name === "patterns") {
         if (!patternChart) {
           initPatternChart();
@@ -931,39 +1356,125 @@
     // -----------------------------------------------------------------
     let logPollTimer = null;
     let nextLogIndex = 0;
+    let logBuffer = [];
+    let logLevelFilter = "all";
+    const MAX_LOG_DOM_LINES = 2000;
 
     const btnStartBot = document.getElementById("btnStartBot");
     const btnStopBot = document.getElementById("btnStopBot");
     const terminalLogArea = document.getElementById("terminalLogArea");
     const logCounter = document.getElementById("logCounter");
     const engineStatusBadge = document.getElementById("engineStatusBadge");
+    const logSearchInput = document.getElementById("logSearchInput");
+    const logAutoScroll = document.getElementById("logAutoScroll");
+
+    function classifyLogLine(line) {
+      if (line.includes("[ERROR]") || line.includes("Traceback") || line.includes("Error:")) return "error";
+      if (line.includes("[WARN]")) return "warn";
+      if (line.includes("===") || line.includes("Final Balance") || line.includes("completed") || line.includes("[DONE]") || line.includes("BEST:")) return "summary";
+      if (line.includes("[INFO]")) return "info";
+      return "plain";
+    }
+
+    function logMatchesFilter(line, kind) {
+      if (logLevelFilter === "warn" && kind !== "warn" && kind !== "error") return false;
+      if (logLevelFilter === "summary" && kind !== "summary" && kind !== "error") return false;
+      const q = (logSearchInput?.value || "").trim().toLowerCase();
+      if (q && !line.toLowerCase().includes(q)) return false;
+      return true;
+    }
+
+    function createLogNode(line, kind) {
+      const p = document.createElement("div");
+      if (kind === "error") p.className = "text-[#FF3B5C] font-semibold";
+      else if (kind === "warn") p.className = "text-[#FFD600]";
+      else if (kind === "summary") p.className = "text-[#00E676] font-semibold";
+      else if (kind === "info") p.className = "text-[#00D4DE]";
+      else p.className = "text-[#D5DEE8]";
+      p.textContent = line;
+      return p;
+    }
+
+    function rerenderTerminalLogs() {
+      const frag = document.createDocumentFragment();
+      let shown = 0;
+      const start = Math.max(0, logBuffer.length - MAX_LOG_DOM_LINES);
+      for (let i = start; i < logBuffer.length; i++) {
+        const entry = logBuffer[i];
+        if (logMatchesFilter(entry.line, entry.kind)) {
+          frag.appendChild(createLogNode(entry.line, entry.kind));
+          shown++;
+        }
+      }
+      terminalLogArea.innerHTML = "";
+      terminalLogArea.appendChild(frag);
+      logCounter.textContent = shown === logBuffer.length ? `${logBuffer.length} Lines` : `${shown}/${logBuffer.length} Lines`;
+      if (!logAutoScroll || logAutoScroll.checked) {
+        terminalLogArea.scrollTop = terminalLogArea.scrollHeight;
+      }
+    }
+
+    function appendTerminalLogsBatch(lines) {
+      if (!lines || !lines.length) return;
+      const frag = document.createDocumentFragment();
+      for (const line of lines) {
+        const kind = classifyLogLine(line);
+        logBuffer.push({ line, kind });
+        if (logBuffer.length > MAX_LOG_DOM_LINES * 2) {
+          logBuffer = logBuffer.slice(-MAX_LOG_DOM_LINES);
+        }
+        if (logMatchesFilter(line, kind)) {
+          frag.appendChild(createLogNode(line, kind));
+        }
+      }
+      if (frag.childNodes.length) {
+        terminalLogArea.appendChild(frag);
+        while (terminalLogArea.childNodes.length > MAX_LOG_DOM_LINES) {
+          terminalLogArea.removeChild(terminalLogArea.firstChild);
+        }
+        if (!logAutoScroll || logAutoScroll.checked) {
+          terminalLogArea.scrollTop = terminalLogArea.scrollHeight;
+        }
+      }
+      logCounter.textContent = `${logBuffer.length} Lines`;
+    }
 
     function appendTerminalLog(line) {
-      const p = document.createElement("div");
-      if (line.includes("TP") || line.includes("Wins") || line.includes("completed")) {
-        p.className = "text-[#00E676] font-semibold";
-      } else if (line.includes("SL") || line.includes("losses") || line.includes("ERROR")) {
-        p.className = "text-[#FF1744] font-semibold";
-      } else if (line.includes("[WARN]")) {
-        p.className = "text-[#FFD600]";
-      } else if (line.includes("[INFO]")) {
-        p.className = "text-[#00ADB5]";
-      } else {
-        p.className = "text-[#EEEEEE]";
-      }
-      p.textContent = line;
-      terminalLogArea.appendChild(p);
-      terminalLogArea.scrollTop = terminalLogArea.scrollHeight;
+      appendTerminalLogsBatch([line]);
     }
+
+    document.querySelectorAll(".log-level-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        logLevelFilter = btn.dataset.logLevel || "all";
+        document.querySelectorAll(".log-level-btn").forEach(b => {
+          b.classList.toggle("opacity-60", b !== btn);
+          b.classList.toggle("bg-cyan-500/20", b === btn);
+        });
+        rerenderTerminalLogs();
+      });
+    });
+    logSearchInput?.addEventListener("input", rerenderTerminalLogs);
+    document.getElementById("btnClearLogs")?.addEventListener("click", () => {
+      logBuffer = [];
+      terminalLogArea.innerHTML = "";
+      logCounter.textContent = "0 Lines";
+    });
+    document.getElementById("btnCopyLogs")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(logBuffer.map(e => e.line).join("\n"));
+        showToast("Logs copied to clipboard", "ok");
+      } catch (e) {
+        showToast("Copy failed", "error");
+      }
+    });
 
     async function pollLogs() {
       try {
         const res = await fetch(`${API_BASE}/api/backtest-logs?since=${nextLogIndex}`);
         const data = await res.json();
         if (data.logs && data.logs.length > 0) {
-          data.logs.forEach(l => appendTerminalLog(l));
+          appendTerminalLogsBatch(data.logs);
           nextLogIndex = data.nextIndex;
-          logCounter.textContent = `${nextLogIndex} Lines`;
         }
 
         if (data.status === "running") {
@@ -977,9 +1488,14 @@
           engineStatusBadge.textContent = "COMPLETED";
           engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700";
 
-          await loadSavedBacktestsList();
+          await loadSavedBacktestsList(false);
           if (data.result && data.result.file) {
-            loadBacktestDetail(data.result.file);
+            savedBacktestsSelect.value = data.result.file;
+            await loadBacktestDetail(data.result.file);
+          } else if (backtestsList.length > 0) {
+            const firstWithData = backtestsList.find(b => (b.candles || 0) > 0) || backtestsList[0];
+            savedBacktestsSelect.value = firstWithData.file;
+            await loadBacktestDetail(firstWithData.file);
           }
           setTab("equity");
         } else if (data.status === "error") {
@@ -995,6 +1511,75 @@
       }
     }
 
+    function getSelectedTrendFilter() {
+      const sel = document.getElementById("cfgTrendFilter");
+      if (!sel) return "off";
+      if (sel.value === "custom") {
+        const wingInput = document.getElementById("cfgTrendWing");
+        const parsedWing = parseInt(wingInput.value, 10);
+        const customWing = Math.max(1, Math.min(100, Number.isNaN(parsedWing) ? 2 : parsedWing));
+        wingInput.value = customWing;
+        return `ms_wing${customWing}`;
+      }
+      return sel.value;
+    }
+
+    const cfgTrendFilterEl = document.getElementById("cfgTrendFilter");
+    const cfgTrendWingRowEl = document.getElementById("cfgTrendWingRow");
+    const cfgTrendWingEl = document.getElementById("cfgTrendWing");
+    if (cfgTrendFilterEl && cfgTrendWingRowEl && cfgTrendWingEl) {
+      cfgTrendFilterEl.addEventListener("change", () => {
+        if (cfgTrendFilterEl.value === "custom") {
+          cfgTrendWingRowEl.classList.remove("hidden");
+          cfgTrendWingEl.focus();
+        } else {
+          cfgTrendWingRowEl.classList.add("hidden");
+          if (cfgTrendFilterEl.value.startsWith("ms_wing")) {
+            cfgTrendWingEl.value = cfgTrendFilterEl.value.replace("ms_wing", "");
+          }
+        }
+      });
+    }
+
+    function getSelectedConsolidationFilter() {
+      const sel = document.getElementById("cfgConsolidationFilter");
+      if (!sel) return "off";
+      if (sel.value === "custom") {
+        const pIn = document.getElementById("cfgChopPeriod");
+        const mIn = document.getElementById("cfgChopMax");
+        const pRaw = parseInt(pIn.value, 10);
+        const mRaw = parseFloat(mIn.value);
+        const period = Math.max(5, Math.min(100, Number.isNaN(pRaw) ? 14 : pRaw));
+        const maxChop = Math.max(30, Math.min(85, Number.isNaN(mRaw) ? 61.8 : mRaw));
+        pIn.value = period;
+        mIn.value = maxChop;
+        return `chop_${period}_${maxChop}`;
+      }
+      return sel.value;
+    }
+
+    const cfgConsFilterEl = document.getElementById("cfgConsolidationFilter");
+    const cfgChopCustomRowEl = document.getElementById("cfgChopCustomRow");
+    const cfgChopPeriodEl = document.getElementById("cfgChopPeriod");
+    const cfgChopMaxEl = document.getElementById("cfgChopMax");
+    if (cfgConsFilterEl && cfgChopCustomRowEl) {
+      cfgConsFilterEl.addEventListener("change", () => {
+        if (cfgConsFilterEl.value === "custom") {
+          cfgChopCustomRowEl.classList.remove("hidden");
+          if (cfgChopPeriodEl) cfgChopPeriodEl.focus();
+        } else {
+          cfgChopCustomRowEl.classList.add("hidden");
+          if (cfgConsFilterEl.value.startsWith("chop_")) {
+            const parts = cfgConsFilterEl.value.split("_");
+            if (parts.length >= 3) {
+              if (cfgChopPeriodEl) cfgChopPeriodEl.value = parts[1];
+              if (cfgChopMaxEl) cfgChopMaxEl.value = parts[2];
+            }
+          }
+        }
+      });
+    }
+
     btnStartBot.addEventListener("click", async () => {
       const mode = document.querySelector('input[name="opMode"]:checked').value;
       const symbols = document.getElementById("cfgSymbols").value.trim();
@@ -1007,13 +1592,23 @@
       const riskType = document.getElementById("cfgRiskType").value;
       const rr = parseFloat(document.getElementById("cfgRr").value) || 5.0;
       const direction = document.getElementById("cfgDirection").value;
+      const trend_filter = getSelectedTrendFilter();
+      const htf_bias = document.getElementById("cfgHtfBias")?.value || "off";
+      const trailing_sl = document.getElementById("cfgTrailingSl").value;
+      const consolidation_filter = getSelectedConsolidationFilter();
+      const allow_tight_sl = document.getElementById("cfgTightSl").value;
+      const spreadPtsRaw = document.getElementById("cfgSpreadPts").value.trim();
+      const spread_points = spreadPtsRaw === "" ? null : Math.max(0, parseFloat(spreadPtsRaw) || 0);
       const maxPendingBars = parseInt(document.getElementById("cfgMaxPendingBars").value, 10);
       const max_pending_bars = Number.isNaN(maxPendingBars) ? 96 : maxPendingBars;
 
       btnStartBot.disabled = true;
       btnStopBot.disabled = false;
+      logBuffer = [];
       terminalLogArea.innerHTML = "";
       nextLogIndex = 0;
+      currentBacktest = null;
+      if (typeof eqSeries !== "undefined" && eqSeries) eqSeries.setData([]);
       setTab("console");
 
       try {
@@ -1023,7 +1618,8 @@
           body: JSON.stringify({
             mode, symbols, timeframe, start_date: startDate, end_date: endDate,
             strategy, initial_balance: balance, risk_amount: riskAmount,
-            risk_type: riskType, rr, direction, max_pending_bars
+            risk_type: riskType, rr, direction, max_pending_bars, trend_filter, htf_bias, trailing_sl,
+            consolidation_filter, allow_tight_sl, spread_points
           })
         });
         const data = await res.json();
@@ -1047,7 +1643,7 @@
     });
 
     document.getElementById("btnAllVols").addEventListener("click", () => {
-      document.getElementById("cfgSymbols").value = "Volatility 10 Index, Volatility 25 Index, Volatility 50 Index, Volatility 75 Index, Volatility 100 Index";
+      document.getElementById("cfgSymbols").value = "Volatility 10 Index, Volatility 10 (1s) Index, Volatility 25 Index, Volatility 25 (1s) Index, Volatility 50 Index, Volatility 50 (1s) Index, Volatility 75 Index, Volatility 75 (1s) Index, Volatility 100 Index, Volatility 100 (1s) Index, Volatility 150 (1s) Index, Volatility 200 (1s) Index, Volatility 250 (1s) Index, Volatility 300 (1s) Index";
     });
 
     document.getElementById("btnAllTfs").addEventListener("click", () => {
@@ -1059,7 +1655,7 @@
     // -----------------------------------------------------------------
     const savedBacktestsSelect = document.getElementById("savedBacktestsSelect");
 
-    async function loadSavedBacktestsList() {
+    async function loadSavedBacktestsList(autoLoad = true) {
       try {
         const res = await fetch(`${API_BASE}/api/backtests`);
         backtestsList = await res.json();
@@ -1073,30 +1669,81 @@
           savedBacktestsSelect.appendChild(opt);
         });
 
-        if (backtestsList.length > 0 && !currentBacktest) {
+        if (autoLoad && backtestsList.length > 0 && !currentBacktest) {
           // Prefer a backtest whose candle data exists on disk so charts
           // aren't blank; fall back to the first file otherwise.
           const firstWithData = backtestsList.find(b => (b.candles || 0) > 0) || backtestsList[0];
           savedBacktestsSelect.value = firstWithData.file;
-          loadBacktestDetail(firstWithData.file);
+          await loadBacktestDetail(firstWithData.file);
         }
       } catch (err) {
         console.error(err);
       }
     }
 
-    savedBacktestsSelect.addEventListener("change", (e) => {
-      if (e.target.value) loadBacktestDetail(e.target.value);
+    savedBacktestsSelect.addEventListener("change", async (e) => {
+      if (e.target.value) {
+        await loadBacktestDetail(e.target.value);
+        if (activeTabName === "console") setTab("equity");
+      }
     });
 
+    document.getElementById("btnDeleteBacktest").addEventListener("click", async () => {
+      const file = savedBacktestsSelect.value;
+      if (!file) return;
+      if (!confirm(`Delete saved backtest "${file}"?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/backtests/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file })
+        });
+        const data = await res.json();
+        if (!res.ok) { appendTerminalLog(`[ERROR] ${data.error || "Delete failed"}`); return; }
+        appendTerminalLog(`[INFO] Deleted backtest: ${file}`);
+        currentBacktest = null;
+        await loadSavedBacktestsList();
+      } catch (err) {
+        appendTerminalLog(`[ERROR] Delete failed: ${err}`);
+      }
+    });
+
+    document.getElementById("btnDeleteAllBacktests").addEventListener("click", async () => {
+      if (!confirm("Delete ALL saved backtest files in backtest_summary/?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/backtests/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ all: true })
+        });
+        const data = await res.json();
+        if (!res.ok) { appendTerminalLog(`[ERROR] ${data.error || "Delete all failed"}`); return; }
+        const extra = data.locked && data.locked.length ? ` (locked: ${data.locked.join(", ")})` : "";
+        appendTerminalLog(`[INFO] Deleted ${data.deleted} backtest file(s)${extra}.`);
+        currentBacktest = null;
+        await loadSavedBacktestsList();
+      } catch (err) {
+        appendTerminalLog(`[ERROR] Delete all failed: ${err}`);
+      }
+    });
+
+    let backtestDetailReqId = 0;
+
     async function loadBacktestDetail(filename) {
+      const reqId = ++backtestDetailReqId;
+      currentBacktest = null;
+      if (typeof eqSeries !== "undefined" && eqSeries) eqSeries.setData([]);
+      const eqTitle = document.getElementById("equityChartTitle");
+      if (eqTitle) eqTitle.textContent = `LOADING EQUITY CURVE: ${filename}...`;
       try {
         const res = await fetch(`${API_BASE}/api/backtest-detail?file=${encodeURIComponent(filename)}`);
-        currentBacktest = await res.json();
-        if (currentBacktest.error) {
-          alert(currentBacktest.error);
+        const detail = await res.json();
+        if (reqId !== backtestDetailReqId) return;
+        if (detail.error) {
+          showToast(detail.error, "error");
           return;
         }
+        currentBacktest = detail;
 
         allTradesList = currentBacktest.trades || [];
         filteredTradesList = [...allTradesList];
@@ -1110,7 +1757,7 @@
         }
         initReplayEngineData();
 
-        document.getElementById("equityChartTitle").textContent = `ACCOUNT EQUITY GROWTH: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+        if (eqTitle) eqTitle.textContent = `ACCOUNT EQUITY GROWTH: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
         document.getElementById("replayChartTitle").textContent = `LIVE REPLAY: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
       } catch (err) {
         console.error("Failed loading backtest detail:", err);
@@ -1215,7 +1862,11 @@
           ctx.restore();
         }
 
-        // Draw prominent 'x' markers on each swing point
+        // Draw prominent 'x' markers on each swing point (with pill overlap avoidance)
+        const placedRects = [];
+        const overlaps = (r) => placedRects.some(p =>
+          !(r.x + r.w + 2 < p.x || r.x > p.x + p.w + 2 || r.y + r.h + 2 < p.y || r.y > p.y + p.h + 2)
+        );
         coords.forEach((sw, idx) => {
           const x = sw.x;
           const y = sw.y;
@@ -1245,14 +1896,21 @@
           ctx.lineTo(x - arm, y + arm);
           ctx.stroke();
 
-          // Pill tag displaying Swing Type, Index & Price
+          // Pill tag displaying Swing Role/Type & Price
           ctx.font = "bold 9px 'Segoe UI', monospace, sans-serif";
-          const tagText = `✕ ${sw.type.toUpperCase()} #${idx + 1} (${Number(sw.price).toFixed(2)})`;
+          const labelCore = sw.role ? sw.role.toUpperCase() : `${sw.type.toUpperCase()} #${idx + 1}`;
+          const tagText = `✕ ${labelCore} (${Number(sw.price).toFixed(2)})`;
           const textW = ctx.measureText(tagText).width;
           const tagW = textW + 10;
           const tagH = 16;
           const tagX = Math.max(4, Math.min(width - tagW - 4, x - tagW / 2));
-          const tagY = isHigh ? (y - arm - tagH - 6) : (y + arm + 6);
+          let tagY = isHigh ? (y - arm - tagH - 6) : (y + arm + 6);
+          const stepY = isHigh ? -(tagH + 4) : (tagH + 4);
+          for (let tries = 0; tries < 5 && overlaps({ x: tagX, y: tagY, w: tagW, h: tagH }); tries++) {
+            tagY += stepY;
+          }
+          tagY = Math.max(4, Math.min(height - tagH - 4, tagY));
+          placedRects.push({ x: tagX, y: tagY, w: tagW, h: tagH });
 
           ctx.fillStyle = "#141414";
           ctx.beginPath();
@@ -1332,10 +1990,105 @@
       }
     }
 
+    function getFilteredEquityData() {
+      if (!currentBacktest) return null;
+
+      const baseMetrics = currentBacktest.metrics || {};
+      const initialBalance = Number(baseMetrics.initialBalance ?? 1000);
+
+      if (eqFilterMode === "All") {
+        return {
+          equityCurve: currentBacktest.equityCurve || [],
+          metrics: baseMetrics,
+          initialBalance,
+        };
+      }
+
+      const wantBuys = eqFilterMode === "Buys";
+      const trades = (currentBacktest.trades || []).filter(t => {
+        const type = (t.type || "").toUpperCase();
+        if (type === "BUY") return wantBuys;
+        if (type === "SELL") return !wantBuys;
+        return wantBuys ? t.sl < t.entry : t.sl > t.entry;
+      });
+
+      const round2 = v => Math.round(v * 100) / 100;
+      const equityCurve = [];
+      let bal = initialBalance;
+      let peak = initialBalance;
+      let maxDd = 0;
+      let maxDdPct = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let wins = 0;
+      let losses = 0;
+      let pending = 0;
+
+      if (trades.length > 0) {
+        equityCurve.push({
+          time: trades[0].time,
+          balance: round2(initialBalance),
+          drawdown: 0,
+          drawdownPct: 0,
+        });
+      }
+
+      for (const t of trades) {
+        const pnl = Number(t.pnl) || 0;
+        bal += pnl;
+        if (pnl > 0) grossProfit += pnl;
+        else if (pnl < 0) grossLoss += Math.abs(pnl);
+
+        if (bal > peak) peak = bal;
+        const dd = peak - bal;
+        const ddPct = peak > 0 ? (dd / peak) * 100 : 0;
+        if (dd > maxDd) maxDd = dd;
+        if (ddPct > maxDdPct) maxDdPct = ddPct;
+
+        if (t.result === "TP") wins += 1;
+        else if (t.result === "SL") losses += 1;
+        else if (t.result === "Pending") pending += 1;
+
+        equityCurve.push({
+          time: t.time,
+          balance: round2(bal),
+          drawdown: round2(dd),
+          drawdownPct: round2(ddPct),
+        });
+      }
+
+      const denom = wins + losses;
+      const winRate = denom > 0 ? (wins / denom) * 100 : 0;
+      const netProfit = bal - initialBalance;
+      const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss) : (grossProfit > 0 ? 999 : 0);
+
+      return {
+        equityCurve,
+        initialBalance,
+        metrics: {
+          initialBalance,
+          finalBalance: round2(bal),
+          netProfit: round2(netProfit),
+          netProfitPct: initialBalance > 0 ? round2((netProfit / initialBalance) * 100) : 0,
+          totalTrades: trades.length,
+          wins,
+          losses,
+          pending,
+          winRate: round2(winRate),
+          profitFactor: round2(profitFactor),
+          maxDrawdown: round2(maxDd),
+          maxDrawdownPct: round2(maxDdPct),
+        },
+      };
+    }
+
     function renderEquityChart() {
       if (!currentBacktest || !eqChart) return;
 
-      const raw = currentBacktest.equityCurve || [];
+      const filtered = getFilteredEquityData();
+      if (!filtered) return;
+
+      const raw = filtered.equityCurve || [];
       const data = [];
       let lastTime = -1;
 
@@ -1346,8 +2099,8 @@
         lastTime = ep;
       });
 
-      const finalBal = data.length > 0 ? data[data.length - 1].value : 1000;
-      const isProfit = finalBal >= 1000;
+      const finalBal = data.length > 0 ? data[data.length - 1].value : filtered.initialBalance;
+      const isProfit = finalBal >= filtered.initialBalance;
       eqSeries.applyOptions({
         topColor: isProfit ? 'rgba(0, 230, 118, 0.35)' : 'rgba(255, 23, 68, 0.35)',
         lineColor: isProfit ? '#00E676' : '#FF1744',
@@ -1359,7 +2112,9 @@
 
     function updateMetricsSidebar() {
       if (!currentBacktest) return;
-      const m = currentBacktest.metrics;
+      const filtered = getFilteredEquityData();
+      if (!filtered) return;
+      const m = filtered.metrics;
 
       const pnlEl = document.getElementById("mPnl");
       const sign = m.netProfit >= 0 ? "+" : "";
@@ -1382,6 +2137,8 @@
         });
         btn.className = "eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#252525]";
         eqFilterMode = btn.dataset.eqFilter;
+        updateMetricsSidebar();
+        renderEquityChart();
       });
     });
 
@@ -1530,7 +2287,7 @@
       // Update banner pill
       document.getElementById("ptbIndex").textContent = `Trade #${t.id}`;
       document.getElementById("ptbTime").textContent = `Time: ${t.time}`;
-      document.getElementById("ptbType").textContent = `${t.type} LIMIT`;
+      document.getElementById("ptbType").textContent = `${t.type} ${t.order_type || "LIMIT"}`;
       document.getElementById("ptbType").className = t.type === "BUY" ? "text-emerald-400 font-bold" : "text-rose-400 font-bold";
       document.getElementById("ptbEntry").textContent = `Entry: ${t.entry.toFixed(5)}`;
       document.getElementById("ptbSl").textContent = `SL: ${t.sl.toFixed(5)}`;
@@ -1640,7 +2397,8 @@
             const d = new Date(ep * 1000);
             const tStr = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
             const col = sw.type === 'High' ? 'text-rose-400' : 'text-emerald-400';
-            return `<span class="${col} font-bold">✕ ${sw.type} #${idx + 1}: ${Number(sw.price).toFixed(2)} <span class="text-gray-400 font-normal">(${tStr})</span></span>`;
+            const lbl = sw.role ? sw.role : `${sw.type} #${idx + 1}`;
+            return `<span class="${col} font-bold">✕ ${lbl}: ${Number(sw.price).toFixed(2)} <span class="text-gray-400 font-normal">(${tStr})</span></span>`;
           }).join(' <span class="text-gray-600 font-bold">&rarr;</span> ');
           swingsEl.innerHTML = `<span class="text-cyan-400 font-bold">Cause Swings:</span> ${swingSummary}`;
         } else {
@@ -2112,7 +2870,7 @@
             position: isBuy ? 'belowBar' : 'aboveBar',
             color: '#00B0FF',
             shape: isBuy ? 'arrowUp' : 'arrowDown',
-            text: (isBuy ? 'BUY' : 'SELL') + ' LIMIT @ ' + fmtR(t.entry),
+            text: (isBuy ? 'BUY ' : 'SELL ') + (t.order_type || 'LIMIT') + ' @ ' + fmtR(t.entry),
           });
 
           // Draw Start Vertical Line
@@ -2500,7 +3258,11 @@
       builtin: [],
       custom: [],
       selected: null,      // {kind: "builtin"|"custom"|"custom-edit", name}
-      focusedExpr: null
+      focusedExpr: null,
+      subTab: "tune",      // "tune" | "optimize" | "test" | "builder"
+      filter: "all",       // "all" | "builtin" | "custom"
+      search: "",
+      tuneDefaults: {}     // key -> default value for Reset Defaults
     };
     let labWired = false;
     let labOptPollTimer = null, labOptNextIdx = 0;
@@ -2508,8 +3270,104 @@
     const labEls = {};
     ["labList", "labName", "labDesc", "labDirection", "labBuiltinInfo", "labParamsRows",
      "labCondRows", "labEntry", "labStop", "labPalette", "labTestResults", "labTuneCard",
-     "labTuneRows", "labOptBest", "labOptLog", "labOptHistory", "labSymbolList", "labStatus"
+     "labTuneRows", "labOptBest", "labOptLog", "labOptHistory", "labSymbolList", "labStatus",
+     "labHeroName", "labHeroBadges", "labHeroDesc", "labLibraryCount", "labTuneStatusBadge",
+     "labCustomTuneCard", "labCustomTuneSummary", "labTestCtxBadge",
+     "labSubTune", "labSubOptimize", "labSubTest", "labSubBuilder"
     ].forEach(id => labEls[id] = document.getElementById(id));
+
+    function setLabSubTab(tab) {
+      const valid = ["tune", "optimize", "test", "builder"];
+      if (!valid.includes(tab)) tab = "tune";
+      labState.subTab = tab;
+      document.querySelectorAll(".lab-subtab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.labTab === tab);
+      });
+      const map = {
+        tune: labEls.labSubTune,
+        optimize: labEls.labSubOptimize,
+        test: labEls.labSubTest,
+        builder: labEls.labSubBuilder
+      };
+      Object.entries(map).forEach(([k, el]) => {
+        if (!el) return;
+        const on = k === tab;
+        el.classList.toggle("hidden", !on);
+        if (k === "optimize") {
+          el.classList.toggle("grid", on);
+        } else {
+          el.classList.toggle("flex", on);
+        }
+      });
+      if (tab === "test") updateLabTestCtxBadge();
+      if (tab === "builder" && builder.chart) {
+        const c = document.getElementById("labBuilderChart");
+        if (c && c.clientWidth > 0) {
+          requestAnimationFrame(() => builder.chart.applyOptions({ width: c.clientWidth, height: c.clientHeight || 380 }));
+        }
+      }
+    }
+
+    function updateLabTestCtxBadge() {
+      if (!labEls.labTestCtxBadge) return;
+      const bal = document.getElementById("cfgBalance")?.value || "1000";
+      const risk = document.getElementById("cfgRiskAmount")?.value || "25";
+      const rr = document.getElementById("cfgRr")?.value || "2.0";
+      labEls.labTestCtxBadge.textContent = `Bal $${bal} · Risk ${risk} · RR ${rr}`;
+    }
+
+    function renderLabHero(kind, name, metaOrDefn) {
+      if (!labEls.labHeroName) return;
+      labEls.labHeroName.textContent = name || "New Custom Strategy";
+      const badges = [];
+      if (kind === "builtin") {
+        badges.push({ text: "BUILT-IN", cls: "bg-cyan-950 text-cyan-300 border border-cyan-700/60" });
+        if (metaOrDefn?.market_entry) {
+          badges.push({ text: "MARKET ENTRY", cls: "bg-emerald-950/70 text-emerald-300 border border-emerald-700/50" });
+        } else {
+          badges.push({ text: "PENDING ORDER", cls: "bg-[#1C2430] text-gray-300 border border-[#2E3A4B]" });
+        }
+        if (metaOrDefn && metaOrDefn.uses_savgol === false) {
+          badges.push({ text: "NON-PIVOT", cls: "bg-amber-950/60 text-amber-300 border border-amber-700/50" });
+        }
+        const pCount = (metaOrDefn?.params || []).length;
+        badges.push({ text: `${pCount} PARAMS`, cls: "bg-[#1C2430] text-gray-300 border border-[#2E3A4B]" });
+      } else {
+        badges.push({ text: kind === "custom" ? "CUSTOM" : "DRAFT", cls: "bg-emerald-950/70 text-emerald-300 border border-emerald-700/50" });
+        const dir = (metaOrDefn?.direction || "both").toUpperCase();
+        badges.push({ text: dir, cls: "bg-[#1C2430] text-gray-300 border border-[#2E3A4B]" });
+        badges.push({ text: `${(metaOrDefn?.params || []).length} PARAMS`, cls: "bg-[#1C2430] text-gray-300 border border-[#2E3A4B]" });
+      }
+      labEls.labHeroBadges.innerHTML = badges
+        .map(b => `<span class="lab-badge ${b.cls}">${labEsc(b.text)}</span>`).join("");
+      const desc = (metaOrDefn?.description || "").trim();
+      labEls.labHeroDesc.textContent = desc || (kind === "builtin"
+        ? "Built-in strategy. Tune parameters per symbol, run the optimizer, or test on local CSV history."
+        : "Custom expression-based strategy. Configure rules and expressions in the Rule & Chart Builder.");
+    }
+
+    function renderLabCustomSummary(defn) {
+      if (!labEls.labCustomTuneSummary) return;
+      const params = defn?.params || [];
+      const conds = defn?.conditions || [];
+      labEls.labCustomTuneSummary.innerHTML = `
+        <div class="rounded-md border border-[#26303D] bg-[#11161D] p-2.5">
+          <div class="text-[10px] text-gray-500 uppercase mb-1">Parameters (${params.length})</div>
+          <div class="flex flex-col gap-1">
+            ${params.length ? params.map(p =>
+              `<div class="flex justify-between gap-2"><span class="text-cyan-300">${labEsc(p.key)}</span><span class="text-gray-300">${labEsc(p.default)} <span class="text-gray-500">[${labEsc(p.min)}..${labEsc(p.max)}]</span></span></div>`
+            ).join("") : '<span class="text-gray-500 italic">No optimizable parameters.</span>'}
+          </div>
+        </div>
+        <div class="rounded-md border border-[#26303D] bg-[#11161D] p-2.5">
+          <div class="text-[10px] text-gray-500 uppercase mb-1">Rules &amp; Orders</div>
+          <div class="flex flex-col gap-1 text-[10px]">
+            <div><span class="text-gray-500">Conditions:</span> <span class="text-gray-200">${conds.length}</span></div>
+            <div class="truncate" title="${labEsc(defn?.entry || "")}"><span class="text-gray-500">Entry:</span> <span class="text-emerald-300">${labEsc(defn?.entry || "—")}</span></div>
+            <div class="truncate" title="${labEsc(defn?.stop || "")}"><span class="text-gray-500">Stop:</span> <span class="text-rose-300">${labEsc(defn?.stop || "—")}</span></div>
+          </div>
+        </div>`;
+    }
 
     function labEsc(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -2622,37 +3480,78 @@
 
     function renderLabList() {
       const el = labEls.labList;
+      if (!el) return;
       el.innerHTML = "";
-      const mkHeader = t => {
+      const q = (labState.search || "").trim().toLowerCase();
+      const filter = labState.filter || "all";
+
+      const matchQuery = s => !q || `${s.name} ${s.description || ""}`.toLowerCase().includes(q);
+      const builtins = (filter === "all" || filter === "builtin") ? labState.builtin.filter(matchQuery) : [];
+      const customs = (filter === "all" || filter === "custom") ? labState.custom.filter(matchQuery) : [];
+
+      if (labEls.labLibraryCount) {
+        const total = labState.builtin.length + labState.custom.length;
+        const shown = builtins.length + customs.length;
+        labEls.labLibraryCount.textContent = (q || filter !== "all") ? `${shown}/${total}` : String(total);
+      }
+
+      const mkHeader = (t, count) => {
         const d = document.createElement("div");
-        d.className = "text-[9px] uppercase tracking-wider text-gray-600 mt-1";
-        d.textContent = t;
+        d.className = "flex items-center justify-between px-1 pt-1.5 pb-0.5 text-[9px] font-mono uppercase tracking-wider text-gray-500";
+        d.innerHTML = `<span>${labEsc(t)}</span><span>${count}</span>`;
         return d;
       };
-      const mkItem = (kind, name) => {
-        const b = document.createElement("button");
+      const mkItem = (kind, obj) => {
+        const name = obj.name;
         const sel = labState.selected && labState.selected.kind === kind && labState.selected.name === name;
-        b.className = "text-left px-2 py-1.5 rounded border text-[11px] font-mono truncate " +
-          (sel ? "bg-cyan-900/40 border-cyan-600 text-cyan-200" : "bg-[#1A1A1A] border-[#2C2C2C] text-gray-300 hover:border-cyan-700");
-        b.textContent = name;
-        b.title = name;
-        b.addEventListener("click", () => selectLabStrategy(kind, name));
-        return b;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lab-list-item text-left px-2.5 py-2 flex flex-col gap-1 w-full " + (sel ? "active" : "");
+        btn.title = obj.description || name;
+        const tags = [];
+        if (kind === "custom") {
+          tags.push('<span class="lab-badge bg-emerald-950/70 text-emerald-300 border border-emerald-700/50">CUST</span>');
+        } else {
+          if (obj.market_entry) tags.push('<span class="lab-badge bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">MKT</span>');
+          if (obj.uses_savgol === false) tags.push('<span class="lab-badge bg-amber-950/60 text-amber-300 border border-amber-800/60">NO-PIV</span>');
+        }
+        const pCount = (obj.params || []).length;
+        btn.innerHTML =
+          `<div class="flex items-center justify-between gap-1.5 w-full min-w-0">` +
+            `<span class="font-mono text-[11px] font-semibold truncate ${sel ? "text-cyan-200" : "text-gray-200"}">${labEsc(name)}</span>` +
+            `<span class="text-[9px] font-mono text-gray-500 flex-shrink-0">${pCount}p</span>` +
+          `</div>` +
+          (tags.length ? `<div class="flex items-center gap-1 flex-wrap">${tags.join("")}</div>` : "");
+        btn.addEventListener("click", () => selectLabStrategy(kind, name));
+        return btn;
       };
-      el.appendChild(mkHeader("Built-in"));
-      labState.builtin.forEach(s => el.appendChild(mkItem("builtin", s.name)));
-      el.appendChild(mkHeader("Custom"));
-      if (!labState.custom.length) {
-        const d = document.createElement("div");
-        d.className = "text-[10px] text-gray-600 italic";
-        d.textContent = "none yet — create one!";
-        el.appendChild(d);
+
+      if (filter === "all" || filter === "builtin") {
+        el.appendChild(mkHeader("Built-in", builtins.length));
+        builtins.forEach(s => el.appendChild(mkItem("builtin", s)));
+        if (!builtins.length) {
+          const d = document.createElement("div");
+          d.className = "text-[10px] text-gray-600 italic px-1.5 py-1";
+          d.textContent = "No matching built-ins";
+          el.appendChild(d);
+        }
       }
-      labState.custom.forEach(s => el.appendChild(mkItem("custom", s.name)));
+      if (filter === "all" || filter === "custom") {
+        el.appendChild(mkHeader("Custom", customs.length));
+        customs.forEach(s => el.appendChild(mkItem("custom", s)));
+        if (!customs.length) {
+          const d = document.createElement("div");
+          d.className = "text-[10px] text-gray-600 italic px-1.5 py-1";
+          d.textContent = q ? "No matching custom strategies" : "None yet — click + New below.";
+          el.appendChild(d);
+        }
+      }
     }
 
     function showBuiltinEditor(name) {
       const meta = labState.builtin.find(s => s.name === name) || {};
+      const hasTemplate = Boolean(BUILTIN_TEMPLATES[name]);
+      renderLabHero("builtin", name, meta);
       labEls.labName.value = name;
       labEls.labName.readOnly = true;
       labEls.labDesc.value = meta.description || "";
@@ -2660,23 +3559,34 @@
       labEls.labDirection.value = "both";
       labEls.labDirection.disabled = true;
       labEls.labBuiltinInfo.classList.remove("hidden");
-      labEls.labBuiltinInfo.textContent = "Built-in strategy — logic is fixed. Tune its params per symbol below, optimize them, or DUPLICATE it into an editable custom strategy.";
+      labEls.labBuiltinInfo.innerHTML =
+        `<span>Built-in strategy &mdash; engine logic is fixed. Tune parameters on <b>Tune &amp; Params</b> or optimize them on <b>Optimize</b>.` +
+        (hasTemplate ? " You can also duplicate this into an editable custom rule set." : "") +
+        `</span>` +
+        (hasTemplate ? '<button type="button" id="btnLabInfoDup" class="preset-btn px-2.5 py-1 text-[10px]">Duplicate to Custom</button>' : "");
+      document.getElementById("btnLabInfoDup")?.addEventListener("click", duplicateLabStrategy);
       renderLabParams(meta.params || [], true);
       renderLabConditions([], true);
       labEls.labEntry.value = "(built-in logic)";
       labEls.labEntry.readOnly = true;
       labEls.labStop.value = "(built-in logic)";
       labEls.labStop.readOnly = true;
-      labEls.labTuneCard.classList.remove("hidden");
-      labEls.labTuneCard.classList.add("flex");
+      labEls.labTuneCard?.classList.remove("hidden");
+      labEls.labTuneCard?.classList.add("flex");
+      labEls.labCustomTuneCard?.classList.add("hidden");
+      labEls.labCustomTuneCard?.classList.remove("flex");
       loadLabTuneParams(name);
       document.getElementById("btnLabSave").disabled = true;
-      document.getElementById("btnLabDuplicate").disabled = false;
+      const dupBtn = document.getElementById("btnLabDuplicate");
+      dupBtn.disabled = !hasTemplate;
+      dupBtn.title = hasTemplate ? "Clone into editable custom strategy" : "No rule-builder template for this built-in strategy";
       document.getElementById("btnLabDelete").disabled = true;
     }
 
     function showCustomEditor(defn, saved) {
       labState.editing = defn;
+      renderLabHero(saved ? "custom" : "custom-edit", defn.name || "New Custom", defn);
+      renderLabCustomSummary(defn);
       labEls.labName.value = defn.name || "";
       labEls.labName.readOnly = false;
       labEls.labDesc.value = defn.description || "";
@@ -2690,10 +3600,14 @@
       labEls.labEntry.readOnly = false;
       labEls.labStop.value = defn.stop || "";
       labEls.labStop.readOnly = false;
-      labEls.labTuneCard.classList.add("hidden");
-      labEls.labTuneCard.classList.remove("flex");
+      labEls.labTuneCard?.classList.add("hidden");
+      labEls.labTuneCard?.classList.remove("flex");
+      labEls.labCustomTuneCard?.classList.remove("hidden");
+      labEls.labCustomTuneCard?.classList.add("flex");
       document.getElementById("btnLabSave").disabled = false;
-      document.getElementById("btnLabDuplicate").disabled = false;
+      const dupBtn = document.getElementById("btnLabDuplicate");
+      dupBtn.disabled = false;
+      dupBtn.title = "Clone this custom strategy";
       document.getElementById("btnLabDelete").disabled = !saved;
     }
 
@@ -2701,9 +3615,11 @@
       labState.selected = { kind, name };
       if (kind === "builtin") {
         showBuiltinEditor(name);
+        if (labState.subTab === "builder") setLabSubTab("tune");
       } else {
         const defn = labState.custom.find(s => s.name === name);
         if (defn) showCustomEditor(JSON.parse(JSON.stringify(defn)), true);
+        if (labState.subTab === "tune") setLabSubTab("builder");
       }
       renderLabList();
     }
@@ -2795,6 +3711,7 @@
       copy.name = copy.name.replace(/_v2_/, "_");
       labState.selected = { kind: "custom-edit", name: copy.name };
       showCustomEditor(copy, false);
+      setLabSubTab("builder");
       renderLabList();
       labFlashStatus("Duplicated — rename it and press SAVE STRATEGY.", true);
     }
@@ -2815,6 +3732,7 @@
       };
       labState.selected = { kind: "custom-edit", name: defn.name };
       showCustomEditor(defn, false);
+      setLabSubTab("builder");
       renderLabList();
     }
 
@@ -2848,28 +3766,40 @@
           return;
         }
         const stat = (label, val, cls = "text-white") =>
-          `<div class="flex justify-between gap-2"><span class="text-gray-500">${label}</span><span class="${cls} font-bold">${val}</span></div>`;
+          `<div class="gui-card px-3 py-2.5 flex flex-col gap-0.5"><span class="text-[9px] text-gray-500 uppercase tracking-wider">${label}</span><span class="${cls} text-sm font-bold">${val}</span></div>`;
         const sampleRows = (data.sample || []).map(s => {
           const long = s.Stop_Loss < s.Entry;
-          return `<tr class="border-t border-[#1E1E1E]">
-            <td class="text-left text-gray-400">${labEsc(String(s.Occurence).replace("T", " ").slice(0, 16))}</td>
-            <td class="${long ? "text-emerald-400" : "text-rose-400"}">${long ? "LONG" : "SHORT"}</td>
-            <td>${s.Entry}</td><td class="text-rose-400">${s.Stop_Loss}</td><td class="text-emerald-400">${s.Take_Profit}</td></tr>`;
+          return `<tr class="border-t border-[#222B37] hover:bg-[#1A222E]/60">
+            <td class="text-left text-gray-300 py-1.5 px-2">${labEsc(String(s.Occurence).replace("T", " ").slice(0, 16))}</td>
+            <td class="py-1.5 px-2"><span class="lab-badge ${long ? "bg-emerald-950/70 text-emerald-300 border border-emerald-700/50" : "bg-rose-950/70 text-rose-300 border border-rose-700/50"}">${long ? "LONG" : "SHORT"}</span></td>
+            <td class="py-1.5 px-2 text-right">${s.Entry}</td>
+            <td class="py-1.5 px-2 text-right text-rose-400">${s.Stop_Loss}</td>
+            <td class="py-1.5 px-2 text-right text-emerald-400">${s.Take_Profit}</td></tr>`;
         }).join("");
+        const net = Number(data.netProfit) || 0;
         box.innerHTML = `
-          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
-            ${stat("Candles", data.candles, "text-gray-300")}
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            ${stat("Candles", data.candles, "text-gray-200")}
             ${stat("Signals", data.signals, "text-cyan-300")}
-            ${stat("Long / Short", data.long + " / " + data.short)}
-            ${stat("Trades", data.wins + data.losses)}
-            ${stat("Win Rate", data.winRate + "%", "text-emerald-400")}
-            ${stat("Net Profit", "$" + data.netProfit, data.netProfit >= 0 ? "text-emerald-400" : "text-rose-400")}
+            ${stat("Long / Short", `${data.long} / ${data.short}`, "text-gray-100")}
+            ${stat("Trades", data.wins + data.losses, "text-gray-100")}
+            ${stat("Win Rate", `${data.winRate}%`, "text-emerald-400")}
+            ${stat("Net Profit", `${net >= 0 ? "+" : ""}$${data.netProfit}`, net >= 0 ? "text-emerald-400" : "text-rose-400")}
           </div>
-          ${sampleRows ? `<div class="mt-1 border-t border-[#2C2C2C] pt-1">
-            <div class="text-[10px] text-gray-500 uppercase mb-0.5">First signals</div>
-            <table class="w-full text-[10px]"><thead><tr class="text-gray-600">
-              <th class="text-left">Time</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead>
-            <tbody>${sampleRows}</tbody></table></div>` : ""}`;
+          ${sampleRows ? `<div class="gui-card p-3">
+            <div class="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-2">Sample Signals Preview</div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-[11px]">
+                <thead><tr class="text-gray-500 text-[10px] uppercase border-b border-[#26303D]">
+                  <th class="text-left py-1.5 px-2">Time</th>
+                  <th class="text-left py-1.5 px-2">Side</th>
+                  <th class="text-right py-1.5 px-2">Entry</th>
+                  <th class="text-right py-1.5 px-2">Stop Loss</th>
+                  <th class="text-right py-1.5 px-2">Take Profit</th>
+                </tr></thead>
+                <tbody>${sampleRows}</tbody>
+              </table>
+            </div></div>` : '<div class="gui-card p-3 text-gray-500 italic">No sample signals produced in this history window.</div>'}`;
       } catch (e) {
         box.innerHTML = `<span class="text-rose-400">&#10005; ${labEsc(e.message)}</span>`;
       } finally {
@@ -2886,28 +3816,62 @@
       const sym = document.getElementById("labTuneSymbol").value.trim();
       const tf = document.getElementById("labTuneTf").value;
       let sp = {};
+      let hasSaved = false;
       try {
         const res = await fetch(`${API_BASE}/api/settings`);
         if (res.ok) {
           const settings = await res.json();
-          const key = settings[`${sym}_${tf}`] ? `${sym}_${tf}` : sym;
-          sp = (settings[key] || {}).strategy_params || {};
+          const entry = settings[`${sym}_${tf}`] || settings[sym] || {};
+          const psp = entry.per_strategy_params;
+          if (psp && typeof psp === "object" && psp[name] && typeof psp[name] === "object") {
+            sp = psp[name];
+            hasSaved = Object.keys(sp).length > 0;
+          } else if (entry.best_strategy === name && entry.strategy_params) {
+            sp = entry.strategy_params;
+            hasSaved = Object.keys(sp).length > 0;
+          }
         }
       } catch (e) { /* fall back to defaults */ }
+      if (labEls.labTuneStatusBadge) {
+        if (hasSaved) {
+          labEls.labTuneStatusBadge.textContent = `Saved · ${sym}_${tf}`;
+          labEls.labTuneStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/60";
+        } else {
+          labEls.labTuneStatusBadge.textContent = "Defaults";
+          labEls.labTuneStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-[#1C2430] text-gray-400 border border-[#26303D]";
+        }
+      }
+      labState.tuneDefaults = {};
       const params = (meta && meta.params) || [];
       if (!params.length) {
-        rows.innerHTML = '<span class="text-[10px] text-gray-600 italic">This strategy has no tunable params.</span>';
+        rows.innerHTML = '<div class="col-span-full rounded-md border border-[#222B37] bg-[#11161D] px-3 py-4 text-center text-[11px] text-gray-500 italic">This strategy has no tunable parameters.</div>';
         return;
       }
       params.forEach(p => {
+        labState.tuneDefaults[p.key] = p.default;
         const cur = sp[p.key] !== undefined ? sp[p.key] : p.default;
-        const row = document.createElement("div");
-        row.className = "grid grid-cols-[1.4fr_1fr_auto] gap-1.5 items-center";
-        row.innerHTML =
-          `<span class="font-mono text-[10px] text-cyan-300 truncate" title="${labEsc(p.key)}">${labEsc(p.key)}</span>` +
-          `<input class="gui-input lab-tune-input font-mono text-[11px]" data-key="${labEsc(p.key)}" value="${cur}">` +
-          `<span class="text-[9px] text-gray-600 font-mono">${p.min}..${p.max}</span>`;
-        rows.appendChild(row);
+        const isModified = sp[p.key] !== undefined && String(sp[p.key]) !== String(p.default);
+        const card = document.createElement("div");
+        card.className = "rounded-md border border-[#26303D] bg-[#11161D] p-2.5 flex flex-col gap-1.5";
+        if (Array.isArray(p.choices)) {
+          const opts = p.choices.map(ch =>
+            `<option value="${labEsc(ch)}"${String(cur) === String(ch) ? " selected" : ""}>${labEsc(ch)}</option>`
+          ).join("");
+          card.innerHTML =
+            `<div class="flex items-center justify-between gap-2">` +
+              `<span class="font-mono text-[11px] font-semibold text-cyan-300 truncate" title="${labEsc(p.key)}">${labEsc(p.key)}</span>` +
+              `<span class="text-[9px] font-mono text-gray-500">default: ${labEsc(p.default)}</span>` +
+            `</div>` +
+            `<select class="gui-input lab-tune-input font-mono text-xs cursor-pointer" data-key="${labEsc(p.key)}" data-type="choice">${opts}</select>`;
+        } else {
+          card.innerHTML =
+            `<div class="flex items-center justify-between gap-2">` +
+              `<span class="font-mono text-[11px] font-semibold ${isModified ? "text-emerald-300" : "text-cyan-300"} truncate" title="${labEsc(p.key)}">${labEsc(p.key)}</span>` +
+              `<span class="text-[9px] font-mono text-gray-500">range: ${p.min}..${p.max} &middot; def ${p.default}</span>` +
+            `</div>` +
+            `<input class="gui-input lab-tune-input font-mono text-xs" data-key="${labEsc(p.key)}" data-type="number" value="${cur}">`;
+        }
+        rows.appendChild(card);
       });
     }
 
@@ -2918,40 +3882,99 @@
       if (!name || !sym) return;
       const params = {};
       document.querySelectorAll("#labTuneRows .lab-tune-input").forEach(inp => {
-        const v = parseFloat(inp.value);
-        if (!isNaN(v)) params[inp.dataset.key] = v;
+        if (inp.dataset.type === "choice") {
+          params[inp.dataset.key] = inp.value;
+        } else {
+          const v = parseFloat(inp.value);
+          if (!isNaN(v)) params[inp.dataset.key] = v;
+        }
       });
       try {
         let settings = {};
         const res = await fetch(`${API_BASE}/api/settings`);
         if (res.ok) settings = await res.json();
         const key = `${sym}_${tf}`;
-        if (!settings[key]) settings[key] = {};
-        settings[key].strategy_params = { ...(settings[key].strategy_params || {}), ...params };
+        for (const tk of [sym, key]) {
+          if (!settings[tk] || typeof settings[tk] !== "object") settings[tk] = {};
+          if (!settings[tk].per_strategy_params || typeof settings[tk].per_strategy_params !== "object") {
+            settings[tk].per_strategy_params = {};
+          }
+          settings[tk].per_strategy_params[name] = { ...(settings[tk].per_strategy_params[name] || {}), ...params };
+          if (settings[tk].best_strategy === name) {
+            settings[tk].strategy_params = { ...(settings[tk].strategy_params || {}), ...params };
+          }
+        }
         const save = await fetch(`${API_BASE}/api/settings`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(settings)
         });
         const data = await save.json();
+        if (save.ok) {
+          showToast(`Saved ${name} params for ${key}`, "ok");
+          loadLabTuneParams(name);
+        }
         labFlashStatus(save.ok ? `Saved ${name} params for ${key}.` : ("Save failed: " + (data.error || "")), save.ok);
       } catch (e) { labFlashStatus("Save failed: " + e.message, false); }
     }
 
     // ---- Optimizer ---------------------------------------------------
+    const labOptTrendEl = document.getElementById("labOptTrend");
+    const labOptTrendRangeEl = document.getElementById("labOptTrendRange");
+    if (labOptTrendEl && labOptTrendRangeEl) {
+      labOptTrendEl.addEventListener("change", () => {
+        labOptTrendRangeEl.classList.toggle("hidden", !labOptTrendEl.checked);
+      });
+    }
+    const labOptMethodEl = document.getElementById("labOptMethod");
+    const labOptGaRowEl = document.getElementById("labOptGaRow");
+    const labOptItersEl = document.getElementById("labOptIters");
+    if (labOptMethodEl && labOptGaRowEl) {
+      const syncOptMethodUi = () => {
+        const isGa = labOptMethodEl.value === "genetic";
+        labOptGaRowEl.classList.toggle("hidden", !isGa);
+        if (labOptItersEl) {
+          labOptItersEl.disabled = isGa;
+          labOptItersEl.parentElement?.classList.toggle("opacity-45", isGa);
+        }
+      };
+      labOptMethodEl.addEventListener("change", syncOptMethodUi);
+      syncOptMethodUi();
+    }
+
     async function runLabOptimizer() {
       const scope = document.getElementById("labOptScope").value;
       const strategies = scope === "all" ? null : (labState.selected ? [labState.selected.name] : null);
+      const optimizeTrend = !!(labOptTrendEl && labOptTrendEl.checked);
+      const trendMinRaw = parseInt(document.getElementById("labOptTrendMin").value, 10);
+      const trendMaxRaw = parseInt(document.getElementById("labOptTrendMax").value, 10);
+      const trend_wing_min = Math.max(0, Math.min(100, Number.isNaN(trendMinRaw) ? 0 : trendMinRaw));
+      const trend_wing_max = Math.max(trend_wing_min, Math.min(100, Number.isNaN(trendMaxRaw) ? 20 : trendMaxRaw));
+      const spreadPtsRaw = document.getElementById("cfgSpreadPts") ? document.getElementById("cfgSpreadPts").value.trim() : "";
       const body = {
         symbol: document.getElementById("labOptSymbol").value.trim() || "Volatility 100 Index",
         timeframe: document.getElementById("labOptTf").value,
         start_date: document.getElementById("labOptStart").value,
         end_date: document.getElementById("labOptEnd").value,
         iterations: parseInt(document.getElementById("labOptIters").value, 10) || 40,
+        method: labOptMethodEl ? labOptMethodEl.value : "genetic",
+        fitness: document.getElementById("labOptFitness") ? document.getElementById("labOptFitness").value : "profit",
+        pop_size: parseInt(document.getElementById("labOptPop").value, 10) || 60,
+        generations: parseInt(document.getElementById("labOptGen").value, 10) || 30,
+        mutation_rate: parseFloat(document.getElementById("labOptMut").value) || 0.18,
         strategies,
         rr: parseFloat(document.getElementById("cfgRr").value) || 5.0,
         risk_amount: parseFloat(document.getElementById("cfgRiskAmount").value) || 25.0,
-        initial_balance: parseFloat(document.getElementById("cfgBalance").value) || 1000.0
+        initial_balance: parseFloat(document.getElementById("cfgBalance").value) || 1000.0,
+        trend_filter: getSelectedTrendFilter(),
+        htf_bias: document.getElementById("cfgHtfBias")?.value || "off",
+        optimize_htf: !!(document.getElementById("labOptHtf")?.checked),
+        consolidation_filter: getSelectedConsolidationFilter(),
+        optimize_trend: optimizeTrend,
+        trend_wing_min,
+        trend_wing_max,
+        allow_tight_sl: document.getElementById("cfgTightSl") ? document.getElementById("cfgTightSl").value : "auto",
+        spread_points: spreadPtsRaw === "" ? null : Math.max(0, parseFloat(spreadPtsRaw) || 0)
       };
       try {
         const res = await fetch(`${API_BASE}/api/optimize`, {
@@ -3006,11 +4029,43 @@
         ? Object.entries(b.strategy_params).map(([k, v]) => `${k}=${typeof v === "number" ? v.toFixed(3) : v}`).join("  ")
         : "";
       const wr = typeof b.win_rate === "number" ? (b.win_rate * 100).toFixed(1) + "%" : b.win_rate;
+      const tfLabel = b.trend_filter && b.trend_filter !== "off" ? ` | TF=${labEsc(b.trend_filter)}` : "";
+      const htfLabel = b.htf_bias && b.htf_bias !== "off" ? ` | HTF=${labEsc(b.htf_bias)}` : "";
       el.innerHTML =
+        `<div class="flex items-center justify-between gap-2">` +
         `<div class="font-bold">BEST: ${labEsc(b.strategy || "?")} &mdash; profit ${b.profit} | trades ${b.total_trades} | WR ${wr}</div>` +
-        `<div>P=${b.polyorder} W=${b.window_length} O=${b.order}${sp ? " | " + labEsc(sp) : ""}</div>` +
+        `<button type="button" id="btnLabSaveBestSet" class="preset-btn px-2 py-0.5 text-[10px] whitespace-nowrap">Save as .set</button>` +
+        `</div>` +
+        `<div>P=${b.polyorder} W=${b.window_length} O=${b.order}${tfLabel}${htfLabel}${sp ? " | " + labEsc(sp) : ""}</div>` +
         `<div class="text-emerald-500/80">Saved to settings.json for ${labEsc(result.symbol || "")} ${labEsc(result.timeframe || "")}.</div>`;
       el.classList.remove("hidden");
+      document.getElementById("btnLabSaveBestSet")?.addEventListener("click", async () => {
+        const cfg = collectCurrentSetConfig();
+        cfg.symbol = result.symbol || cfg.symbol;
+        cfg.timeframe = result.timeframe || cfg.timeframe;
+        cfg.strategy = b.strategy || cfg.strategy;
+        cfg.trend_filter = b.trend_filter || cfg.trend_filter;
+        cfg.htf_bias = b.htf_bias || cfg.htf_bias;
+        cfg.polyorder = b.polyorder;
+        cfg.window_length = b.window_length;
+        cfg.order = b.order;
+        cfg.strategy_params = b.strategy_params || {};
+        const symShort = cfg.symbol.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
+        const fname = `${symShort}_${cfg.timeframe}_${cfg.strategy}_Opt`;
+        const name = prompt("Save optimized preset as .set:", fname);
+        if (!name) return;
+        try {
+          const res = await fetch(`${API_BASE}/api/set-files/save`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, config: cfg })
+          });
+          const data = await res.json();
+          if (!res.ok) { showToast(data.error || "Save failed", "error"); return; }
+          await loadSetFilesList(data.file);
+          showToast(`Saved set_files/${data.file}`, "ok");
+        } catch (e) { showToast("Save failed: " + e.message, "error"); }
+      });
     }
 
     async function loadLabOptHistory() {
@@ -3020,20 +4075,29 @@
         const records = await res.json();
         el.innerHTML = "";
         if (!records.length) {
-          el.innerHTML = '<span class="text-gray-600 italic text-[10px]">No optimization runs yet.</span>';
+          el.innerHTML = '<span class="text-gray-500 italic text-[11px]">No optimization runs yet.</span>';
           return;
         }
-        records.slice(0, 12).forEach(r => {
+        records.slice(0, 16).forEach(r => {
           const best = r.best || {};
-          const label = `${(r.timestamp || "").replace("T", " ").slice(0, 16)} — ${r.symbol} ${r.timeframe} — ${best.strategy || "?"} (profit ${best.profit ?? "?"})`;
+          const ts = (r.timestamp || "").replace("T", " ").slice(0, 16);
+          const profit = Number(best.profit);
+          const profStr = Number.isFinite(profit) ? `${profit >= 0 ? "+" : ""}$${profit.toFixed(2)}` : String(best.profit ?? "?");
+          const profCls = Number.isFinite(profit) && profit >= 0 ? "text-emerald-400" : "text-rose-400";
           const row = document.createElement("div");
-          row.className = "flex items-center justify-between gap-2 border-b border-[#1E1E1E] pb-1";
-          const span = document.createElement("span");
-          span.className = "truncate flex-1";
-          span.textContent = label;
-          span.title = label;
+          row.className = "flex items-center justify-between gap-2 rounded-md border border-[#222B37] bg-[#11161D] px-2.5 py-2";
+          const info = document.createElement("div");
+          info.className = "flex flex-col gap-0.5 min-w-0 flex-1";
+          info.innerHTML =
+            `<div class="flex items-center gap-2 min-w-0">` +
+              `<span class="font-bold text-cyan-300 truncate">${labEsc(best.strategy || "?")}</span>` +
+              `<span class="text-[10px] text-gray-400 truncate">${labEsc(r.symbol || "")} · ${labEsc(r.timeframe || "")}</span>` +
+              `<span class="ml-auto font-bold ${profCls} flex-shrink-0">${labEsc(profStr)}</span>` +
+            `</div>` +
+            `<div class="text-[10px] text-gray-500 truncate">${labEsc(ts)} · trades ${labEsc(best.total_trades ?? "?")} · P=${labEsc(best.polyorder ?? "-")} W=${labEsc(best.window_length ?? "-")} O=${labEsc(best.order ?? "-")}</div>`;
           const del = document.createElement("button");
-          del.className = "text-rose-600 hover:text-rose-400 px-1";
+          del.type = "button";
+          del.className = "text-rose-500 hover:text-rose-300 px-1.5 py-1 rounded hover:bg-rose-950/40 flex-shrink-0";
           del.textContent = "✕";
           del.title = "Delete record";
           del.addEventListener("click", async () => {
@@ -3044,7 +4108,7 @@
             });
             loadLabOptHistory();
           });
-          row.appendChild(span);
+          row.appendChild(info);
           row.appendChild(del);
           el.appendChild(row);
         });
@@ -3063,8 +4127,11 @@
         renderLabList();
         refreshStrategyDropdown();
         if (!labState.selected) {
-          if (labState.custom.length) selectLabStrategy("custom", labState.custom[0].name);
-          else selectLabStrategy("builtin", "Structure2");
+          const defaultStrat = labState.builtin.find(s => s.name === "MTF_TrendBreakout")
+            ? "MTF_TrendBreakout"
+            : (labState.builtin[0]?.name || "Structure2");
+          if (labState.builtin.length) selectLabStrategy("builtin", defaultStrat);
+          else if (labState.custom.length) selectLabStrategy("custom", labState.custom[0].name);
         }
       } catch (e) { console.error("loadLabStrategies", e); }
     }
@@ -3118,6 +4185,15 @@
       } catch (e) { /* datalist stays empty */ }
     }
 
+    function updateRrHint() {
+      const sel = document.getElementById("cfgStrategy");
+      const hint = document.getElementById("cfgRrHint");
+      const rrInput = document.getElementById("cfgRr");
+      if (!sel || !hint || !rrInput) return;
+      hint.classList.add("hidden");
+      rrInput.classList.remove("opacity-50");
+    }
+
     function refreshStrategyDropdown() {
       const sel = document.getElementById("cfgStrategy");
       if (!sel) return;
@@ -3129,6 +4205,11 @@
         opt.dataset.custom = "1";
         sel.appendChild(opt);
       });
+      if (!sel.dataset.rrHintBound) {
+        sel.addEventListener("change", updateRrHint);
+        sel.dataset.rrHintBound = "1";
+      }
+      updateRrHint();
     }
 
     function wireLabEvents() {
@@ -3149,6 +4230,95 @@
       document.getElementById("btnLabOptStop").addEventListener("click", stopLabOptimizer);
       document.getElementById("btnLabOptHistory").addEventListener("click", loadLabOptHistory);
       document.getElementById("btnLabTuneSave").addEventListener("click", saveLabTuneParams);
+      document.getElementById("btnLabJumpBuilder")?.addEventListener("click", () => setLabSubTab("builder"));
+      document.getElementById("btnLabTuneReset")?.addEventListener("click", () => {
+        document.querySelectorAll("#labTuneRows .lab-tune-input").forEach(inp => {
+          const def = labState.tuneDefaults[inp.dataset.key];
+          if (def !== undefined) inp.value = String(def);
+        });
+        showToast("Reset inputs to strategy defaults (click SAVE PARAMS to persist)", "info");
+      });
+      document.getElementById("btnLabTuneSync")?.addEventListener("click", () => {
+        syncSidebarToLab();
+        if (labState.selected?.kind === "builtin") loadLabTuneParams(labState.selected.name);
+        showToast("Synced symbol & timeframe from sidebar", "ok");
+      });
+      document.getElementById("btnLabOptSync")?.addEventListener("click", () => {
+        syncSidebarToLab();
+        showToast("Synced symbol, timeframe & dates from sidebar", "ok");
+      });
+      document.getElementById("btnLabTestSync")?.addEventListener("click", () => {
+        const sym = (document.getElementById("cfgSymbols")?.value || "").split(",")[0].trim();
+        const tf = document.getElementById("cfgTimeframe")?.value || "M5";
+        if (sym) document.getElementById("labTestSymbol").value = sym;
+        if (tf && tf !== "All Timeframes") document.getElementById("labTestTf").value = tf;
+        updateLabTestCtxBadge();
+        showToast("Synced symbol & timeframe from sidebar", "ok");
+      });
+      document.getElementById("btnLabUseInTerminal")?.addEventListener("click", () => {
+        const name = labState.selected?.name;
+        if (!name) return;
+        const cfgStrat = document.getElementById("cfgStrategy");
+        if (cfgStrat) {
+          refreshStrategyDropdown();
+          cfgStrat.value = name;
+          cfgStrat.dispatchEvent(new Event("change"));
+          showToast(`Selected ${name} in terminal`, "ok");
+        }
+      });
+      document.getElementById("btnLabTuneSaveSet")?.addEventListener("click", async () => {
+        const name = labState.selected?.name;
+        const sym = document.getElementById("labTuneSymbol").value.trim();
+        const tf = document.getElementById("labTuneTf").value;
+        if (!name || !sym) return;
+        const cfg = collectCurrentSetConfig();
+        cfg.symbol = sym;
+        cfg.timeframe = tf;
+        cfg.strategy = name;
+        const params = {};
+        document.querySelectorAll("#labTuneRows .lab-tune-input").forEach(inp => {
+          if (inp.dataset.type === "choice") params[inp.dataset.key] = inp.value;
+          else {
+            const v = parseFloat(inp.value);
+            if (!isNaN(v)) params[inp.dataset.key] = v;
+          }
+        });
+        cfg.strategy_params = params;
+        const symShort = sym.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
+        const fname = prompt("Export strategy preset as .set:", `${symShort}_${tf}_${name}`);
+        if (!fname) return;
+        try {
+          const res = await fetch(`${API_BASE}/api/set-files/save`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: fname, config: cfg })
+          });
+          const data = await res.json();
+          if (!res.ok) { showToast(data.error || "Export failed", "error"); return; }
+          await loadSetFilesList(data.file);
+          showToast(`Saved set_files/${data.file}`, "ok");
+        } catch (e) { showToast("Export failed: " + e.message, "error"); }
+      });
+      document.getElementById("btnLabOptCopyLog")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(labEls.labOptLog?.textContent || "");
+          showToast("Optimizer log copied", "ok");
+        } catch (e) { showToast("Copy failed", "error"); }
+      });
+      document.querySelectorAll(".lab-subtab").forEach(btn => {
+        btn.addEventListener("click", () => setLabSubTab(btn.dataset.labTab));
+      });
+      document.querySelectorAll(".lab-filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          labState.filter = btn.dataset.labFilter || "all";
+          document.querySelectorAll(".lab-filter-pill").forEach(b => b.classList.toggle("active", b === btn));
+          renderLabList();
+        });
+      });
+      document.getElementById("labSearch")?.addEventListener("input", e => {
+        labState.search = e.target.value || "";
+        renderLabList();
+      });
       const tuneRefresh = () => {
         if (labState.selected && labState.selected.kind === "builtin") loadLabTuneParams(labState.selected.name);
       };
@@ -3167,6 +4337,7 @@
         wireLabEvents();
         labWired = true;
       }
+      setLabSubTab(labState.subTab || "tune");
       loadLabStrategies();
       loadLabSymbols();
       loadLabOptHistory();
@@ -3179,8 +4350,11 @@
       ctx: null,          // {candles, pivots} from /api/strategies/chart-context
       chart: null,
       series: null,
-      anchor: null,       // selected pivot index (pattern completion point)
-      pendingRole: null,  // role clicked waiting for relation
+      anchor: null,       // rightmost selected pivot index (pattern completion point)
+      selected: [],       // all selected pivot indices (click to toggle green/grey)
+      pendingRole: null,  // kept for compatibility
+      sampleMatches: [],  // pivot indices in loaded window matching current rules
+      activeSamplePos: -1, // -1 = user's green pattern, >=0 = inspecting sample match
       conds: [],          // [{left, cmp, right, paramScale}]
       mirrored: false,    // craft short pattern at lows (default) or long at highs
       markers: [],
@@ -3190,8 +4364,11 @@
 
     function builderReset(keepCtx) {
       builder.anchor = null;
+      builder.selected = [];
       builder.pendingRole = null;
       builder.conds = [];
+      builder.sampleMatches = [];
+      builder.activeSamplePos = -1;
       if (!keepCtx) { builder.ctx = null; }
       renderBuilderConds();
       builderDrawMarkers();
@@ -3237,10 +4414,10 @@
     function builderInitChart() {
       if (!builder.chart) {
         builder.chart = LightweightCharts.createChart(document.getElementById("labBuilderChart"), {
-          layout: { background: { type: 'solid', color: '#0B0B0B' }, textColor: '#AAAAAA', fontSize: 9 },
-          grid: { vertLines: { color: '#151515' }, horzLines: { color: '#151515' } },
-          rightPriceScale: { borderColor: '#2C2C2C' },
-          timeScale: { borderColor: '#2C2C2C', timeVisible: true, secondsVisible: false },
+          layout: { background: { type: 'solid', color: '#0A0E14' }, textColor: '#9AA6B6', fontSize: 10 },
+          grid: { vertLines: { color: '#141B24' }, horzLines: { color: '#141B24' } },
+          rightPriceScale: { borderColor: '#26303D' },
+          timeScale: { borderColor: '#26303D', timeVisible: true, secondsVisible: false },
           crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
           localization: { timeFormatter: t => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") },
         });
@@ -3266,84 +4443,107 @@
     function handlerBuilderChartClick(param) {
       if (!builder.ctx) return;
       const pivots = builder.ctx.pivots;
-      if (!param.point || !param.time) { /* click on empty area: clear pending */ 
-        if (builder.pendingRole) { builder.pendingRole = null; builderDrawMarkers(); }
+      if (!param.point || param.time === undefined) { /* click on empty area: clear pending */
+        if (builder.pendingRole) {
+          builder.pendingRole = null;
+          builderDrawMarkers();
+          document.getElementById("labBuilderHint").textContent =
+            "Comparison cancelled. Click a swing marker to start a comparison (1st operand).";
+        }
         return;
       }
-      // find pivot closest to click x, within tolerance
-      const logical = param.logical.time ?? param.time;
+      // Find nearest pivot to click using pixel distance (works reliably even between candles)
+      const clickX = param.point.x;
+      const clickY = param.point.y;
       let best = -1, bestDist = Infinity;
       pivots.forEach((p, i) => {
         const pt = builderPivotTime(p);
-        const d = Math.abs(pt - logical);
+        const px = builder.chart.timeScale().timeToCoordinate(pt);
+        const py = builder.series.priceToCoordinate(p.price);
+        if (px === null || py === null || isNaN(px) || isNaN(py)) return;
+        const d = Math.hypot(px - clickX, py - clickY);
         if (d < bestDist) { bestDist = d; best = i; }
       });
-      if (best === -1 || bestDist > 3600 * 4) return;
+      if (best === -1 || bestDist > 42) return;
       builderHandlePivotClick(best);
     }
 
     function builderHandlePivotClick(pivotIdx) {
-      const pivot = builder.ctx.pivots[pivotIdx];
-      if (builder.anchor === null) {
-        // anchor selection: pattern completes at this pivot
-        builder.anchor = pivotIdx;
-        builder.mirrored = pivot.type === "high";  // anchor at high => craft LONG (bull BOS); at low => SHORT
+      const pivots = builder.ctx.pivots;
+      const pos = builder.selected.indexOf(pivotIdx);
+      if (pos !== -1) {
+        builder.selected.splice(pos, 1);
+      } else {
+        builder.selected.push(pivotIdx);
+        builder.selected.sort((a, b) => a - b);
+      }
+      if (builder.selected.length === 0) {
+        builder.anchor = null;
         builder.conds = [];
         builder.pendingRole = null;
         renderBuilderConds();
         builderDrawMarkers();
         builderUpdateMatchInfo();
         document.getElementById("labBuilderHint").textContent =
-          `Anchor set (${pivot.type.toUpperCase()} @ ${pivot.price.toFixed(5)}). Click further swings to add comparisons — ` +
-          `each becomes a condition like high_0 > high_1 evaluated at the anchor.`;
+          "Click any grey pivot dots on the chart to turn them green.";
         return;
       }
-      // clicking a *role* — the user picks which swing value participates
-      // choose the role token for the clicked pivot relative to anchor
-      const roles = builderRoleForPivot(pivotIdx);
-      if (!roles.length) { labFlashStatus("That swing has no role relative to the anchor.", false); return; }
-      const role = roles[0];
-      // default relation from geometry
-      const anchorP = builder.ctx.pivots[builder.anchor];
-      const isAnchorHigh = builder.mirrored; // mirrored=true means anchor is high (long)
-      const sameKind = role.startsWith("high") === (pivot.type === "high");
-      let cmp = ">";
-      if (!builder.pendingRole) {
-        // first operand: anchor's own "0" role (high_0/low_0 of its kind)
-        builder.pendingRole = role;
-        builderDrawMarkers();
-        return;
-      }
-      // complete condition: pendingRole <cmp> role
-      const left = builder.pendingRole;
-      // auto-suggest: clicked lower than left's value => '<' else '>'
-      const lv = anchorP.roles[left], rv = anchorP.roles[role];
-      if (lv !== undefined && rv !== undefined) cmp = rv > lv ? ">" : "<";
-      builder.conds.push({ left, cmp, right: role });
+      // Rightmost selected pivot is always the anchor (works left-to-right OR right-to-left)
+      builder.anchor = builder.selected[builder.selected.length - 1];
+      const anchorP = pivots[builder.anchor];
+      builder.mirrored = anchorP.type === "high";
       builder.pendingRole = null;
+
+      // Auto-build comparison rules from selected pivots (no self-comparisons!)
+      const highs = [], lows = [];
+      builder.selected.forEach(idx => {
+        const p = pivots[idx];
+        const roles = builderRoleForPivot(idx);
+        if (!roles.length) return;
+        const token = roles[0];
+        const val = anchorP.roles[token] !== undefined ? anchorP.roles[token] : p.price;
+        if (p.type === "high") highs.push({ idx, token, val });
+        else lows.push({ idx, token, val });
+      });
+
+      const newConds = [];
+      const addPair = (a, b) => {
+        if (a.token === b.token) return;
+        const cmp = a.val > b.val ? ">" : (a.val < b.val ? "<" : "==");
+        newConds.push({ left: a.token, cmp, right: b.token });
+      };
+      // Compare consecutive selected highs (newer vs older) and consecutive selected lows
+      for (let i = highs.length - 1; i > 0; i--) addPair(highs[i], highs[i - 1]);
+      for (let i = lows.length - 1; i > 0; i--) addPair(lows[i], lows[i - 1]);
+
+      // Clear active sample preview whenever the user edits their own pattern
+      builder.activeSamplePos = -1;
+      builder.conds = newConds;
       renderBuilderConds();
-      builderDrawMarkers();
       builderUpdateMatchInfo();
+      builderDrawMarkers();
+      const hint = document.getElementById("labBuilderHint");
+      if (newConds.length > 0) {
+        hint.textContent = `${builder.selected.length} pivots selected (anchor A = ${anchorP.type.toUpperCase()} @ ${anchorP.price.toFixed(2)}). ${newConds.length} rule(s) built — click more dots or hit USE PATTERN → EDITOR.`;
+      } else {
+        hint.textContent = `${builder.selected.length} pivot(s) selected (anchor A = ${anchorP.type.toUpperCase()} @ ${anchorP.price.toFixed(2)}). Select another ${anchorP.type.toUpperCase()} (or pair of swings) to build a comparison rule.`;
+      }
     }
 
     function builderRoleForPivot(pivotIdx) {
-      // Which role token does this pivot correspond to, seen from the anchor?
-      const anchor = builder.ctx.pivots[builder.anchor];
+      // Count inclusively from builder.anchor backward so anchor high is high_0, prior high is high_1, etc.
+      if (builder.anchor === null) return [];
       const target = builder.ctx.pivots[pivotIdx];
-      const anchorT = builderPivotTime(anchor), targetT = builderPivotTime(target);
-      if (targetT > anchorT) return []; // roles only look backwards
+      if (!target || pivotIdx > builder.anchor) return [];
       const kind = target.type === "high" ? "high" : "low";
-      // count swings of same kind between target (inclusive) and anchor (exclusive)
       let count = 0;
-      for (let i = builder.anchor - 1; i >= 0; i--) {
+      for (let i = builder.anchor; i >= 0; i--) {
         const p = builder.ctx.pivots[i];
         if (p.type === target.type) {
+          if (i === pivotIdx) return [`${kind}_${count}`];
           count++;
-          if (i === pivotIdx) return [`${kind}_${count - 1}`];
         }
       }
-      // anchor itself may be the target
-      if (pivotIdx === builder.anchor) return [`${kind}_0`];
       return [];
     }
 
@@ -3376,26 +4576,150 @@
       });
     }
 
+    function builderFindPivotForRole(anchorIdx, token) {
+      const m = /^(high|low)_(\d+)$/.exec(token || "");
+      if (!m || !builder.ctx) return -1;
+      const kind = m[1];
+      const want = parseInt(m[2], 10);
+      const pivots = builder.ctx.pivots;
+      let count = 0;
+      for (let i = anchorIdx; i >= 0; i--) {
+        if (pivots[i].type === kind) {
+          if (count === want) return i;
+          count++;
+        }
+      }
+      return -1;
+    }
+
+    function builderSampleIndices(sampleAnchorIdx) {
+      const set = new Set([sampleAnchorIdx]);
+      builder.conds.forEach(c => {
+        const li = builderFindPivotForRole(sampleAnchorIdx, c.left);
+        const ri = builderFindPivotForRole(sampleAnchorIdx, c.right);
+        if (li !== -1) set.add(li);
+        if (ri !== -1) set.add(ri);
+      });
+      return [...set].sort((a, b) => a - b);
+    }
+
+    function builderFocusIndices(indices) {
+      if (!builder.chart || !builder.ctx || !indices.length) return;
+      const pivots = builder.ctx.pivots;
+      const tMin = builderPivotTime(pivots[indices[0]]);
+      const tMax = builderPivotTime(pivots[indices[indices.length - 1]]);
+      const span = Math.max(tMax - tMin, 3600 * 4);
+      const pad = Math.round(span * 0.45);
+      try {
+        builder.chart.timeScale().setVisibleRange({ from: tMin - pad, to: tMax + pad });
+      } catch (e) { /* range outside loaded candles */ }
+    }
+
+    function builderSelectSample(pos) {
+      const matches = builder.sampleMatches;
+      if (!matches.length) return;
+      const wrapped = ((pos % matches.length) + matches.length) % matches.length;
+      builder.activeSamplePos = wrapped;
+      const anchorIdx = matches[wrapped];
+      builderDrawMarkers();
+      renderBuilderSamples();
+      builderFocusIndices(builderSampleIndices(anchorIdx));
+    }
+
+    function builderBackToPattern() {
+      builder.activeSamplePos = -1;
+      builderDrawMarkers();
+      renderBuilderSamples();
+      if (builder.selected.length) builderFocusIndices(builder.selected);
+    }
+
+    function renderBuilderSamples() {
+      const bar = document.getElementById("labBuilderSamplesBar");
+      const statusEl = document.getElementById("labBuilderSampleStatus");
+      const chipsEl = document.getElementById("labBuilderSampleChips");
+      const backBtn = document.getElementById("btnLabSampleBack");
+      if (!bar || !statusEl || !chipsEl || !backBtn) return;
+
+      const matches = builder.sampleMatches || [];
+      if (builder.anchor === null || !builder.conds.length || matches.length === 0) {
+        bar.classList.add("hidden");
+        bar.classList.remove("flex");
+        chipsEl.innerHTML = "";
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.classList.add("flex");
+
+      const pos = builder.activeSamplePos;
+      if (pos >= 0 && pos < matches.length) {
+        const p = builder.ctx.pivots[matches[pos]];
+        statusEl.textContent = `Sample ${pos + 1} / ${matches.length}  •  ${p.time.slice(0, 16)} (${p.price.toFixed(2)})`;
+        backBtn.classList.remove("hidden");
+      } else {
+        statusEl.textContent = `${matches.length} sample match(es) — click Prev/Next or a chip to inspect`;
+        backBtn.classList.add("hidden");
+      }
+
+      chipsEl.innerHTML = "";
+      // Show up to the 12 most recent matches as quick-jump chips (Prev/Next covers ALL matches)
+      const startChip = Math.max(0, matches.length - 12);
+      for (let i = matches.length - 1; i >= startChip; i--) {
+        const p = builder.ctx.pivots[matches[i]];
+        const chip = document.createElement("button");
+        const isActive = i === pos;
+        chip.className = "text-[9px] font-mono px-1.5 py-0.5 rounded border transition " + (
+          isActive
+            ? "bg-amber-500/25 border-amber-400 text-amber-200 font-bold"
+            : "bg-[#1A212B] border-[#2C3745] text-gray-300 hover:border-cyan-400 hover:text-cyan-200"
+        );
+        chip.textContent = `#${i + 1} ${p.time.slice(5, 16)}`;
+        chip.title = `Jump to match #${i + 1} at ${p.time} (${p.price.toFixed(2)})`;
+        chip.addEventListener("click", () => builderSelectSample(i));
+        chipsEl.appendChild(chip);
+      }
+    }
+
     function builderDrawMarkers() {
       if (!builder.series) return;
-      builder.series.setMarkers([]);
-      if (!builder.ctx || builder.anchor === null) return;
-      const pivots = builder.ctx.pivots.slice(Math.max(0, builder.anchor - 40), builder.anchor + 40);
+      if (!builder.ctx || !builder.ctx.pivots || !builder.ctx.pivots.length) {
+        builder.series.setMarkers([]);
+        return;
+      }
+      const allPivots = builder.ctx.pivots;
+      const viewingSample = builder.activeSamplePos >= 0 && builder.activeSamplePos < builder.sampleMatches.length;
+      let focusAnchor = builder.anchor;
+      let selectedSet = new Set(builder.selected);
+      if (viewingSample) {
+        focusAnchor = builder.sampleMatches[builder.activeSamplePos];
+        selectedSet = new Set(builderSampleIndices(focusAnchor));
+      }
+      const start = focusAnchor !== null ? Math.max(0, focusAnchor - 60) : 0;
+      const end = focusAnchor !== null ? Math.min(allPivots.length, focusAnchor + 40) : allPivots.length;
       const marks = [];
-      pivots.forEach((p, i) => {
-        const realIdx = Math.max(0, builder.anchor - 40) + i;
-        const isAnchor = realIdx === builder.anchor;
-        const isPending = builder.pendingRole && p.roles[builder.pendingRole] !== undefined && p.roles[builder.pendingRole] === p.price;
-        const isCond = builder.conds.some(c => p.roles[c.left] === p.price || p.roles[c.right] === p.price);
+      for (let realIdx = start; realIdx < end; realIdx++) {
+        const p = allPivots[realIdx];
+        const isAnchor = realIdx === focusAnchor;
+        const isSelected = selectedSet.has(realIdx);
+        let color, size = 1, text = "";
+        if (viewingSample) {
+          if (isAnchor) { color = "#FFD600"; size = 2; text = "A"; }
+          else if (isSelected) { color = "#00E5FF"; size = 1; }
+          else { color = "#3B4452"; size = 1; }
+        } else {
+          if (isAnchor) { color = "#00E676"; size = 2; text = "A"; }
+          else if (isSelected) { color = "#00E676"; size = 1; }
+          else { color = "#8A94A6"; size = 1; }
+        }
         marks.push({
           time: builderPivotTime(p),
           position: p.type === "high" ? "aboveBar" : "belowBar",
-          color: isAnchor ? "#FFD600" : (isCond ? "#00E676" : "#394B59"),
-          shape: isAnchor ? "circle" : (p.type === "high" ? "arrowDown" : "arrowUp"),
-          size: isAnchor ? 2 : 1,
-          text: "",
+          color,
+          shape: "circle",
+          size,
+          text,
         });
-      });
+      }
+      marks.sort((a, b) => a.time - b.time);
       builder.series.setMarks ? builder.series.setMarks(marks) : builder.series.setMarkers(marks);
     }
 
@@ -3405,14 +4729,18 @@
 
     function builderUpdateMatchInfo() {
       const el = document.getElementById("labBuilderMatchInfo");
-      if (builder.anchor === null || !builder.conds.length) { el.textContent = ""; return; }
+      if (!builder.ctx || builder.anchor === null || !builder.conds.length) {
+        el.textContent = "";
+        builder.sampleMatches = [];
+        builder.activeSamplePos = -1;
+        renderBuilderSamples();
+        return;
+      }
       const anchorP = builder.ctx.pivots[builder.anchor];
-      // client-side preview: how many pivots in the loaded window satisfy all conds?
-      let n = 0;
+      const anchorKind = anchorP.type;
+      const matches = [];
       const conds = builder.conds;
-      builder.ctx.pivots.forEach(p => {
-        // same-kind anchor requirement
-        const anchorKind = builder.ctx.pivots[builder.anchor].type;
+      builder.ctx.pivots.forEach((p, idx) => {
         if (p.type !== anchorKind) return;
         const ok = conds.every(c => {
           const lv = p.roles[c.left], rv = p.roles[c.right];
@@ -3423,11 +4751,15 @@
             case "==": return lv === rv; case "!=": return lv !== rv;
           }
         });
-        if (ok) n++;
+        if (ok) matches.push(idx);
       });
-      el.textContent = `Preview: ${n}/${builder.ctx.pivots.filter(p => p.type === anchorP.type).length} ` +
-        `${anchorP.type === "high" ? "highs (LONG setups)" : "lows (SHORT setups)"} match in window`;
+      builder.sampleMatches = matches;
+      if (builder.activeSamplePos >= matches.length) builder.activeSamplePos = -1;
+      const n = matches.length;
+      const total = builder.ctx.pivots.filter(p => p.type === anchorKind).length;
+      el.textContent = `Preview: ${n}/${total} ${anchorKind === "high" ? "highs (LONG setups)" : "lows (SHORT setups)"} match in window`;
       el.className = "text-[10px] font-mono " + (n > 0 ? "text-emerald-400" : "text-rose-400");
+      renderBuilderSamples();
     }
 
     function builderToEditor() {
@@ -3530,12 +4862,467 @@
         document.getElementById("btnLabSave").disabled = false;
         labFlashStatus("Mirrored both-direction variant moved to the editor — review & SAVE.", true);
       });
+      // Sample match navigator buttons
+      document.getElementById("btnLabSamplePrev").addEventListener("click", () => {
+        if (!builder.sampleMatches.length) return;
+        const nextPos = builder.activeSamplePos === -1 ? builder.sampleMatches.length - 1 : builder.activeSamplePos - 1;
+        builderSelectSample(nextPos);
+      });
+      document.getElementById("btnLabSampleNext").addEventListener("click", () => {
+        if (!builder.sampleMatches.length) return;
+        const nextPos = builder.activeSamplePos === -1 ? 0 : builder.activeSamplePos + 1;
+        builderSelectSample(nextPos);
+      });
+      document.getElementById("btnLabSampleBack").addEventListener("click", builderBackToPattern);
       // double-click a chart swing = move pattern to editor
       const chartEl = document.getElementById("labBuilderChart");
       chartEl.addEventListener("dblclick", () => builderToEditor());
     }
 
+    // -----------------------------------------------------------------
+    // UX ENHANCEMENTS: PERSISTENCE, SIDEBAR TOGGLE, QUICK CHIPS, TOASTS
+    // -----------------------------------------------------------------
+    const UI_STATE_KEY = "echelnet_terminal_ui_v1";
+    const PERSIST_IDS = [
+      "cfgSymbols", "cfgTimeframe", "cfgStartDate", "cfgEndDate", "cfgStrategy",
+      "cfgBalance", "cfgRiskAmount", "cfgRiskType", "cfgRr", "cfgMaxPendingBars",
+      "cfgDirection", "cfgTrendFilter", "cfgTrendWing", "cfgHtfBias", "cfgTrailingSl",
+      "cfgConsolidationFilter", "cfgChopPeriod", "cfgChopMax", "cfgTightSl", "cfgSpreadPts",
+      "setFilesSort",
+      "labOptMethod", "labOptFitness", "labOptPop", "labOptGen", "labOptMut",
+      "labOptTrend", "labOptHtf", "labOptTrendMin", "labOptTrendMax"
+    ];
+
+    function showToast(message, kind = "info") {
+      let stack = document.getElementById("toastStack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "toastStack";
+        stack.className = "fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs pointer-events-none";
+        document.body.appendChild(stack);
+      }
+      const el = document.createElement("div");
+      el.className = `toast-item ${kind === "error" ? "err" : (kind === "ok" ? "ok" : "")}`;
+      el.textContent = message;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function updateActiveFiltersBadge() {
+      const badge = document.getElementById("activeFiltersBadge");
+      if (!badge) return;
+      let count = 0;
+      if (document.getElementById("cfgDirection")?.value !== "Both") count++;
+      if (document.getElementById("cfgTrendFilter")?.value !== "off") count++;
+      if (document.getElementById("cfgHtfBias")?.value !== "off") count++;
+      if (document.getElementById("cfgTrailingSl")?.value !== "off") count++;
+      if (document.getElementById("cfgConsolidationFilter")?.value !== "off") count++;
+      if (document.getElementById("cfgTightSl")?.value !== "auto") count++;
+      if ((document.getElementById("cfgSpreadPts")?.value || "").trim() !== "") count++;
+      if (count > 0) {
+        badge.textContent = `${count} active`;
+        badge.className = "text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60";
+      } else {
+        badge.textContent = "Default";
+        badge.className = "text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C2430] text-gray-400";
+      }
+    }
+
+    function saveUiState() {
+      try {
+        const state = {};
+        PERSIST_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          state[id] = el.type === "checkbox" ? el.checked : el.value;
+        });
+        localStorage.setItem(UI_STATE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function syncSidebarToLab() {
+      const sym = (document.getElementById("cfgSymbols")?.value || "").split(",")[0].trim();
+      const tf = document.getElementById("cfgTimeframe")?.value || "M5";
+      const sd = document.getElementById("cfgStartDate")?.value;
+      const ed = document.getElementById("cfgEndDate")?.value;
+      const labSym = document.getElementById("labOptSymbol");
+      const labTf = document.getElementById("labOptTf");
+      const labTuneSym = document.getElementById("labTuneSymbol");
+      const labTuneTf = document.getElementById("labTuneTf");
+      const labStart = document.getElementById("labOptStart");
+      const labEnd = document.getElementById("labOptEnd");
+      if (labSym && sym) labSym.value = sym;
+      if (labTf && tf !== "All Timeframes") labTf.value = tf;
+      if (labTuneSym && sym) labTuneSym.value = sym;
+      if (labTuneTf && tf !== "All Timeframes") labTuneTf.value = tf;
+      if (labStart && sd) labStart.value = sd;
+      if (labEnd && ed) labEnd.value = ed;
+    }
+
+    function restoreUiState() {
+      try {
+        const raw = localStorage.getItem(UI_STATE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        PERSIST_IDS.forEach(id => {
+          if (!(id in state)) return;
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === "checkbox") el.checked = !!state[id];
+          else el.value = state[id];
+          el.dispatchEvent(new Event("change"));
+        });
+      } catch (e) {}
+    }
+
+    PERSIST_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", () => {
+        saveUiState();
+        updateActiveFiltersBadge();
+        if (["cfgSymbols", "cfgTimeframe", "cfgStartDate", "cfgEndDate"].includes(id)) {
+          syncSidebarToLab();
+        }
+      });
+    });
+
+    document.querySelectorAll(".sym-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const symInput = document.getElementById("cfgSymbols");
+        if (symInput) {
+          symInput.value = btn.dataset.symChip;
+          symInput.dispatchEvent(new Event("change"));
+          showToast(`Selected ${btn.dataset.symChip}`, "ok");
+        }
+      });
+    });
+
+    const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+    const leftSidebar = document.getElementById("leftSidebar");
+    if (btnToggleSidebar && leftSidebar) {
+      btnToggleSidebar.addEventListener("click", () => {
+        leftSidebar.classList.toggle("hidden");
+        setTimeout(() => {
+          if (typeof resizeEquityChart === "function") resizeEquityChart();
+          if (typeof resizePatternChart === "function") resizePatternChart();
+        }, 60);
+      });
+    }
+
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (btnStartBot && !btnStartBot.disabled) {
+          e.preventDefault();
+          btnStartBot.click();
+          showToast("Launching engine...", "info");
+        }
+      }
+    });
+
+    // -----------------------------------------------------------------
+    // .SET PRESET FILES (SAVE / LOAD / IMPORT / EXPORT / DELETE)
+    // -----------------------------------------------------------------
+    const setFilesSelect = document.getElementById("setFilesSelect");
+    const setFilesCountBadge = document.getElementById("setFilesCountBadge");
+    const setFilesSortEl = document.getElementById("setFilesSort");
+    const setFilesFilterEl = document.getElementById("setFilesFilter");
+    let setFilesCache = [];
+
+    const TF_RANK = { M1: 1, M2: 2, M3: 3, M5: 5, M10: 10, M15: 15, M30: 30, H1: 60, H2: 120, H4: 240, H6: 360, H12: 720, D1: 1440, W1: 10080 };
+    const natCmp = (a, b) => String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" });
+    const tfRank = tf => TF_RANK[String(tf || "").toUpperCase()] ?? 99999;
+
+    function formatSetOption(item) {
+      const opt = document.createElement("option");
+      opt.value = item.file;
+      opt.textContent = `${item.name} (${item.strategy || "?"} · ${item.timeframe || "?"})`;
+      const mod = item.mtime ? new Date(item.mtime * 1000).toLocaleString() : "";
+      opt.title = [item.name, item.symbol, item.timeframe, item.strategy, mod].filter(Boolean).join(" · ");
+      return opt;
+    }
+
+    function renderSetFilesOptions(selectFile = null) {
+      if (!setFilesSelect) return;
+      const prevVal = selectFile ?? setFilesSelect.value;
+      const query = (setFilesFilterEl?.value || "").trim().toLowerCase();
+      const sortMode = setFilesSortEl?.value || "name_asc";
+
+      let items = setFilesCache.slice();
+      if (query) {
+        items = items.filter(it =>
+          `${it.name} ${it.symbol} ${it.timeframe} ${it.strategy}`.toLowerCase().includes(query)
+        );
+      }
+
+      items.sort((a, b) => {
+        switch (sortMode) {
+          case "name_desc":
+            return natCmp(b.name, a.name);
+          case "strategy":
+            return natCmp(a.strategy, b.strategy) || natCmp(a.symbol, b.symbol) || (tfRank(a.timeframe) - tfRank(b.timeframe)) || natCmp(a.name, b.name);
+          case "symbol":
+            return natCmp(a.symbol, b.symbol) || (tfRank(a.timeframe) - tfRank(b.timeframe)) || natCmp(a.strategy, b.strategy) || natCmp(a.name, b.name);
+          case "timeframe":
+            return (tfRank(a.timeframe) - tfRank(b.timeframe)) || natCmp(a.strategy, b.strategy) || natCmp(a.symbol, b.symbol) || natCmp(a.name, b.name);
+          case "newest":
+            return (Number(b.mtime) || 0) - (Number(a.mtime) || 0) || natCmp(a.name, b.name);
+          case "oldest":
+            return (Number(a.mtime) || 0) - (Number(b.mtime) || 0) || natCmp(a.name, b.name);
+          case "name_asc":
+          default:
+            return natCmp(a.name, b.name);
+        }
+      });
+
+      setFilesSelect.innerHTML = "";
+      if (setFilesCountBadge) {
+        setFilesCountBadge.textContent = query
+          ? `${items.length}/${setFilesCache.length}`
+          : String(setFilesCache.length);
+      }
+      if (!items.length) {
+        setFilesSelect.innerHTML = query
+          ? '<option value="">No matching .set files</option>'
+          : '<option value="">No .set files yet</option>';
+        return;
+      }
+
+      const groupKeyFn =
+        sortMode === "strategy" ? (it => it.strategy || "Other")
+        : sortMode === "symbol" ? (it => it.symbol || "Multi / Other")
+        : sortMode === "timeframe" ? (it => it.timeframe || "Other")
+        : null;
+
+      if (groupKeyFn) {
+        const groups = new Map();
+        items.forEach(it => {
+          const g = groupKeyFn(it);
+          if (!groups.has(g)) groups.set(g, []);
+          groups.get(g).push(it);
+        });
+        groups.forEach((groupItems, label) => {
+          const og = document.createElement("optgroup");
+          og.label = `${label} (${groupItems.length})`;
+          groupItems.forEach(it => og.appendChild(formatSetOption(it)));
+          setFilesSelect.appendChild(og);
+        });
+      } else {
+        items.forEach(it => setFilesSelect.appendChild(formatSetOption(it)));
+      }
+
+      if (prevVal && items.some(it => it.file === prevVal)) {
+        setFilesSelect.value = prevVal;
+      }
+    }
+
+    setFilesSortEl?.addEventListener("change", () => renderSetFilesOptions());
+    setFilesFilterEl?.addEventListener("input", () => renderSetFilesOptions());
+
+    function collectCurrentSetConfig() {
+      const spreadRaw = (document.getElementById("cfgSpreadPts")?.value || "").trim();
+      return {
+        symbol: (document.getElementById("cfgSymbols")?.value || "Volatility 100 Index").trim(),
+        timeframe: document.getElementById("cfgTimeframe")?.value || "M5",
+        start_date: document.getElementById("cfgStartDate")?.value || "",
+        end_date: document.getElementById("cfgEndDate")?.value || "",
+        strategy: document.getElementById("cfgStrategy")?.value || "Structure2",
+        initial_balance: parseFloat(document.getElementById("cfgBalance")?.value) || 1000.0,
+        risk_amount: parseFloat(document.getElementById("cfgRiskAmount")?.value) || 25.0,
+        risk_type: document.getElementById("cfgRiskType")?.value || "fixed",
+        rr: parseFloat(document.getElementById("cfgRr")?.value) || 2.0,
+        max_pending_bars: parseInt(document.getElementById("cfgMaxPendingBars")?.value, 10) || 96,
+        direction: document.getElementById("cfgDirection")?.value || "Both",
+        trend_filter: getSelectedTrendFilter(),
+        htf_bias: document.getElementById("cfgHtfBias")?.value || "off",
+        trailing_sl: document.getElementById("cfgTrailingSl")?.value || "off",
+        consolidation_filter: getSelectedConsolidationFilter(),
+        allow_tight_sl: document.getElementById("cfgTightSl")?.value || "auto",
+        spread_points: spreadRaw === "" ? null : Math.max(0, parseFloat(spreadRaw) || 0),
+      };
+    }
+
+    function applySetConfigToUi(cfg) {
+      if (!cfg || typeof cfg !== "object") return;
+      const setVal = (id, v) => {
+        if (v === undefined || v === null) return;
+        const el = document.getElementById(id);
+        if (el) { el.value = String(v); el.dispatchEvent(new Event("change")); }
+      };
+      setVal("cfgSymbols", cfg.symbol);
+      setVal("cfgTimeframe", cfg.timeframe);
+      setVal("cfgStartDate", cfg.start_date);
+      setVal("cfgEndDate", cfg.end_date);
+      setVal("cfgStrategy", cfg.strategy);
+      setVal("cfgBalance", cfg.initial_balance);
+      setVal("cfgRiskAmount", cfg.risk_amount);
+      setVal("cfgRiskType", cfg.risk_type);
+      setVal("cfgRr", cfg.rr);
+      setVal("cfgMaxPendingBars", cfg.max_pending_bars);
+      setVal("cfgDirection", cfg.direction);
+      setVal("cfgHtfBias", cfg.htf_bias || "off");
+      setVal("cfgTrailingSl", cfg.trailing_sl);
+      setVal("cfgTightSl", cfg.allow_tight_sl);
+      const spEl = document.getElementById("cfgSpreadPts");
+      if (spEl) {
+        spEl.value = (cfg.spread_points === null || cfg.spread_points === undefined) ? "" : String(cfg.spread_points);
+        spEl.dispatchEvent(new Event("change"));
+      }
+      // Trend filter (presets or custom wing)
+      const tfVal = String(cfg.trend_filter || "off");
+      const tfSel = document.getElementById("cfgTrendFilter");
+      if (tfSel) {
+        const hasPreset = [...tfSel.options].some(o => o.value === tfVal);
+        if (hasPreset) {
+          tfSel.value = tfVal;
+        } else if (tfVal.startsWith("ms_wing")) {
+          tfSel.value = "custom";
+          const wEl = document.getElementById("cfgTrendWing");
+          if (wEl) wEl.value = tfVal.replace("ms_wing", "");
+        } else {
+          tfSel.value = "off";
+        }
+        tfSel.dispatchEvent(new Event("change"));
+      }
+      // Consolidation filter (presets or custom CHOP)
+      const cfVal = String(cfg.consolidation_filter || "off");
+      const cfSel = document.getElementById("cfgConsolidationFilter");
+      if (cfSel) {
+        const hasPreset = [...cfSel.options].some(o => o.value === cfVal);
+        if (hasPreset) {
+          cfSel.value = cfVal;
+        } else if (cfVal.startsWith("chop_")) {
+          const parts = cfVal.split("_");
+          cfSel.value = "custom";
+          if (parts.length >= 3) {
+            const pEl = document.getElementById("cfgChopPeriod");
+            const mEl = document.getElementById("cfgChopMax");
+            if (pEl) pEl.value = parts[1];
+            if (mEl) mEl.value = parts[2];
+          }
+        } else {
+          cfSel.value = "off";
+        }
+        cfSel.dispatchEvent(new Event("change"));
+      }
+      saveUiState();
+      updateActiveFiltersBadge();
+      syncSidebarToLab();
+    }
+
+    async function loadSetFilesList(selectFile = null) {
+      if (!setFilesSelect) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/set-files`);
+        const items = await res.json();
+        setFilesCache = Array.isArray(items) ? items : [];
+        renderSetFilesOptions(selectFile);
+      } catch (e) {}
+    }
+
+    document.getElementById("btnLoadSetFile")?.addEventListener("click", async () => {
+      const file = setFilesSelect?.value;
+      if (!file) { showToast("Select a .set file first", "error"); return; }
+      try {
+        const res = await fetch(`${API_BASE}/api/set-files/load?file=${encodeURIComponent(file)}`);
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || "Failed to load .set", "error"); return; }
+        applySetConfigToUi(data.config);
+        showToast(`Loaded ${file} & applied params`, "ok");
+      } catch (e) { showToast("Load failed: " + e.message, "error"); }
+    });
+
+    document.getElementById("btnSaveSetFile")?.addEventListener("click", async () => {
+      const cfg = collectCurrentSetConfig();
+      const symShort = cfg.symbol.split(",")[0].trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
+      const suggested = `${symShort}_${cfg.timeframe}_${cfg.strategy}`;
+      const name = prompt("Save preset .set filename:", suggested);
+      if (!name) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/set-files/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, config: cfg })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || "Save failed", "error"); return; }
+        await loadSetFilesList(data.file);
+        showToast(`Saved set_files/${data.file}`, "ok");
+      } catch (e) { showToast("Save failed: " + e.message, "error"); }
+    });
+
+    document.getElementById("btnExportSetFile")?.addEventListener("click", async () => {
+      const cfg = collectCurrentSetConfig();
+      const symShort = cfg.symbol.split(",")[0].trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "");
+      const fname = `${symShort}_${cfg.timeframe}_${cfg.strategy}.set`;
+      try {
+        const res = await fetch(`${API_BASE}/api/set-files/save`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: fname, config: cfg })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || "Export failed", "error"); return; }
+        const blob = new Blob([data.text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = data.file;
+        a.click();
+        URL.revokeObjectURL(url);
+        await loadSetFilesList(data.file);
+        showToast(`Exported ${data.file}`, "ok");
+      } catch (e) { showToast("Export failed: " + e.message, "error"); }
+    });
+
+    const setFileInputHidden = document.getElementById("setFileInputHidden");
+    document.getElementById("btnImportSetFile")?.addEventListener("click", () => {
+      if (setFileInputHidden) { setFileInputHidden.value = ""; setFileInputHidden.click(); }
+    });
+    setFileInputHidden?.addEventListener("change", async () => {
+      const file = setFileInputHidden.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const res = await fetch(`${API_BASE}/api/set-files/import`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, text })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || "Import failed", "error"); return; }
+        applySetConfigToUi(data.config);
+        await loadSetFilesList(data.file);
+        showToast(`Imported ${data.file || file.name}`, "ok");
+      } catch (e) { showToast("Import failed: " + e.message, "error"); }
+    });
+
+    document.getElementById("btnDeleteSetFile")?.addEventListener("click", async () => {
+      const file = setFilesSelect?.value;
+      if (!file) return;
+      if (!confirm(`Delete preset '${file}'?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/set-files/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || "Delete failed", "error"); return; }
+        await loadSetFilesList();
+        showToast(`Deleted ${file}`, "info");
+      } catch (e) { showToast("Delete failed: " + e.message, "error"); }
+    });
+
     // Initial setup
+    restoreUiState();
+    updateActiveFiltersBadge();
+    syncSidebarToLab();
+    loadSetFilesList();
     loadSavedBacktestsList();
 
     // Populate the main strategy dropdown with custom strategies at startup
@@ -3543,6 +5330,7 @@
       labState.builtin = data.builtin || [];
       labState.custom = data.custom || [];
       refreshStrategyDropdown();
+      restoreUiState();
     }).catch(() => {});
   </script>
 </body>

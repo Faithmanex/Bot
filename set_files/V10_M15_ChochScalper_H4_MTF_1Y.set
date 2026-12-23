@@ -1,0 +1,26 @@
+; Echelnet Trading Engine Preset (.set)
+; VERIFIED 1-YEAR SYNTHETIC WINNER: Volatility 10 Index M15 | ChochScalper + Causal H4_wing2 Bias
+; Full-year verified (2025-12-22 -> 2026-12-22, real MT5 spread): profitable in BOTH 8m IS and 4m OOS
+symbol=Volatility 10 Index
+timeframe=M15
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=ChochScalper
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=2.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=H4_wing2
+trailing_sl=off
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.close_tol_frac=0.20
+param.eqh_tol_atr=1.2
+param.expiry_bars=24
+param.min_leg_atr=0.30
+param.sl_buffer_atr=0.05
+param.wing=2

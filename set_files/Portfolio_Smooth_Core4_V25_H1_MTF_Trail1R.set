@@ -1,0 +1,31 @@
+; Echelnet Trading Engine Preset (.set)
+; HIGH-SHARPE DIVERSIFIED H1 PORTFOLIO: XAUUSD, BTCUSD, EURUSD, GBPUSD, Volatility 25 Index H1 | MTF_TrendBreakout | trail_1r | RR=5.0
+; 1Y (2025-12-22 -> 2026-12-22, real spreads, Close-only trail_1r): +$1,931 | DD -$402 | Calmar 4.81 | R2d 0.861 | Sharpe 2.15 | WR 45.6%
+; Note: For R2d 0.902 / Calmar 6.63 / Sharpe 2.47, pair with Jump75_M5_MTF_TrendBreakout_1Y.set at $10 risk (jump-slippage caveat applies).
+symbol=XAUUSD, BTCUSD, EURUSD, GBPUSD, Volatility 25 Index
+timeframe=H1
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.chop_max=60.0
+param.htf1=H4
+param.htf1_fast=20
+param.htf1_slow=50
+param.htf2=D1
+param.htf2_fast=10
+param.htf2_slow=30
+param.lookback=15
+param.sl_atr=1.8
+param.sl_mode=atr

@@ -1,0 +1,24 @@
+; Echelnet Trading Engine Preset (.set)
+; Saved: 2026-12-22 14:09:39
+symbol=Volatility 75 Index
+timeframe=M5
+start_date=2026-07-01
+end_date=2026-08-31
+strategy=Structure2
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=ms_wing10
+trailing_sl=off
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+polyorder=10
+window_length=15
+order=11
+param.min_expansion_ratio=0.16397672547044229
+param.ob_retrace_level=0.8828689139336348
+param.sl_fib=0.1398851805832237

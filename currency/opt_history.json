@@ -1,5 +1,848 @@
 [
   {
+    "id": "20261222_172952",
+    "timestamp": "2026-12-22T17:29:52.236848",
+    "symbol": "Volatility 10 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "MTF_TrendBreakout"
+    ],
+    "n_iterations": 40,
+    "start_date": "2026-08-01",
+    "end_date": "2026-12-22",
+    "best": {
+      "polyorder": 5,
+      "window_length": 13,
+      "order": 3,
+      "strategy": "MTF_TrendBreakout",
+      "strategy_params": {
+        "lookback": 11.033634423372154,
+        "sl_atr": 2.0501674105090366,
+        "swing_wing": 4.784445851270746,
+        "sl_buffer_atr": 0.33684345567419294,
+        "chop_max": 64.52182667445322,
+        "htf1_fast": 29.51704158925069,
+        "htf1_slow": 58.23351567355379
+      },
+      "trend_filter": "off",
+      "htf_bias": "M30_wing2",
+      "wins": 0,
+      "losses": 0,
+      "neither": 0,
+      "total_trades": 0,
+      "final_balance": 0,
+      "profit": 0,
+      "win_rate": 0.0,
+      "profit_factor": 0.0,
+      "score": -1000000000.0,
+      "error": "no trade signals"
+    }
+  },
+  {
+    "id": "20261222_152927",
+    "timestamp": "2026-12-22T15:29:27.934277",
+    "symbol": "BTCUSD",
+    "timeframe": "H1",
+    "strategies": [
+      "Builder_E2E_Demo"
+    ],
+    "n_iterations": 40,
+    "start_date": "2025-12-22",
+    "end_date": "2026-12-22",
+    "best": {
+      "polyorder": 5,
+      "window_length": 7,
+      "order": 5,
+      "strategy": "Builder_E2E_Demo",
+      "strategy_params": {
+        "__unused__": 1.0
+      },
+      "trend_filter": "off",
+      "htf_bias": "off",
+      "wins": 0,
+      "losses": 0,
+      "neither": 0,
+      "total_trades": 0,
+      "final_balance": 0,
+      "profit": 0,
+      "win_rate": 0.0,
+      "profit_factor": 0.0,
+      "score": -1000000000.0,
+      "error": "no trade signals"
+    }
+  },
+  {
+    "id": "20261222_140939",
+    "timestamp": "2026-12-22T14:09:39.158420",
+    "symbol": "Volatility 75 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 10,
+      "window_length": 15,
+      "order": 11,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.16397672547044229,
+        "ob_retrace_level": 0.8828689139336348,
+        "sl_fib": 0.1398851805832237
+      },
+      "trend_filter": "ms_wing10",
+      "wins": 24,
+      "losses": 99,
+      "neither": 80,
+      "total_trades": 123,
+      "final_balance": 1525.0,
+      "profit": 525.0,
+      "win_rate": 0.1951,
+      "profit_factor": 1.2121,
+      "score": 1.5,
+      "max_drawdown": 350.0
+    }
+  },
+  {
+    "id": "20261222_140933",
+    "timestamp": "2026-12-22T14:09:33.341118",
+    "symbol": "Volatility 50 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 12,
+      "window_length": 15,
+      "order": 10,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.045773170061900736,
+        "ob_retrace_level": 0.9853802905562572,
+        "sl_fib": 0.3500989009220044
+      },
+      "trend_filter": "ms_wing2",
+      "wins": 9,
+      "losses": 21,
+      "neither": 28,
+      "total_trades": 30,
+      "final_balance": 1600.0,
+      "profit": 600.0,
+      "win_rate": 0.3,
+      "profit_factor": 2.1429,
+      "score": 6.0,
+      "max_drawdown": 100.0
+    }
+  },
+  {
+    "id": "20261222_140926",
+    "timestamp": "2026-12-22T14:09:26.122465",
+    "symbol": "Volatility 25 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 11,
+      "window_length": 17,
+      "order": 3,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 1.0059126073494176,
+        "eqh_tol_atr": 2.0437949621329072,
+        "close_tol_frac": 0.1774287239071486,
+        "min_leg_atr": 0.6579988084237168,
+        "expiry_bars": 34.84202664197733,
+        "sl_buffer_atr": 0.35
+      },
+      "trend_filter": "ms_wing10",
+      "wins": 22,
+      "losses": 29,
+      "neither": 0,
+      "total_trades": 51,
+      "final_balance": 1342.68,
+      "profit": 342.68,
+      "win_rate": 0.4314,
+      "profit_factor": 1.5172,
+      "score": 3.3675,
+      "max_drawdown": 101.76
+    }
+  },
+  {
+    "id": "20261222_140850",
+    "timestamp": "2026-12-22T14:08:50.330101",
+    "symbol": "Volatility 75 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 6,
+      "window_length": 9,
+      "order": 11,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 4.904003277306412,
+        "eqh_tol_atr": 0.4,
+        "close_tol_frac": 0.39104360283259276,
+        "min_leg_atr": 0.9707298053303972,
+        "expiry_bars": 46.552767579766346,
+        "sl_buffer_atr": 0.1348578126128618
+      },
+      "trend_filter": "off",
+      "wins": 12,
+      "losses": 13,
+      "neither": 0,
+      "total_trades": 25,
+      "final_balance": 1267.48,
+      "profit": 267.48,
+      "win_rate": 0.48,
+      "profit_factor": 1.8462,
+      "score": 3.5664,
+      "max_drawdown": 75.0
+    }
+  },
+  {
+    "id": "20261222_140759",
+    "timestamp": "2026-12-22T14:07:59.835346",
+    "symbol": "Volatility 50 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 13,
+      "window_length": 15,
+      "order": 10,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 2.8026103556165074,
+        "eqh_tol_atr": 2.859721432507674,
+        "close_tol_frac": 0.13945844644304736,
+        "min_leg_atr": 1.2,
+        "expiry_bars": 48.13685109034718,
+        "sl_buffer_atr": 0.16053525002818134
+      },
+      "trend_filter": "ms_wing2",
+      "wins": 15,
+      "losses": 15,
+      "neither": 0,
+      "total_trades": 30,
+      "final_balance": 1356.19,
+      "profit": 356.19,
+      "win_rate": 0.5,
+      "profit_factor": 2.0,
+      "score": 4.7491,
+      "max_drawdown": 75.0
+    }
+  },
+  {
+    "id": "20261222_133255",
+    "timestamp": "2026-12-22T13:32:55.521468",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-12",
+    "best": {
+      "polyorder": 14,
+      "window_length": 17,
+      "order": 11,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 5.6975286482075305,
+        "eqh_tol_atr": 1.7532638375606209,
+        "close_tol_frac": 0.2779609994316155,
+        "min_leg_atr": 1.2,
+        "expiry_bars": 16.06710928969566,
+        "sl_buffer_atr": 0.23127269875503054
+      },
+      "trend_filter": "off",
+      "wins": 15,
+      "losses": 14,
+      "neither": 2,
+      "total_trades": 29,
+      "final_balance": 1385.69,
+      "profit": 385.69,
+      "win_rate": 0.5172,
+      "profit_factor": 2.1429,
+      "score": 7.7137,
+      "max_drawdown": 50.0
+    }
+  },
+  {
+    "id": "20261222_132319",
+    "timestamp": "2026-12-22T13:23:19.212807",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 2,
+      "window_length": 5,
+      "order": 14,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 4.0,
+        "eqh_tol_atr": 1.9850942782058083,
+        "close_tol_frac": 0.3381412657615469,
+        "min_leg_atr": 0.36185737413287367,
+        "expiry_bars": 17.095417342594786,
+        "sl_buffer_atr": 0.06564204465003126
+      },
+      "trend_filter": "off",
+      "wins": 38,
+      "losses": 54,
+      "neither": 0,
+      "total_trades": 92,
+      "final_balance": 1508.29,
+      "profit": 508.29,
+      "win_rate": 0.413,
+      "profit_factor": 1.4074,
+      "score": 508.2886,
+      "max_drawdown": 328.97
+    }
+  },
+  {
+    "id": "20261222_131238",
+    "timestamp": "2026-12-22T13:12:38.214734",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 13,
+      "window_length": 15,
+      "order": 5,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.3768420342428912,
+        "ob_retrace_level": 0.8742623348105256,
+        "sl_fib": 0.2632947508822733
+      },
+      "trend_filter": "off",
+      "wins": 65,
+      "losses": 256,
+      "neither": 148,
+      "total_trades": 321,
+      "final_balance": 2725.0,
+      "profit": 1725.0,
+      "win_rate": 0.2025,
+      "profit_factor": 1.2695,
+      "score": 1725.0,
+      "max_drawdown": 525.0
+    }
+  },
+  {
+    "id": "20261222_130908",
+    "timestamp": "2026-12-22T13:09:08.010545",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "ChochScalper"
+    ],
+    "n_iterations": 80,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 10,
+      "window_length": 13,
+      "order": 9,
+      "strategy": "ChochScalper",
+      "strategy_params": {
+        "wing": 3.709031068584819,
+        "eqh_tol_atr": 1.0850527240227228,
+        "close_tol_frac": 0.17736759520270334,
+        "min_leg_atr": 0.2378331094770471,
+        "expiry_bars": 29.18194840465417,
+        "sl_buffer_atr": 0.02276367781091896
+      },
+      "trend_filter": "off",
+      "wins": 20,
+      "losses": 33,
+      "neither": 0,
+      "total_trades": 53,
+      "final_balance": 1158.1,
+      "profit": 158.1,
+      "win_rate": 0.3774,
+      "profit_factor": 1.2121,
+      "score": 158.1033,
+      "max_drawdown": 229.62
+    }
+  },
+  {
+    "id": "20261220_155306",
+    "timestamp": "2026-12-20T15:53:06.571965",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 12,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 13,
+      "window_length": 15,
+      "order": 5,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.34665660420432687,
+        "ob_retrace_level": 0.9442102387547493,
+        "sl_fib": 0.21647343318909407
+      },
+      "wins": 55,
+      "losses": 248,
+      "neither": 169,
+      "total_trades": 303,
+      "final_balance": 1675.0,
+      "profit": 675.0,
+      "win_rate": 0.1815,
+      "profit_factor": 1.1089,
+      "score": 674.9999999999995
+    }
+  },
+  {
+    "id": "20261220_155207",
+    "timestamp": "2026-12-20T15:52:07.557996",
+    "symbol": "Volatility 75 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 13,
+      "window_length": 15,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.4559920980538472,
+        "ob_retrace_level": 0.8840869133419197,
+        "sl_fib": 0.3663982179946509
+      },
+      "wins": 16,
+      "losses": 70,
+      "neither": 75,
+      "total_trades": 86,
+      "final_balance": 1250.0,
+      "profit": 250.0,
+      "win_rate": 0.186,
+      "profit_factor": 1.1429,
+      "score": 250.0
+    }
+  },
+  {
+    "id": "20261220_155145",
+    "timestamp": "2026-12-20T15:51:45.479497",
+    "symbol": "Volatility 75 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 2,
+      "window_length": 7,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.39460979571379723,
+        "ob_retrace_level": 0.9745434079096866,
+        "sl_fib": 0.21952226927090157
+      },
+      "wins": 14,
+      "losses": 61,
+      "neither": 73,
+      "total_trades": 75,
+      "final_balance": 1225.0,
+      "profit": 225.0,
+      "win_rate": 0.1867,
+      "profit_factor": 1.1475,
+      "score": 225.0
+    }
+  },
+  {
+    "id": "20261220_155125",
+    "timestamp": "2026-12-20T15:51:25.149677",
+    "symbol": "Volatility 50 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 8,
+      "window_length": 11,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.16670126610070668,
+        "ob_retrace_level": 0.8500779948228623,
+        "sl_fib": 0.48460268769645226
+      },
+      "wins": 30,
+      "losses": 108,
+      "neither": 85,
+      "total_trades": 138,
+      "final_balance": 2050.0,
+      "profit": 1050.0,
+      "win_rate": 0.2174,
+      "profit_factor": 1.3889,
+      "score": 1050.0
+    }
+  },
+  {
+    "id": "20261220_155104",
+    "timestamp": "2026-12-20T15:51:04.571299",
+    "symbol": "Volatility 50 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 3,
+      "window_length": 11,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.3956814370275795,
+        "ob_retrace_level": 0.5725818541806363,
+        "sl_fib": 0.4699235801974461
+      },
+      "wins": 29,
+      "losses": 101,
+      "neither": 54,
+      "total_trades": 130,
+      "final_balance": 2100.0,
+      "profit": 1100.0,
+      "win_rate": 0.2231,
+      "profit_factor": 1.4356,
+      "score": 1100.000000000001
+    }
+  },
+  {
+    "id": "20261220_155041",
+    "timestamp": "2026-12-20T15:50:41.495482",
+    "symbol": "Volatility 250 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 6,
+      "window_length": 9,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.49012582873791766,
+        "ob_retrace_level": 0.9199504662558771,
+        "sl_fib": 0.4956863409554562
+      },
+      "wins": 14,
+      "losses": 58,
+      "neither": 76,
+      "total_trades": 72,
+      "final_balance": 1300.0,
+      "profit": 300.0,
+      "win_rate": 0.1944,
+      "profit_factor": 1.2069,
+      "score": 300.0
+    }
+  },
+  {
+    "id": "20261220_155020",
+    "timestamp": "2026-12-20T15:50:20.352078",
+    "symbol": "Volatility 25 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 9,
+      "window_length": 11,
+      "order": 14,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.16543739212097242,
+        "ob_retrace_level": 0.8497218564692464,
+        "sl_fib": 0.29210215319815264
+      },
+      "wins": 31,
+      "losses": 106,
+      "neither": 104,
+      "total_trades": 137,
+      "final_balance": 2225.0,
+      "profit": 1225.0,
+      "win_rate": 0.2263,
+      "profit_factor": 1.4623,
+      "score": 1225.0
+    }
+  },
+  {
+    "id": "20261220_154950",
+    "timestamp": "2026-12-20T15:49:50.753324",
+    "symbol": "Volatility 25 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 3,
+      "window_length": 9,
+      "order": 9,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.17077893823299323,
+        "ob_retrace_level": 0.9247340129927375,
+        "sl_fib": 0.4962900422770441
+      },
+      "wins": 48,
+      "losses": 181,
+      "neither": 129,
+      "total_trades": 229,
+      "final_balance": 2475.0,
+      "profit": 1475.0,
+      "win_rate": 0.2096,
+      "profit_factor": 1.326,
+      "score": 1475.0
+    }
+  },
+  {
+    "id": "20261220_154921",
+    "timestamp": "2026-12-20T15:49:21.481537",
+    "symbol": "Volatility 150 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 9,
+      "window_length": 11,
+      "order": 4,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.2794861004624282,
+        "ob_retrace_level": 0.6071595978516007,
+        "sl_fib": 0.2926330643755288
+      },
+      "wins": 9,
+      "losses": 17,
+      "neither": 22,
+      "total_trades": 26,
+      "final_balance": 1700.0,
+      "profit": 700.0,
+      "win_rate": 0.3462,
+      "profit_factor": 2.6471,
+      "score": 700.0
+    }
+  },
+  {
+    "id": "20261220_154835",
+    "timestamp": "2026-12-20T15:48:35.120142",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 5,
+      "window_length": 7,
+      "order": 12,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.11051449794218565,
+        "ob_retrace_level": 0.7024947240236299,
+        "sl_fib": 0.19224341195819394
+      },
+      "wins": 39,
+      "losses": 159,
+      "neither": 88,
+      "total_trades": 198,
+      "final_balance": 1900.0,
+      "profit": 900.0,
+      "win_rate": 0.197,
+      "profit_factor": 1.2264,
+      "score": 899.9999999999995
+    }
+  },
+  {
+    "id": "20261220_154808",
+    "timestamp": "2026-12-20T15:48:08.668847",
+    "symbol": "Volatility 100 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 8,
+      "window_length": 11,
+      "order": 10,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.0018873149110615328,
+        "ob_retrace_level": 0.9902511985006841,
+        "sl_fib": 0.47224386423620157
+      },
+      "wins": 44,
+      "losses": 195,
+      "neither": 158,
+      "total_trades": 239,
+      "final_balance": 1625.0,
+      "profit": 625.0,
+      "win_rate": 0.1841,
+      "profit_factor": 1.1282,
+      "score": 625.0
+    }
+  },
+  {
+    "id": "20261220_154741",
+    "timestamp": "2026-12-20T15:47:41.680850",
+    "symbol": "Volatility 10 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 3,
+      "window_length": 5,
+      "order": 13,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.4617968152306637,
+        "ob_retrace_level": 0.8705394022713979,
+        "sl_fib": 0.19224571180227096
+      },
+      "wins": 21,
+      "losses": 65,
+      "neither": 84,
+      "total_trades": 86,
+      "final_balance": 2000.0,
+      "profit": 1000.0,
+      "win_rate": 0.2442,
+      "profit_factor": 1.6154,
+      "score": 1000.0
+    }
+  },
+  {
+    "id": "20261220_154716",
+    "timestamp": "2026-12-20T15:47:16.659399",
+    "symbol": "Volatility 10 (1s) Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Structure2"
+    ],
+    "n_iterations": 35,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 9,
+      "window_length": 11,
+      "order": 13,
+      "strategy": "Structure2",
+      "strategy_params": {
+        "min_expansion_ratio": 0.09563949394844873,
+        "ob_retrace_level": 0.9281500968485725,
+        "sl_fib": 0.4471919437187768
+      },
+      "wins": 32,
+      "losses": 119,
+      "neither": 122,
+      "total_trades": 151,
+      "final_balance": 2025.0,
+      "profit": 1025.0,
+      "win_rate": 0.2119,
+      "profit_factor": 1.3445,
+      "score": 1025.0
+    }
+  },
+  {
+    "id": "20261220_002652",
+    "timestamp": "2026-12-20T00:26:52.237574",
+    "symbol": "Volatility 100 Index",
+    "timeframe": "M5",
+    "strategies": [
+      "Builder_E2E_Demo"
+    ],
+    "n_iterations": 40,
+    "start_date": "2026-07-01",
+    "end_date": "2026-08-31",
+    "best": {
+      "polyorder": 2,
+      "window_length": 5,
+      "order": 12,
+      "strategy": "Builder_E2E_Demo",
+      "strategy_params": {
+        "retrace_level": 0.6987910098722288,
+        "sl_buffer": 0.23043000181741852
+      },
+      "wins": 23,
+      "losses": 81,
+      "neither": 20,
+      "total_trades": 104,
+      "final_balance": 1850.0,
+      "profit": 850.0,
+      "win_rate": 0.2212,
+      "profit_factor": 1.4198,
+      "score": 850.0
+    }
+  },
+  {
     "id": "20260910_123317",
     "timestamp": "2026-09-10T12:33:17.093464",
     "symbol": "Volatility 100 Index",

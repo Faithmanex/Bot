@@ -1,0 +1,12 @@
+{
+  "name": "Builder_E2E_Demo",
+  "description": "Built from chart builder on Volatility 100 Index M5 (anchor high @ 2026-08-31 20:35:00).",
+  "direction": "long",
+  "params": [],
+  "conditions": [
+    "(high_0 < high_1)",
+    "(low_0 < low_1)"
+  ],
+  "entry": "(high_0 - low_0)",
+  "stop": "(high_0 - low_0)"
+}

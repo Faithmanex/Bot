@@ -53,7 +53,7 @@ MAX_SWING_LOOKBACK = 5  # high_0 .. high_5 / low_0 .. low_5
 BUILTIN_STRATEGY_NAMES = [
     "Structure2", "Structure2_MTF", "Noir", "BreakerBlock", "DoubleTop", "TripleTop",
     "TurtleSoup", "SH_BMS_RTO", "SMS_BMS_RTO", "DiscountPremium", "AMD_MTF",
-    "LuxAlgoSMC", "ChochPullbackRetest",
+    "LuxAlgoSMC", "ChochPullbackRetest", "ChochScalper", "MTF_TrendBreakout",
 ]
 
 BUILTIN_DESCRIPTIONS = {
@@ -63,7 +63,14 @@ BUILTIN_DESCRIPTIONS = {
     "BreakerBlock": "Breaker block short: prior low swept through after a higher high, sized against the breakout leg.",
     "DoubleTop": "Double top short: two swing highs within a tolerance band, entry below the neckline.",
     "TripleTop": "Triple-top style short: same structure as BreakerBlock with a deeper projected entry.",
+    "TurtleSoup": "ICT Turtle Soup: liquidity sweep of a recent swing high/low followed by a sharp rejection back inside the range.",
+    "SH_BMS_RTO": "Stop Hunt → Break of Market Structure → Return to Order Block setup on swing pivots.",
+    "SMS_BMS_RTO": "Shift in Market Structure → Break of Market Structure → Return to Order Block continuation setup.",
+    "DiscountPremium": "Premium/Discount zone model: longs strictly in discount below equilibrium, shorts in premium above equilibrium.",
+    "AMD_MTF": "Accumulation-Manipulation-Distribution multi-timeframe model capturing post-sweep expansion.",
     "ChochPullbackRetest": "Boss pattern: Strong High/Low rejection, CHoCH crossing last HL/LH, entry after pullback close to crossed level, SL beyond Strong extreme, TP Weak Low/High.",
+    "ChochScalper": "Scalp variant of ChochPullbackRetest: reuses the exact Strong High/Low + EQH/EQL + CHoCH + pullback-retest logic with tighter, faster scalp defaults. Params: wing, eqh_tol_atr, close_tol_frac, min_leg_atr, expiry_bars, sl_buffer_atr.",
+    "MTF_TrendBreakout": "Walk-forward verified Multi-Timeframe Trend Breakout: H4+D1 causal Dual-EMA trend alignment + CHOP(14) consolidation guard + Donchian expansion breakout + ATR stop. Designed for H1 with Close-only Trail 1R on Gold, BTC, FX, and Jump indices.",
     "LuxAlgoSMC": "LuxAlgo Smart Money Concepts: BOS/CHoCH on swing (or internal) structure, order-block retest entries, 0.272 stop buffer, liquidity-based take profit. Params: swings_length, lux_ob_retrace_level, sl_buffer_fib, min_sl_units, min_leg_units.",
 }
 
@@ -520,18 +527,15 @@ def chart_context(symbol, timeframe, pivot_settings=None, max_rows=6000, max_piv
         raise StrategyValidationError(
             f"No local history data for {symbol} {timeframe}. Run a backtest first to download it.")
 
-    polyorder, window_length, order = 6, 7, 5
-    if pivot_settings:
-        polyorder = int(pivot_settings.get("polyorder", polyorder))
-        window_length = int(pivot_settings.get("window_length", window_length))
-        order = int(pivot_settings.get("order", order))
+    from currency.settings import normalize_pivot_params
+    raw_po = pivot_settings.get("polyorder", 6) if pivot_settings else 6
+    raw_wl = pivot_settings.get("window_length", 7) if pivot_settings else 7
+    raw_od = pivot_settings.get("order", 5) if pivot_settings else 5
+    polyorder, window_length, order = normalize_pivot_params(raw_po, raw_wl, raw_od)
 
     try:
         from scipy.signal import argrelextrema, savgol_filter
         close = df["Close"].to_numpy(dtype=float)
-        window_length = max(window_length, polyorder + 2)
-        if window_length % 2 == 0:
-            window_length += 1
         smoothed = savgol_filter(close, window_length, polyorder)
         # Causal confirmation delay: pivot at bar t is knowable only at
         # t + order + window_length//2 (savgol + extrema lookahead).
@@ -541,11 +545,17 @@ def chart_context(symbol, timeframe, pivot_settings=None, max_rows=6000, max_piv
         df = df.copy()
         df["smoothed_close"] = smoothed
         n = len(df)
+        idx_str = df.index.astype(str).to_numpy()
         for src, col, price_col in ((highs, "Is_High", "High"), (lows, "Is_Low", "Low")):
-            for i in src:
-                j = i + lag
-                if j < n:
-                    df.loc[df.index[j], col] = df[price_col].iloc[i]
+            vals = np.full(n, np.nan, dtype=np.float64)
+            times = np.full(n, None, dtype=object)
+            if len(src):
+                valid = src[(src + lag) < n]
+                j = valid + lag
+                vals[j] = df[price_col].to_numpy(dtype=np.float64)[valid]
+                times[j] = idx_str[valid]
+            df[col] = vals
+            df[f"{col}_Time"] = times
     except Exception as e:
         raise StrategyValidationError(f"Pivot detection failed: {e}")
 
@@ -567,8 +577,12 @@ def chart_context(symbol, timeframe, pivot_settings=None, max_rows=6000, max_piv
                 roles[f"high_{k}"] = float(hv)
             if pd.notna(lv):
                 roles[f"low_{k}"] = float(lv)
+        # Display marker on the ACTUAL pivot candle (not the lagged confirmation bar)
+        t_col = "Is_High_Time" if is_high else "Is_Low_Time"
+        real_time = str(row[t_col]) if (t_col in row and pd.notna(row[t_col])) else str(idx)
         pivots.append({
-            "time": str(idx),
+            "time": real_time,
+            "confirm_time": str(idx),
             "price": float(row["Is_High"] if is_high else row["Is_Low"]),
             "type": "high" if is_high else ("low" if is_low else "both"),
             "roles": roles,
@@ -649,17 +663,29 @@ def builtin_metadata():
     from currency.modules.param_optimizer import (
         STRATEGY_PARAM_DEFAULTS, STRATEGY_PARAM_BOUNDS, BUILTIN_STRATEGIES,
     )
+    from currency.modules.strategy_registry import (
+        is_market_entry_strategy, uses_savgol_pivots,
+    )
+    extra_choices = {
+        "MTF_TrendBreakout": [
+            {"key": "sl_mode", "default": "atr", "choices": ["atr", "swing", "donchian"]},
+        ],
+    }
     out = []
     for name in BUILTIN_STRATEGIES:
         params = []
         for key, default in STRATEGY_PARAM_DEFAULTS.get(name, {}).items():
             lo, hi = STRATEGY_PARAM_BOUNDS.get(name, {}).get(key, (default, default))
             params.append({"key": key, "default": default, "min": lo, "max": hi})
+        for cp in extra_choices.get(name, []):
+            params.append(cp)
         out.append({
             "name": name,
             "description": BUILTIN_DESCRIPTIONS.get(name, ""),
             "params": params,
             "custom": False,
+            "market_entry": is_market_entry_strategy(name),
+            "uses_savgol": uses_savgol_pivots(name),
         })
     return out
 

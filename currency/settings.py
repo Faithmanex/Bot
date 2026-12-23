@@ -44,6 +44,65 @@ def load_settings(settings_file="settings.json"):
 
     return settings
 
+def normalize_pivot_params(polyorder=6, window_length=7, order=5):
+    """Enforce Savitzky-Golay and argrelextrema invariants:
+    - window_length: odd integer >= 5
+    - polyorder: integer with 1 <= polyorder < window_length
+    - order: integer >= 1
+    """
+    try:
+        wl = int(window_length)
+    except (TypeError, ValueError):
+        wl = 7
+    if wl < 5:
+        wl = 5
+    if wl % 2 == 0:
+        wl += 1
+
+    try:
+        po = int(polyorder)
+    except (TypeError, ValueError):
+        po = 6
+    if po < 1:
+        po = 1
+    if po >= wl:
+        po = max(1, wl - 1)
+
+    try:
+        od = int(order)
+    except (TypeError, ValueError):
+        od = 5
+    if od < 1:
+        od = 1
+
+    return po, wl, od
+
+
+def get_pivot_params(settings, symbol, timeframe=None):
+    """Resolve and validate (polyorder, window_length, order, source_key).
+    Lookup order: '{symbol}_{timeframe}' -> '{symbol}' -> 'SMC_defaults' -> defaults.
+    """
+    source_key = "default"
+    cfg = {}
+    if isinstance(settings, dict):
+        tf_key = f"{symbol}_{timeframe}" if timeframe else None
+        if tf_key and isinstance(settings.get(tf_key), dict):
+            cfg = settings[tf_key]
+            source_key = tf_key
+        elif isinstance(settings.get(symbol), dict):
+            cfg = settings[symbol]
+            source_key = symbol
+        elif isinstance(settings.get("SMC_defaults"), dict):
+            cfg = settings["SMC_defaults"]
+            source_key = "SMC_defaults"
+    po, wl, od = normalize_pivot_params(
+        cfg.get("polyorder", 6),
+        cfg.get("window_length", 7),
+        cfg.get("order", 5),
+    )
+    return po, wl, od, source_key
+
+
 # Constants for directory paths
 HISTORY_DATA_DIR = get_path("history_data")
 BACKTEST_SUMMARY_DIR = get_path("backtest_summary")

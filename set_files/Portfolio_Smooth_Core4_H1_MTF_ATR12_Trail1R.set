@@ -1,0 +1,32 @@
+; Echelnet Trading Engine Preset (.set)
+; WALK-FORWARD GA PLATEAU WINNER (PURE REAL MARKETS, ZERO JUMP RISK)
+; XAUUSD, BTCUSD, EURUSD, GBPUSD H1 | MTF_TrendBreakout | sl_atr=1.20 (broad 1.10-1.25 plateau) | RR=5.0 | trail_1r
+; 1Y (2025-12-22 -> 2026-12-22, real spreads, Close-only trail_1r): +$2,136 | DD -$327 | Calmar 6.52 | R2d 0.953 (TR 0.802 / OOS 0.826) | 4/4 Q (+500/+377/+557/+702)
+; (Peak neighbor sl_atr=1.17: +$2,425 | DD -$319 | Calmar 7.60 | R2d 0.961 | OOS R2d 0.893 | 4/4 Q +526/+421/+725/+754)
+symbol=XAUUSD, BTCUSD, EURUSD, GBPUSD
+timeframe=H1
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.chop_max=60.0
+param.htf1=H4
+param.htf1_fast=20
+param.htf1_slow=50
+param.htf2=D1
+param.htf2_fast=10
+param.htf2_slow=30
+param.lookback=15
+param.sl_atr=1.2
+param.sl_mode=atr

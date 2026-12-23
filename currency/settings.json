@@ -18,11 +18,26 @@
         "polyorder": 8,
         "window_length": 17,
         "order": 12,
-        "best_strategy": "Structure2",
+        "best_strategy": "ChochScalper",
         "strategy_params": {
-            "min_expansion_ratio": 0.3898,
-            "ob_retrace_level": 0.7984,
-            "sl_fib": 0.2506
+            "close_tol_frac": 0.2,
+            "eqh_tol_atr": 1.2,
+            "expiry_bars": 24.0,
+            "min_leg_atr": 0.3,
+            "sl_buffer_atr": 0.05,
+            "wing": 2.0
+        },
+        "trend_filter": "off",
+        "htf_bias": "H4_wing2",
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.2,
+                "eqh_tol_atr": 1.2,
+                "expiry_bars": 24.0,
+                "min_leg_atr": 0.3,
+                "sl_buffer_atr": 0.05,
+                "wing": 2.0
+            }
         }
     },
     "Volatility 50 (1s) Index": {
@@ -36,14 +51,30 @@
         "order": 9
     },
     "Volatility 100 Index": {
-        "polyorder": 14,
-        "window_length": 17,
-        "order": 12,
-        "best_strategy": "OB_Retest_Example",
+        "polyorder": 13,
+        "window_length": 15,
+        "order": 5,
+        "best_strategy": "Structure2",
         "strategy_params": {
-            "min_expansion_ratio": 0.4885,
-            "ob_retrace_level": 0.5333,
-            "sl_fib": 0.4542
+            "min_expansion_ratio": 0.3768,
+            "ob_retrace_level": 0.8743,
+            "sl_fib": 0.2633
+        },
+        "trend_filter": "off",
+        "per_strategy_params": {
+            "Structure2": {
+                "min_expansion_ratio": 0.3768,
+                "ob_retrace_level": 0.8743,
+                "sl_fib": 0.2633
+            },
+            "ChochScalper": {
+                "close_tol_frac": 0.278,
+                "eqh_tol_atr": 1.753,
+                "expiry_bars": 16.067,
+                "min_leg_atr": 1.2,
+                "sl_buffer_atr": 0.231,
+                "wing": 5.698
+            }
         }
     },
     "Volatility 25 (1s) Index": {
@@ -86,20 +117,64 @@
         "best_strategy": "Noir"
     },
     "Volatility 50 Index": {
-        "polyorder": 6,
-        "window_length": 9,
-        "order": 12,
-        "best_strategy": "Structure2",
+        "polyorder": 13,
+        "window_length": 15,
+        "order": 10,
+        "best_strategy": "ChochScalper",
         "strategy_params": {
-            "min_expansion_ratio": 0.3057,
-            "ob_retrace_level": 0.982,
-            "sl_fib": 0.093
+            "close_tol_frac": 0.13945844644304736,
+            "eqh_tol_atr": 2.859721432507674,
+            "expiry_bars": 48.13685109034718,
+            "min_leg_atr": 1.2,
+            "sl_buffer_atr": 0.16053525002818134,
+            "wing": 2.8026103556165074
+        },
+        "trend_filter": "ms_wing2",
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.13945844644304736,
+                "eqh_tol_atr": 2.859721432507674,
+                "expiry_bars": 48.13685109034718,
+                "min_leg_atr": 1.2,
+                "sl_buffer_atr": 0.16053525002818134,
+                "wing": 2.8026103556165074
+            },
+            "Structure2": {
+                "min_expansion_ratio": 0.045773170061900736,
+                "ob_retrace_level": 0.9853802905562572,
+                "sl_fib": 0.3500989009220044
+            }
         }
     },
     "Volatility 75 Index": {
         "polyorder": 6,
-        "window_length": 7,
-        "order": 5
+        "window_length": 9,
+        "order": 11,
+        "best_strategy": "ChochScalper",
+        "trend_filter": "off",
+        "strategy_params": {
+            "close_tol_frac": 0.39104360283259276,
+            "eqh_tol_atr": 0.4,
+            "expiry_bars": 46.552767579766346,
+            "min_leg_atr": 0.9707298053303972,
+            "sl_buffer_atr": 0.1348578126128618,
+            "wing": 4.904003277306412
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.39104360283259276,
+                "eqh_tol_atr": 0.4,
+                "expiry_bars": 46.552767579766346,
+                "min_leg_atr": 0.9707298053303972,
+                "sl_buffer_atr": 0.1348578126128618,
+                "wing": 4.904003277306412
+            },
+            "Structure2": {
+                "min_expansion_ratio": 0.16397672547044229,
+                "ob_retrace_level": 0.8828689139336348,
+                "sl_fib": 0.1398851805832237
+            }
+        }
     },
     "Volatility 250 (1s) Index": {
         "polyorder": 6,
@@ -107,9 +182,29 @@
         "order": 5
     },
     "Volatility 25 Index": {
-        "polyorder": 6,
-        "window_length": 7,
-        "order": 5
+        "polyorder": 11,
+        "window_length": 17,
+        "order": 3,
+        "best_strategy": "ChochScalper",
+        "trend_filter": "ms_wing10",
+        "strategy_params": {
+            "close_tol_frac": 0.1774287239071486,
+            "eqh_tol_atr": 2.0437949621329072,
+            "expiry_bars": 34.84202664197733,
+            "min_leg_atr": 0.6579988084237168,
+            "sl_buffer_atr": 0.35,
+            "wing": 1.0059126073494176
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.1774287239071486,
+                "eqh_tol_atr": 2.0437949621329072,
+                "expiry_bars": 34.84202664197733,
+                "min_leg_atr": 0.6579988084237168,
+                "sl_buffer_atr": 0.35,
+                "wing": 1.0059126073494176
+            }
+        }
     },
     "Volatility 150 (1s) Index": {
         "polyorder": 6,
@@ -124,7 +219,29 @@
     "Volatility 10 (1s) Index": {
         "polyorder": 6,
         "window_length": 7,
-        "order": 5
+        "order": 5,
+        "best_strategy": "MTF_TrendBreakout",
+        "htf_bias": "M30_wing2",
+        "strategy_params": {
+            "lookback": 11.0336,
+            "sl_atr": 2.0502,
+            "swing_wing": 4.7844,
+            "sl_buffer_atr": 0.3368,
+            "chop_max": 64.5218,
+            "htf1_fast": 29.517,
+            "htf1_slow": 58.2335
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "lookback": 11.0336,
+                "sl_atr": 2.0502,
+                "swing_wing": 4.7844,
+                "sl_buffer_atr": 0.3368,
+                "chop_max": 64.5218,
+                "htf1_fast": 29.517,
+                "htf1_slow": 58.2335
+            }
+        }
     },
     "Volatility 100 (1s) Index": {
         "polyorder": 6,
@@ -143,14 +260,30 @@
         }
     },
     "Volatility 100 Index_M5": {
-        "polyorder": 9,
+        "polyorder": 13,
         "window_length": 15,
-        "order": 12,
+        "order": 5,
         "best_strategy": "Structure2",
         "strategy_params": {
-            "min_expansion_ratio": 0.4754,
-            "ob_retrace_level": 0.8513,
-            "sl_fib": 0.1841
+            "min_expansion_ratio": 0.3768,
+            "ob_retrace_level": 0.8743,
+            "sl_fib": 0.2633
+        },
+        "trend_filter": "off",
+        "per_strategy_params": {
+            "Structure2": {
+                "min_expansion_ratio": 0.3768,
+                "ob_retrace_level": 0.8743,
+                "sl_fib": 0.2633
+            },
+            "ChochScalper": {
+                "close_tol_frac": 0.278,
+                "eqh_tol_atr": 1.753,
+                "expiry_bars": 16.067,
+                "min_leg_atr": 1.2,
+                "sl_buffer_atr": 0.231,
+                "wing": 5.698
+            }
         }
     },
     "Volatility 50 Index_M10": {
@@ -165,14 +298,33 @@
         }
     },
     "Volatility 50 Index_M5": {
-        "polyorder": 6,
-        "window_length": 9,
-        "order": 12,
-        "best_strategy": "Structure2",
+        "polyorder": 13,
+        "window_length": 15,
+        "order": 10,
+        "best_strategy": "ChochScalper",
         "strategy_params": {
-            "min_expansion_ratio": 0.3057,
-            "ob_retrace_level": 0.982,
-            "sl_fib": 0.093
+            "close_tol_frac": 0.13945844644304736,
+            "eqh_tol_atr": 2.859721432507674,
+            "expiry_bars": 48.13685109034718,
+            "min_leg_atr": 1.2,
+            "sl_buffer_atr": 0.16053525002818134,
+            "wing": 2.8026103556165074
+        },
+        "trend_filter": "ms_wing2",
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.13945844644304736,
+                "eqh_tol_atr": 2.859721432507674,
+                "expiry_bars": 48.13685109034718,
+                "min_leg_atr": 1.2,
+                "sl_buffer_atr": 0.16053525002818134,
+                "wing": 2.8026103556165074
+            },
+            "Structure2": {
+                "min_expansion_ratio": 0.045773170061900736,
+                "ob_retrace_level": 0.9853802905562572,
+                "sl_fib": 0.3500989009220044
+            }
         }
     },
     "Volatility 10 Index_M10": {
@@ -213,6 +365,383 @@
         },
         "AMD_MTF": {
             "htf": "H1"
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 75 Index_M5": {
+        "polyorder": 6,
+        "window_length": 9,
+        "order": 11,
+        "best_strategy": "ChochScalper",
+        "trend_filter": "off",
+        "strategy_params": {
+            "close_tol_frac": 0.39104360283259276,
+            "eqh_tol_atr": 0.4,
+            "expiry_bars": 46.552767579766346,
+            "min_leg_atr": 0.9707298053303972,
+            "sl_buffer_atr": 0.1348578126128618,
+            "wing": 4.904003277306412
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.39104360283259276,
+                "eqh_tol_atr": 0.4,
+                "expiry_bars": 46.552767579766346,
+                "min_leg_atr": 0.9707298053303972,
+                "sl_buffer_atr": 0.1348578126128618,
+                "wing": 4.904003277306412
+            },
+            "Structure2": {
+                "min_expansion_ratio": 0.16397672547044229,
+                "ob_retrace_level": 0.8828689139336348,
+                "sl_fib": 0.1398851805832237
+            }
+        }
+    },
+    "Volatility 25 Index_M5": {
+        "polyorder": 11,
+        "window_length": 17,
+        "order": 3,
+        "best_strategy": "ChochScalper",
+        "trend_filter": "ms_wing10",
+        "strategy_params": {
+            "close_tol_frac": 0.1774287239071486,
+            "eqh_tol_atr": 2.0437949621329072,
+            "expiry_bars": 34.84202664197733,
+            "min_leg_atr": 0.6579988084237168,
+            "sl_buffer_atr": 0.35,
+            "wing": 1.0059126073494176
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.1774287239071486,
+                "eqh_tol_atr": 2.0437949621329072,
+                "expiry_bars": 34.84202664197733,
+                "min_leg_atr": 0.6579988084237168,
+                "sl_buffer_atr": 0.35,
+                "wing": 1.0059126073494176
+            }
+        }
+    },
+    "XAUUSD": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.8
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.8
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "XAUUSD_H1": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.8
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.8
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "BTCUSD": {
+        "best_strategy": "Builder_E2E_Demo",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "__unused__": 1.0
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.8
+            },
+            "Builder_E2E_Demo": {
+                "__unused__": 1.0
+            }
+        },
+        "polyorder": 5,
+        "window_length": 7,
+        "order": 5
+    },
+    "BTCUSD_H1": {
+        "best_strategy": "Builder_E2E_Demo",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "__unused__": 1.0
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.8
+            },
+            "Builder_E2E_Demo": {
+                "__unused__": 1.0
+            }
+        },
+        "polyorder": 5,
+        "window_length": 7,
+        "order": 5
+    },
+    "Jump 75 Index": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H1",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "H4",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 20.0,
+            "sl_atr": 1.5,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H1",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "H4",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 20.0,
+                "sl_atr": 1.5,
+                "sl_mode": "atr"
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Jump 75 Index_M15": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 0.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "off",
+            "lookback": 20.0,
+            "sl_atr": 1.5
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 0.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "off",
+                "lookback": 20.0,
+                "sl_atr": 1.5
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 10 Index_M15": {
+        "best_strategy": "ChochScalper",
+        "trend_filter": "off",
+        "htf_bias": "H4_wing2",
+        "strategy_params": {
+            "close_tol_frac": 0.2,
+            "eqh_tol_atr": 1.2,
+            "expiry_bars": 24.0,
+            "min_leg_atr": 0.3,
+            "sl_buffer_atr": 0.05,
+            "wing": 2.0
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.2,
+                "eqh_tol_atr": 1.2,
+                "expiry_bars": 24.0,
+                "min_leg_atr": 0.3,
+                "sl_buffer_atr": 0.05,
+                "wing": 2.0
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Step Index": {
+        "best_strategy": "ChochScalper",
+        "trend_filter": "off",
+        "htf_bias": "H1_wing2",
+        "strategy_params": {
+            "close_tol_frac": 0.2,
+            "eqh_tol_atr": 1.2,
+            "expiry_bars": 24.0,
+            "min_leg_atr": 0.3,
+            "sl_buffer_atr": 0.05,
+            "wing": 2.0
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.2,
+                "eqh_tol_atr": 1.2,
+                "expiry_bars": 24.0,
+                "min_leg_atr": 0.3,
+                "sl_buffer_atr": 0.05,
+                "wing": 2.0
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Step Index_M15": {
+        "best_strategy": "ChochScalper",
+        "trend_filter": "off",
+        "htf_bias": "H1_wing2",
+        "strategy_params": {
+            "close_tol_frac": 0.2,
+            "eqh_tol_atr": 1.2,
+            "expiry_bars": 24.0,
+            "min_leg_atr": 0.3,
+            "sl_buffer_atr": 0.05,
+            "wing": 2.0
+        },
+        "per_strategy_params": {
+            "ChochScalper": {
+                "close_tol_frac": 0.2,
+                "eqh_tol_atr": 1.2,
+                "expiry_bars": 24.0,
+                "min_leg_atr": 0.3,
+                "sl_buffer_atr": 0.05,
+                "wing": 2.0
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Jump 75 Index_M5": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H1",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "H4",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 20.0,
+            "sl_atr": 1.5,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H1",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "H4",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 20.0,
+                "sl_atr": 1.5,
+                "sl_mode": "atr"
+            }
+        },
+        "polyorder": 6,
+        "window_length": 7,
+        "order": 5
+    },
+    "Volatility 10 (1s) Index_M5": {
+        "polyorder": 5,
+        "window_length": 13,
+        "order": 3,
+        "best_strategy": "MTF_TrendBreakout",
+        "htf_bias": "M30_wing2",
+        "strategy_params": {
+            "lookback": 11.0336,
+            "sl_atr": 2.0502,
+            "swing_wing": 4.7844,
+            "sl_buffer_atr": 0.3368,
+            "chop_max": 64.5218,
+            "htf1_fast": 29.517,
+            "htf1_slow": 58.2335
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "lookback": 11.0336,
+                "sl_atr": 2.0502,
+                "swing_wing": 4.7844,
+                "sl_buffer_atr": 0.3368,
+                "chop_max": 64.5218,
+                "htf1_fast": 29.517,
+                "htf1_slow": 58.2335
+            }
         }
     }
 }

@@ -237,8 +237,10 @@ def test_optimizer_registration():
         assert po.STRATEGY_PARAM_NDIMS["TestNoirClone"] == 5
         x = po._encode_params(6, 11, 5, "TestNoirClone", ["TestNoirClone"])
         assert len(x) == 3 + 5
-        p, w, o, s, sp = po._decode_params(x, ["TestNoirClone"])
+        p, w, o, s, sp, trend_wing, htf_bias = po._decode_params(x, ["TestNoirClone"])
         assert s == "TestNoirClone"
+        assert trend_wing == 0
+        assert htf_bias == "off"
         assert set(sp.keys()) == {"min_swing_low_ratio", "max_swing_low_ratio",
                                   "min_swing_high_ratio", "max_swing_high_ratio", "sl_mult"}
     finally:
@@ -256,4 +258,7 @@ def test_builtin_metadata_shape():
     for m in meta:
         assert m["custom"] is False
         for p in m["params"]:
-            assert p["min"] <= p["default"] <= p["max"]
+            if "choices" in p:
+                assert p["default"] in p["choices"]
+            else:
+                assert p["min"] <= p["default"] <= p["max"]

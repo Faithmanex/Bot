@@ -304,8 +304,17 @@ def process_symbol(sym, stats):
             log_json({'type': 'reject', 'symbol': sym, 'setup': s['kind'],
                       'dir': dir_, 'reason': f'rr<1 ({rr:.2f})'})
             continue
+        si = mt5.symbol_info(sym)
+        if not si:
+            log_json({'type': 'reject', 'symbol': sym, 'setup': s['kind'],
+                      'dir': dir_, 'reason': 'symbol-info-missing'})
+            continue
         s['sl'] = floor_sl(s['entry'], s['sl'], si, dir_)
         tp, rr = smc.pick_tp(s['entry'], s['sl'], dir_, info['levels'], pip)
+        if tp is None:
+            log_json({'type': 'reject', 'symbol': sym, 'setup': s['kind'],
+                      'dir': dir_, 'reason': 'tp-none-after-floor'})
+            continue
         place_rto_order(sym, s, tp, rr, factors)
 
     # ------- 3) Turtle Soup market order on fresh M5 sweep
@@ -499,9 +508,14 @@ def main():
     time.sleep(2)
     acc = mt5.account_info()
     pos = our_positions()
+    bal = acc.balance if acc else None
+    cur = acc.currency if acc else ''
     lines = []
     lines.append(f'SESSION END {datetime.now()}')
-    lines.append(f'Balance: {acc.balance:.2f} {acc.currency}')
+    if acc:
+        lines.append(f'Balance: {bal:.2f} {cur}')
+    else:
+        lines.append('Balance: unavailable (account_info returned None)')
     lines.append(f'Open positions (ours): {len(pos)}')
     for p in pos:
         lines.append(f'  {p.symbol} {p.type} {p.volume} @ {p.price_open} '
@@ -517,7 +531,7 @@ def main():
     report = '\n'.join(lines)
     with open(LOG_END, 'a', encoding='utf-8') as f:
         f.write(report + '\n')
-    log_json({'type': 'session_end', 'balance': acc.balance,
+    log_json({'type': 'session_end', 'balance': bal,
               'closed_trades': len(ours),
               'realized_pl': sum(d.profit for d in ours)})
     mt5.shutdown()
