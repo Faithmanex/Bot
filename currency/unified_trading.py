@@ -771,6 +771,14 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
         except Exception:
             pass
 
+    risk_type_raw = str(risk_type or "fixed").strip().lower()
+    risk_type_norm = "percentage" if risk_type_raw in ("percentage", "percent", "pct", "%") else "fixed"
+
+    def _calc_trade_risk(cur_balance):
+        if risk_type_norm == "percentage":
+            return max(0.0, float(cur_balance) * (float(risk_amount) / 100.0))
+        return max(0.0, float(risk_amount))
+
     wins, losses, neither = 0, 0, 0
     trend_filtered = 0
     htf_filtered = 0
@@ -978,6 +986,8 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             if len(tp_mask) > 0:
                 tp_mask = tp_mask.copy()
                 tp_mask[0] = False  # fill candle: TP touch order vs fill is unknown
+        trade_risk = _calc_trade_risk(balance)
+        pnl_r = 0.0
         if trailing_sl != "off":
             # Strictly causal bar-by-bar trailing SL simulation:
             # 1) Check open gap past cur_sl first, then SL/TP against cur_sl.
@@ -1048,7 +1058,7 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
                 neither += 1
             else:
                 pnl_r = ((exit_px - entry_price) if is_buy else (entry_price - exit_px)) / max(risk_dist, 1e-12)
-                balance += risk_amount * pnl_r
+                balance += trade_risk * pnl_r
                 if result == "TP" or (result == "TSL" and pnl_r > 0):
                     wins += 1
                 elif result == "SL" or pnl_r < 0:
@@ -1060,7 +1070,8 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             tp_pos = tp_mask.argmax() if tp_mask.any() else len(post_low)
 
             if sl_mask.any() and sl_pos <= tp_pos:
-                balance -= risk_amount
+                pnl_r = -1.0
+                balance -= trade_risk
                 result = "SL"
                 losses += 1
             elif tp_mask.any():
@@ -1068,7 +1079,8 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
                 # not the fixed RR parameter -- strategies that target liquidity
                 # pools have variable RR, and paying fixed RR inflates results.
                 actual_rr = abs(take_profit - entry_price) / max(abs(entry_price - stop_loss), 1e-12)
-                balance += risk_amount * actual_rr
+                pnl_r = actual_rr
+                balance += trade_risk * actual_rr
                 result = "TP"
                 wins += 1
             else:
@@ -1079,6 +1091,11 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
             "Occurrence": occurrence_time, "Entry": entry_price,
             "Stop_Loss": stop_loss, "Take_Profit": take_profit,
             "Result": result, "Balance": balance,
+            "Initial_Balance": float(initial_balance),
+            "Risk_Type": risk_type_norm,
+            "Risk_Amount": float(risk_amount),
+            "Risk_Dollars": round(trade_risk, 4),
+            "Pnl_R": round(pnl_r, 6),
         })
         balance_history.append({"Occurrence": occurrence_time, "Balance": balance})
 
@@ -1095,7 +1112,7 @@ def run_strategy(df, plot_df, RR, initial_balance, risk_amount, risk_type, symbo
 
     if live_trading:
         _reconcile_pending_orders(
-            symbol, desired_pending_patterns, risk_amount, risk_type, balance,
+            symbol, desired_pending_patterns, risk_amount, risk_type_norm, balance,
             allow_tight_sl=allow_tight_sl, spread_points=spread_points,
         )
 

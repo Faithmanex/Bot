@@ -2,12 +2,70 @@
     "EURUSD": {
         "polyorder": 8,
         "window_length": 15,
-        "order": 3
+        "order": 3,
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
+            }
+        }
     },
     "GBPUSD": {
         "polyorder": 6,
         "window_length": 7,
-        "order": 5
+        "order": 5,
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
+            }
+        }
     },
     "Volatility 75 (1s) Index": {
         "polyorder": 6,
@@ -185,15 +243,23 @@
         "polyorder": 11,
         "window_length": 17,
         "order": 3,
-        "best_strategy": "ChochScalper",
-        "trend_filter": "ms_wing10",
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
         "strategy_params": {
-            "close_tol_frac": 0.1774287239071486,
-            "eqh_tol_atr": 2.0437949621329072,
-            "expiry_bars": 34.84202664197733,
-            "min_leg_atr": 0.6579988084237168,
-            "sl_buffer_atr": 0.35,
-            "wing": 1.0059126073494176
+            "lookback": 15.0,
+            "structure_lookback": 50.0,
+            "max_bar_atr": 0.0,
+            "max_breakout_pen_atr": 0.0,
+            "min_trend_bars_frac": 0.0,
+            "sl_atr": 1.8,
+            "sl_mode": "atr",
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0
         },
         "per_strategy_params": {
             "ChochScalper": {
@@ -203,8 +269,25 @@
                 "min_leg_atr": 0.6579988084237168,
                 "sl_buffer_atr": 0.35,
                 "wing": 1.0059126073494176
+            },
+            "MTF_TrendBreakout": {
+                "lookback": 15.0,
+                "structure_lookback": 50.0,
+                "max_bar_atr": 0.0,
+                "max_breakout_pen_atr": 0.0,
+                "min_trend_bars_frac": 0.0,
+                "sl_atr": 1.8,
+                "sl_mode": "atr",
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0
             }
-        }
+        },
+        "htf_bias": "off"
     },
     "Volatility 150 (1s) Index": {
         "polyorder": 6,
@@ -438,7 +521,8 @@
             "htf2_fast": 10.0,
             "htf2_slow": 30.0,
             "lookback": 15.0,
-            "sl_atr": 1.8
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
         },
         "per_strategy_params": {
             "MTF_TrendBreakout": {
@@ -450,7 +534,8 @@
                 "htf2_fast": 10.0,
                 "htf2_slow": 30.0,
                 "lookback": 15.0,
-                "sl_atr": 1.8
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
             }
         },
         "polyorder": 6,
@@ -470,7 +555,8 @@
             "htf2_fast": 10.0,
             "htf2_slow": 30.0,
             "lookback": 15.0,
-            "sl_atr": 1.8
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
         },
         "per_strategy_params": {
             "MTF_TrendBreakout": {
@@ -482,7 +568,8 @@
                 "htf2_fast": 10.0,
                 "htf2_slow": 30.0,
                 "lookback": 15.0,
-                "sl_atr": 1.8
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
             }
         },
         "polyorder": 6,
@@ -490,11 +577,20 @@
         "order": 5
     },
     "BTCUSD": {
-        "best_strategy": "Builder_E2E_Demo",
+        "best_strategy": "MTF_TrendBreakout",
         "trend_filter": "off",
         "htf_bias": "off",
         "strategy_params": {
-            "__unused__": 1.0
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
         },
         "per_strategy_params": {
             "MTF_TrendBreakout": {
@@ -506,7 +602,8 @@
                 "htf2_fast": 10.0,
                 "htf2_slow": 30.0,
                 "lookback": 15.0,
-                "sl_atr": 1.8
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
             },
             "Builder_E2E_Demo": {
                 "__unused__": 1.0
@@ -517,11 +614,20 @@
         "order": 5
     },
     "BTCUSD_H1": {
-        "best_strategy": "Builder_E2E_Demo",
+        "best_strategy": "MTF_TrendBreakout",
         "trend_filter": "off",
         "htf_bias": "off",
         "strategy_params": {
-            "__unused__": 1.0
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
         },
         "per_strategy_params": {
             "MTF_TrendBreakout": {
@@ -533,7 +639,8 @@
                 "htf2_fast": 10.0,
                 "htf2_slow": 30.0,
                 "lookback": 15.0,
-                "sl_atr": 1.8
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
             },
             "Builder_E2E_Demo": {
                 "__unused__": 1.0
@@ -741,6 +848,110 @@
                 "chop_max": 64.5218,
                 "htf1_fast": 29.517,
                 "htf1_slow": 58.2335
+            }
+        }
+    },
+    "Volatility 25 Index_M30": {
+        "polyorder": 11,
+        "window_length": 17,
+        "order": 3,
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "lookback": 15.0,
+            "structure_lookback": 50.0,
+            "max_bar_atr": 0.0,
+            "max_breakout_pen_atr": 0.0,
+            "min_trend_bars_frac": 0.0,
+            "sl_atr": 1.8,
+            "sl_mode": "atr",
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "lookback": 15.0,
+                "structure_lookback": 50.0,
+                "max_bar_atr": 0.0,
+                "max_breakout_pen_atr": 0.0,
+                "min_trend_bars_frac": 0.0,
+                "sl_atr": 1.8,
+                "sl_mode": "atr",
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0
+            }
+        }
+    },
+    "EURUSD_H1": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
+            }
+        }
+    },
+    "GBPUSD_H1": {
+        "best_strategy": "MTF_TrendBreakout",
+        "trend_filter": "off",
+        "htf_bias": "off",
+        "strategy_params": {
+            "chop_max": 60.0,
+            "htf1": "H4",
+            "htf1_fast": 20.0,
+            "htf1_slow": 50.0,
+            "htf2": "D1",
+            "htf2_fast": 10.0,
+            "htf2_slow": 30.0,
+            "lookback": 15.0,
+            "sl_atr": 1.2,
+            "sl_mode": "atr"
+        },
+        "per_strategy_params": {
+            "MTF_TrendBreakout": {
+                "chop_max": 60.0,
+                "htf1": "H4",
+                "htf1_fast": 20.0,
+                "htf1_slow": 50.0,
+                "htf2": "D1",
+                "htf2_fast": 10.0,
+                "htf2_slow": 30.0,
+                "lookback": 15.0,
+                "sl_atr": 1.2,
+                "sl_mode": "atr"
             }
         }
     }

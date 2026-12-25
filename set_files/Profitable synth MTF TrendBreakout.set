@@ -1,0 +1,28 @@
+; Echelnet Trading Engine Preset (.set)
+; Saved: 2026-12-25 13:55:05
+symbol=Volatility 25 Index, Volatility 50 (1s) Index, Volatility 75 Index, Volatility 150 (1s) Index
+timeframe=M30
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000
+risk_amount=25
+risk_type=fixed
+rr=5
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+polyorder=11
+window_length=17
+order=3
+param.close_tol_frac=0.1774287239071486
+param.eqh_tol_atr=2.0437949621329072
+param.expiry_bars=34.84202664197733
+param.min_leg_atr=0.6579988084237168
+param.sl_buffer_atr=0.35
+param.wing=1.0059126073494176

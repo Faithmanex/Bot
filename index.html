@@ -384,8 +384,9 @@
               <input type="number" id="cfgBalance" class="gui-input font-mono" value="1000.0" step="100">
             </div>
             <div class="flex flex-col gap-1">
-              <label for="cfgRiskAmount" class="text-[10px] text-gray-400">Risk Value</label>
-              <input type="number" id="cfgRiskAmount" class="gui-input font-mono" value="25.0" step="5">
+              <label for="cfgRiskAmount" id="cfgRiskAmountLabel" class="text-[10px] text-gray-400">Risk ($)</label>
+              <input type="number" id="cfgRiskAmount" class="gui-input font-mono" value="25.0" step="5" min="0.01">
+              <span id="cfgRiskHint" class="hidden text-[9px] text-cyan-400/90 font-mono leading-tight"></span>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -1020,131 +1021,167 @@
       </div>
 
       <!-- TAB 2: EQUITY GRAPH -->
-      <div id="tabContentEquity" class="hidden flex-1 flex flex-col lg:flex-row p-3.5 gap-3 bg-[#121212]">
+      <div id="tabContentEquity" class="hidden flex-1 flex flex-col lg:flex-row p-3.5 gap-3 bg-[#0D1117] min-h-0">
         <!-- Chart Canvas -->
-        <div class="flex-1 flex flex-col gui-card p-3">
-          <div class="flex items-center justify-between pb-2 border-b border-gray-800 text-xs font-bold text-cyan-400 font-mono uppercase">
-            <span id="equityChartTitle">ACCOUNT EQUITY GROWTH: Volatility 100 Index</span>
-            <span class="text-gray-500 font-sans text-[11px]">Compounding Balance Curve</span>
+        <div class="flex-1 flex flex-col gui-card p-3 gap-2 min-w-0 min-h-0">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#222B37] flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="equityChartTitle" class="text-xs font-bold text-cyan-300 font-mono uppercase truncate">EQUITY CURVE</span>
+              <span id="eqModeSubtitle" class="text-[10px] font-mono text-gray-500 hidden sm:inline"></span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label id="eqShowSinglesWrap" class="hidden items-center gap-1.5 text-[10px] font-mono text-gray-300 cursor-pointer select-none px-2 py-1 rounded bg-[#11161D] border border-[#26303D]">
+                <input type="checkbox" id="eqShowSingles" checked class="accent-cyan-400">
+                <span>Show singles</span>
+              </label>
+              <div class="inline-flex bg-[#11161D] p-0.5 rounded-md border border-[#26303D] text-[10px] font-mono">
+                <button type="button" data-eq-view="single" class="eq-view-btn px-2.5 py-1 rounded font-bold text-cyan-300 bg-[#1F2937] cursor-pointer">Single</button>
+                <button type="button" data-eq-view="combined" class="eq-view-btn px-2.5 py-1 rounded font-medium text-gray-400 hover:text-white cursor-pointer">Combined</button>
+              </div>
+            </div>
           </div>
-          <div id="tvEquityChart" class="flex-1 w-full min-h-[440px] relative"></div>
+
+          <!-- Multi-symbol pills (visible in Combined mode) -->
+          <div id="eqSymbolsBar" class="hidden items-center gap-1.5 flex-wrap pb-1"></div>
+
+          <!-- Main Equity Curve Chart -->
+          <div id="tvEquityChart" class="flex-1 w-full min-h-[340px] relative rounded-md overflow-hidden border border-[#1E2733]"></div>
+
+          <!-- Compact Drawdown % Strip Chart -->
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-[9px] font-mono uppercase tracking-wider text-gray-500 px-0.5">
+              <span>Underwater Drawdown (%)</span>
+              <span id="eqDdPeakHint" class="text-rose-400"></span>
+            </div>
+            <div id="tvDrawdownChart" class="w-full h-[96px] relative rounded-md overflow-hidden border border-[#1E2733]"></div>
+          </div>
         </div>
 
         <!-- Sidebar Quantitative Stats Panel -->
-        <div class="w-full lg:w-[260px] gui-card p-3.5 flex flex-col gap-3 flex-shrink-0">
-          <div class="text-xs font-bold text-cyan-400 tracking-wider uppercase border-b border-gray-800 pb-1.5">
-            TERMINAL METRICS
+        <div class="w-full lg:w-[258px] gui-card p-3 flex flex-col gap-2.5 flex-shrink-0">
+          <div class="flex items-center justify-between border-b border-[#222B37] pb-1.5">
+            <span class="text-[11px] font-bold text-cyan-300 tracking-wider uppercase font-mono">Metrics</span>
+            <span id="eqMetricsScopeBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#1C2430] text-gray-300 border border-[#26303D]">Single</span>
           </div>
 
           <!-- Segmented Filter -->
-          <div class="grid grid-cols-3 gap-1 bg-[#141414] p-0.5 rounded border border-[#2C2C2C] text-center text-xs">
-            <button data-eq-filter="All" class="eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#252525]">ALL</button>
-            <button data-eq-filter="Buys" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white">BUYS</button>
-            <button data-eq-filter="Sells" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white">SELLS</button>
+          <div class="grid grid-cols-3 gap-1 bg-[#11161D] p-0.5 rounded-md border border-[#26303D] text-center text-[10px] font-mono">
+            <button data-eq-filter="All" class="eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#1F2937] cursor-pointer">ALL</button>
+            <button data-eq-filter="Buys" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white cursor-pointer">BUYS</button>
+            <button data-eq-filter="Sells" class="eq-filter py-1 rounded font-medium text-gray-400 hover:text-white cursor-pointer">SELLS</button>
           </div>
 
-          <!-- Metric Cards -->
-          <div class="flex flex-col gap-2.5 text-xs font-mono">
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Net P&amp;L</span>
-              <span id="mPnl" class="text-base font-bold text-emerald-400 font-mono">+$0.00</span>
+          <!-- Metric Cards (compact 2-col grid) -->
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="col-span-2 p-2.5 rounded-md bg-[#11161D] border border-[#26303D] flex items-baseline justify-between gap-2">
+              <span class="text-[10px] uppercase text-gray-400">Net P&amp;L</span>
+              <span id="mPnl" class="text-lg font-bold text-emerald-400">+$0.00</span>
             </div>
 
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Win Rate</span>
-              <span id="mWinRate" class="text-base font-bold text-cyan-300 font-mono">0.0%</span>
+            <div class="p-2 rounded-md bg-[#11161D] border border-[#26303D]">
+              <span class="text-[9px] uppercase text-gray-500 block">Win Rate</span>
+              <span id="mWinRate" class="text-sm font-bold text-cyan-300">0.0%</span>
             </div>
 
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Profit Factor</span>
-              <span id="mProfitFactor" class="text-base font-bold text-amber-400 font-mono">0.00</span>
+            <div class="p-2 rounded-md bg-[#11161D] border border-[#26303D]">
+              <span class="text-[9px] uppercase text-gray-500 block">Profit Factor</span>
+              <span id="mProfitFactor" class="text-sm font-bold text-amber-400">0.00</span>
             </div>
 
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Total Trades</span>
-              <span id="mTotalTrades" class="text-base font-bold text-white font-mono">0</span>
-              <span id="mWinLoss" class="text-[10px] text-gray-400 block mt-0.5">0W &bull; 0L &bull; 0 Neither</span>
+            <div class="p-2 rounded-md bg-[#11161D] border border-[#26303D]">
+              <span class="text-[9px] uppercase text-gray-500 block">Calmar</span>
+              <span id="mCalmar" class="text-sm font-bold text-emerald-300">0.00</span>
             </div>
 
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Max Drawdown</span>
-              <span id="mDrawdown" class="text-base font-bold text-rose-400 font-mono">0.0%</span>
-              <span id="mDrawdownAmt" class="text-[10px] text-rose-500 block mt-0.5">-$0.00</span>
+            <div class="p-2 rounded-md bg-[#11161D] border border-[#26303D]">
+              <span class="text-[9px] uppercase text-gray-500 block">Linearity R&sup2;</span>
+              <span id="mR2" class="text-sm font-bold text-cyan-300">0.000</span>
             </div>
 
-            <div class="p-2 rounded bg-[#141414] border border-[#2C2C2C]">
-              <span class="text-[10px] uppercase text-gray-400 block">Final Balance</span>
-              <span id="mFinalBalance" class="text-base font-bold text-white font-mono">$1,000.00</span>
+            <div class="col-span-2 p-2 rounded-md bg-[#11161D] border border-[#26303D] flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[9px] uppercase text-gray-500 block">Trades</span>
+                <span id="mTotalTrades" class="text-sm font-bold text-white">0</span>
+              </div>
+              <span id="mWinLoss" class="text-[10px] text-gray-400 text-right">0W &bull; 0L &bull; 0N</span>
             </div>
+
+            <div class="col-span-2 p-2 rounded-md bg-[#11161D] border border-[#26303D] flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[9px] uppercase text-gray-500 block">Max Drawdown</span>
+                <span id="mDrawdown" class="text-sm font-bold text-rose-400">0.0%</span>
+              </div>
+              <span id="mDrawdownAmt" class="text-xs font-semibold text-rose-400">-$0.00</span>
+            </div>
+
+            <div class="col-span-2 p-2 rounded-md bg-[#11161D] border border-[#26303D] flex items-baseline justify-between gap-2">
+              <span class="text-[9px] uppercase text-gray-500">Final Balance</span>
+              <span id="mFinalBalance" class="text-sm font-bold text-white">$1,000.00</span>
+            </div>
+          </div>
+
+          <!-- Per-symbol breakdown table (shown in Combined mode) -->
+          <div id="eqBreakdownWrap" class="hidden flex-col gap-1 border-t border-[#222B37] pt-2 mt-0.5 flex-1 min-h-0 overflow-y-auto custom-scroll">
+            <span class="text-[9px] font-mono uppercase tracking-wider text-gray-500">By Symbol</span>
+            <div id="eqBreakdownRows" class="flex flex-col gap-1 text-[10px] font-mono"></div>
           </div>
         </div>
       </div>
 
-      <!-- TAB 3: PATTERN CHARTS (VIEW TRADES ONE BY ONE WITH VERTICAL LINES!) -->
-      <div id="tabContentPatterns" class="hidden flex-1 flex flex-col p-3.5 gap-3 bg-[#121212]">
-        <!-- Top Trade Selector Bar -->
-        <div class="gui-card p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-cyan-400">Select Trade Setup:</span>
-            <select id="patternTradeSelect" class="gui-input text-xs font-mono min-w-[280px] max-w-full text-white cursor-pointer">
-              <option value="">-- Choose Trade Setup --</option>
+      <!-- TAB 3: PATTERN CHARTS (DECLUTTERED TRADE INSPECTOR) -->
+      <div id="tabContentPatterns" class="hidden flex-1 flex flex-col p-3 gap-2 bg-[#0D1117] min-h-0">
+        <!-- Compact Single-Row Selector Bar -->
+        <div class="gui-card px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <select id="patternTradeSelect" aria-label="Select trade setup" class="gui-input text-[11px] font-mono min-w-[230px] max-w-full text-white cursor-pointer flex-1">
+              <option value="">-- Choose Trade --</option>
             </select>
-
-            <span class="text-xs font-bold text-cyan-400 ml-2">Filter:</span>
-            <select id="patternFilterSelect" class="gui-input text-xs font-mono cursor-pointer">
+            <select id="patternFilterSelect" aria-label="Filter trades" class="gui-input text-[11px] font-mono cursor-pointer">
               <option value="All" selected>All</option>
               <option value="Buys">Buys</option>
               <option value="Sells">Sells</option>
-              <option value="Profits">Profits (TP)</option>
-              <option value="Losses">Losses (SL)</option>
+              <option value="Profits">Wins</option>
+              <option value="Losses">Losses</option>
             </select>
           </div>
-
-          <div class="flex items-center gap-2 text-xs">
-            <button id="btnPrevTrade" class="action-btn py-1 px-3" title="Previous trade">
-              &#9664; PREV
-            </button>
-            <button id="btnNextTrade" class="action-btn py-1 px-3" title="Next trade">
-              NEXT &#9654;
-            </button>
-            <span class="text-[11px] text-gray-400 font-sans ml-2">&larr; &rarr; keys to navigate</span>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button id="btnPrevTrade" class="preset-btn py-1 px-2.5 text-[10px]" title="Previous trade (Left arrow)">&#9664; Prev</button>
+            <button id="btnNextTrade" class="preset-btn py-1 px-2.5 text-[10px]" title="Next trade (Right arrow)">Next &#9654;</button>
           </div>
         </div>
 
-        <!-- Selected Trade Details Banner Pill -->
-        <div id="patternTradeBanner" class="px-3 py-2 rounded bg-[#1A1A1A] border border-[#2C2C2C] flex flex-wrap items-center justify-between text-xs font-mono text-gray-300">
-          <div class="flex items-center gap-3">
-            <span id="ptbIndex" class="font-bold text-white">Trade #--</span>
-            <span id="ptbTime" class="text-gray-400">Time: --</span>
-            <span id="ptbType" class="text-cyan-300 font-bold">TYPE: --</span>
-            <span id="ptbEntry" class="text-white">Entry: --</span>
-            <span id="ptbSl" class="text-rose-400">SL: --</span>
-            <span id="ptbTp" class="text-emerald-400">TP: --</span>
+        <!-- Clean Scannable Trade Summary Pill (Swings tucked neatly inside toggle) -->
+        <div id="patternTradeBanner" class="px-3 py-1.5 rounded-md bg-[#11161D] border border-[#26303D] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-gray-300">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="ptbIndex" class="font-bold text-white">#--</span>
+            <span id="ptbType" class="px-1.5 py-0.5 rounded bg-[#1C2430] text-cyan-300 text-[10px] font-bold">--</span>
+            <span id="ptbResult" class="font-bold">--</span>
+            <span id="ptbBalance" class="text-gray-200 font-semibold">--</span>
+            <span id="ptbTime" class="text-gray-500 text-[10px]">--</span>
           </div>
-          <div class="flex items-center gap-3">
-            <span id="ptbResult" class="font-bold">Result: --</span>
-            <span id="ptbBalance" class="text-white font-bold">Balance: --</span>
-          </div>
-          <div class="w-full flex items-center gap-2 mt-1.5 pt-1.5 border-t border-gray-800 text-[11px]">
-            <span id="ptbSwings" class="text-gray-400">Cause Swings: --</span>
+          <div class="flex items-center gap-2.5 text-[10px] flex-wrap">
+            <span id="ptbEntry" class="text-gray-300">E --</span>
+            <span id="ptbSl" class="text-rose-400">SL --</span>
+            <span id="ptbTp" class="text-emerald-400">TP --</span>
+            <details id="ptbSwingsToggle" class="inline-block">
+              <summary class="cursor-pointer select-none px-1.5 py-0.5 rounded bg-[#1C2430] border border-[#2E3A4B] text-[10px] text-cyan-300 hover:border-cyan-500">Swings</summary>
+              <div id="ptbSwings" class="mt-1.5 text-[10px] text-gray-400"></div>
+            </details>
           </div>
         </div>
 
-        <!-- Candlestick Trade Plot Canvas (Lightweight Charts + Vertical Line Canvas Overlay) -->
-        <div class="flex-1 gui-card p-3 flex flex-col relative min-h-[420px]">
-          <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-gray-800 text-xs font-bold text-cyan-400 font-mono">
-            <div class="flex items-center gap-2">
-              <span>CANDLESTICK TRADE PLOT</span>
-              <span class="text-[10px] text-gray-500 font-mono">(Vertical lines &amp; Swing Points)</span>
-            </div>
-            <div class="flex items-center gap-3 text-[11px] font-sans text-gray-400">
-              <span class="text-rose-400 font-mono font-bold">&#10005; Swing High</span>
-              <span class="text-emerald-400 font-mono font-bold">&#10005; Swing Low</span>
-              <span class="text-amber-400 font-mono">&#9474; Start</span>
-              <span class="text-cyan-400 font-mono">&#9474; Entry</span>
-              <span class="text-emerald-400 font-mono">&#9474; Exit (TP)</span>
-              <span class="text-rose-400 font-mono">&#9474; Exit (SL)</span>
-              <button id="btnPatternZoomFit" class="text-xs text-gray-300 hover:text-white px-2 py-0.5 bg-gray-800 rounded ml-2">Fit Zoom</button>
+        <!-- Candlestick Trade Plot Canvas -->
+        <div class="flex-1 gui-card p-2.5 flex flex-col relative min-h-[420px]">
+          <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-[#222B37] whitespace-nowrap overflow-x-auto custom-scroll">
+            <span class="text-[11px] font-bold text-cyan-300 font-mono uppercase tracking-wider flex-shrink-0">Trade Plot</span>
+            <div class="flex items-center gap-2.5 text-[10px] font-mono text-gray-400 flex-shrink-0">
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>High</span>
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Low</span>
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Start</span>
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Entry</span>
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>TP</span>
+              <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>SL</span>
+              <button id="btnPatternZoomFit" class="preset-btn py-0.5 px-2 text-[10px]">Fit</button>
             </div>
           </div>
           <div class="relative flex-1 w-full h-full min-h-[380px]">
@@ -1468,10 +1505,15 @@
       }
     });
 
+    let activeBacktestRunId = null;
+
     async function pollLogs() {
       try {
-        const res = await fetch(`${API_BASE}/api/backtest-logs?since=${nextLogIndex}`);
+        const res = await fetch(`${API_BASE}/api/backtest-logs?since=${nextLogIndex}&_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
+        if (activeBacktestRunId !== null && data.runId !== undefined && data.runId !== activeBacktestRunId) {
+          return;
+        }
         if (data.logs && data.logs.length > 0) {
           appendTerminalLogsBatch(data.logs);
           nextLogIndex = data.nextIndex;
@@ -1488,14 +1530,25 @@
           engineStatusBadge.textContent = "COMPLETED";
           engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700";
 
+          backtestDetailCache.clear();
           await loadSavedBacktestsList(false);
           if (data.result && data.result.file) {
             savedBacktestsSelect.value = data.result.file;
-            await loadBacktestDetail(data.result.file);
+            await loadBacktestDetail(data.result.file, true);
           } else if (backtestsList.length > 0) {
             const firstWithData = backtestsList.find(b => (b.candles || 0) > 0) || backtestsList[0];
             savedBacktestsSelect.value = firstWithData.file;
-            await loadBacktestDetail(firstWithData.file);
+            await loadBacktestDetail(firstWithData.file, true);
+          }
+          // Auto-switch to Combined view when multiple symbols exist on the run's timeframe
+          const runTf = document.getElementById("cfgTimeframe")?.value || currentBacktest?.timeframe;
+          const runSyms = (document.getElementById("cfgSymbols")?.value || "").split(",").map(s => s.trim()).filter(Boolean);
+          const sameTfFiles = backtestsList.filter(b => b.timeframe === runTf && runSyms.includes(b.symbol)).map(b => b.file);
+          if (sameTfFiles.length >= 2) {
+            eqSelectedFiles = new Set(sameTfFiles);
+            await setEqViewMode("combined");
+          } else {
+            await setEqViewMode("single");
           }
           setTab("equity");
         } else if (data.status === "error") {
@@ -1607,7 +1660,10 @@
       logBuffer = [];
       terminalLogArea.innerHTML = "";
       nextLogIndex = 0;
+      activeBacktestRunId = null;
       currentBacktest = null;
+      backtestDetailCache.clear();
+      if (logPollTimer) { clearInterval(logPollTimer); logPollTimer = null; }
       if (typeof eqSeries !== "undefined" && eqSeries) eqSeries.setData([]);
       setTab("console");
 
@@ -1615,6 +1671,7 @@
         const res = await fetch(`${API_BASE}/api/run-backtest`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          cache: "no-store",
           body: JSON.stringify({
             mode, symbols, timeframe, start_date: startDate, end_date: endDate,
             strategy, initial_balance: balance, risk_amount: riskAmount,
@@ -1623,6 +1680,9 @@
           })
         });
         const data = await res.json();
+        activeBacktestRunId = (data.runId !== undefined) ? data.runId : null;
+        engineStatusBadge.textContent = "RUNNING";
+        engineStatusBadge.className = "text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-700 animate-pulse";
         appendTerminalLog(`[INFO] Bot request dispatched: ${data.message || "OK"}`);
         if (logPollTimer) clearInterval(logPollTimer);
         logPollTimer = setInterval(pollLogs, 300);
@@ -1657,7 +1717,7 @@
 
     async function loadSavedBacktestsList(autoLoad = true) {
       try {
-        const res = await fetch(`${API_BASE}/api/backtests`);
+        const res = await fetch(`${API_BASE}/api/backtests?_t=${Date.now()}`, { cache: "no-store" });
         backtestsList = await res.json();
         savedBacktestsSelect.innerHTML = "";
 
@@ -1702,6 +1762,8 @@
         if (!res.ok) { appendTerminalLog(`[ERROR] ${data.error || "Delete failed"}`); return; }
         appendTerminalLog(`[INFO] Deleted backtest: ${file}`);
         currentBacktest = null;
+        backtestDetailCache.delete(file);
+        eqSelectedFiles.delete(file);
         await loadSavedBacktestsList();
       } catch (err) {
         appendTerminalLog(`[ERROR] Delete failed: ${err}`);
@@ -1721,6 +1783,8 @@
         const extra = data.locked && data.locked.length ? ` (locked: ${data.locked.join(", ")})` : "";
         appendTerminalLog(`[INFO] Deleted ${data.deleted} backtest file(s)${extra}.`);
         currentBacktest = null;
+        backtestDetailCache.clear();
+        eqSelectedFiles.clear();
         await loadSavedBacktestsList();
       } catch (err) {
         appendTerminalLog(`[ERROR] Delete all failed: ${err}`);
@@ -1728,16 +1792,24 @@
     });
 
     let backtestDetailReqId = 0;
+    const backtestDetailCache = new Map();
 
-    async function loadBacktestDetail(filename) {
+    async function fetchBacktestDetailCached(filename, forceRefresh = false) {
+      if (!forceRefresh && backtestDetailCache.has(filename)) return backtestDetailCache.get(filename);
+      const res = await fetch(`${API_BASE}/api/backtest-detail?file=${encodeURIComponent(filename)}&_t=${Date.now()}`, { cache: "no-store" });
+      const detail = await res.json();
+      if (!detail.error) backtestDetailCache.set(filename, detail);
+      return detail;
+    }
+
+    async function loadBacktestDetail(filename, forceRefresh = false) {
       const reqId = ++backtestDetailReqId;
       currentBacktest = null;
       if (typeof eqSeries !== "undefined" && eqSeries) eqSeries.setData([]);
       const eqTitle = document.getElementById("equityChartTitle");
-      if (eqTitle) eqTitle.textContent = `LOADING EQUITY CURVE: ${filename}...`;
+      if (eqTitle && eqViewMode === "single") eqTitle.textContent = `LOADING: ${filename}...`;
       try {
-        const res = await fetch(`${API_BASE}/api/backtest-detail?file=${encodeURIComponent(filename)}`);
-        const detail = await res.json();
+        const detail = await fetchBacktestDetailCached(filename, forceRefresh);
         if (reqId !== backtestDetailReqId) return;
         if (detail.error) {
           showToast(detail.error, "error");
@@ -1748,6 +1820,7 @@
         allTradesList = currentBacktest.trades || [];
         filteredTradesList = [...allTradesList];
 
+        renderEqSymbolsBar();
         updateMetricsSidebar();
         populatePatternTradesDropdown();
         renderEquityChart();
@@ -1757,7 +1830,9 @@
         }
         initReplayEngineData();
 
-        if (eqTitle) eqTitle.textContent = `ACCOUNT EQUITY GROWTH: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+        if (eqTitle && eqViewMode === "single") {
+          eqTitle.textContent = `${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+        }
         document.getElementById("replayChartTitle").textContent = `LIVE REPLAY: ${currentBacktest.symbol} (${currentBacktest.timeframe})`;
       } catch (err) {
         console.error("Failed loading backtest detail:", err);
@@ -1943,98 +2018,57 @@
     let eqChart = null;
     let eqSeries = null;
     let eqFilterMode = "All";
+    let eqViewMode = "single"; // "single" | "combined"
+    let eqSelectedFiles = new Set();
+    let eqShowSingles = true;
+    let eqBaselineLine = null;
+    let eqOverlaySeries = [];
+    let ddChart = null;
+    let ddSeries = null;
+    const EQ_PALETTE = ["#38BDF8", "#A78BFA", "#F59E0B", "#FB7185", "#34D399", "#F472B6", "#FBBF24", "#60A5FA"];
 
-    function initEquityChart() {
-      const container = document.getElementById("tvEquityChart");
-      if (eqChart) eqChart.remove();
-
-      eqChart = LightweightCharts.createChart(container, {
-        layout: {
-          background: { type: 'solid', color: '#121212' },
-          textColor: '#EEEEEE',
-          fontSize: 10,
-          fontFamily: "'Segoe UI', sans-serif",
-        },
-        grid: {
-          vertLines: { color: '#1A1A1A' },
-          horzLines: { color: '#1A1A1A' },
-        },
-        rightPriceScale: {
-          borderColor: '#2C2C2C',
-          scaleMargins: { top: 0.1, bottom: 0.1 },
-        },
-        timeScale: {
-          borderColor: '#2C2C2C',
-          timeVisible: true,
-          secondsVisible: false,
-          rightOffset: 12,
-        },
-        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-      });
-
-      eqSeries = eqChart.addAreaSeries({
-        topColor: 'rgba(0, 230, 118, 0.35)',
-        bottomColor: 'rgba(0, 230, 118, 0.0)',
-        lineColor: '#00E676',
-        lineWidth: 2,
-        crosshairMarkerVisible: true,
-      });
-
-      new ResizeObserver(() => resizeEquityChart()).observe(container);
+    function isTradeWin(t) {
+      const pnl = Number(t.pnl) || 0;
+      return t.result === "TP" || (t.result === "TSL" && pnl > 1e-6);
+    }
+    function isTradeLoss(t) {
+      const pnl = Number(t.pnl) || 0;
+      return t.result === "SL" || (t.result === "TSL" && pnl < -1e-6);
     }
 
-    function resizeEquityChart() {
-      if (eqChart) {
-        const c = document.getElementById("tvEquityChart");
-        eqChart.resize(c.clientWidth, c.clientHeight);
-      }
-    }
-
-    function getFilteredEquityData() {
-      if (!currentBacktest) return null;
-
-      const baseMetrics = currentBacktest.metrics || {};
-      const initialBalance = Number(baseMetrics.initialBalance ?? 1000);
-
-      if (eqFilterMode === "All") {
-        return {
-          equityCurve: currentBacktest.equityCurve || [],
-          metrics: baseMetrics,
-          initialBalance,
-        };
-      }
-
+    function filterTradesByDir(trades) {
+      if (eqFilterMode === "All") return trades;
       const wantBuys = eqFilterMode === "Buys";
-      const trades = (currentBacktest.trades || []).filter(t => {
+      return trades.filter(t => {
         const type = (t.type || "").toUpperCase();
         if (type === "BUY") return wantBuys;
         if (type === "SELL") return !wantBuys;
         return wantBuys ? t.sl < t.entry : t.sl > t.entry;
       });
+    }
 
+    function computeCurveFromTrades(trades, initialBalance = 1000, riskOpts = null) {
       const round2 = v => Math.round(v * 100) / 100;
       const equityCurve = [];
       let bal = initialBalance;
       let peak = initialBalance;
-      let maxDd = 0;
-      let maxDdPct = 0;
-      let grossProfit = 0;
-      let grossLoss = 0;
-      let wins = 0;
-      let losses = 0;
-      let pending = 0;
+      let maxDd = 0, maxDdPct = 0;
+      let grossProfit = 0, grossLoss = 0;
+      let wins = 0, losses = 0, pending = 0;
+      const compoundPct = Boolean(
+        riskOpts && riskOpts.riskType === "percentage" &&
+        Number.isFinite(Number(riskOpts.riskAmount)) && Number(riskOpts.riskAmount) > 0
+      );
+      const pctRate = compoundPct ? (Number(riskOpts.riskAmount) / 100) : 0;
 
       if (trades.length > 0) {
-        equityCurve.push({
-          time: trades[0].time,
-          balance: round2(initialBalance),
-          drawdown: 0,
-          drawdownPct: 0,
-        });
+        equityCurve.push({ time: trades[0].time, balance: round2(initialBalance), drawdown: 0, drawdownPct: 0 });
       }
-
       for (const t of trades) {
-        const pnl = Number(t.pnl) || 0;
+        let pnl = Number(t.pnl) || 0;
+        if (compoundPct && t.pnlR !== undefined && t.pnlR !== null && Number.isFinite(Number(t.pnlR))) {
+          pnl = Math.max(0, bal) * pctRate * Number(t.pnlR);
+        }
         bal += pnl;
         if (pnl > 0) grossProfit += pnl;
         else if (pnl < 0) grossLoss += Math.abs(pnl);
@@ -2045,22 +2079,36 @@
         if (dd > maxDd) maxDd = dd;
         if (ddPct > maxDdPct) maxDdPct = ddPct;
 
-        if (t.result === "TP") wins += 1;
-        else if (t.result === "SL") losses += 1;
-        else if (t.result === "Pending") pending += 1;
+        if (isTradeWin(t)) wins += 1;
+        else if (isTradeLoss(t)) losses += 1;
+        else pending += 1;
 
-        equityCurve.push({
-          time: t.time,
-          balance: round2(bal),
-          drawdown: round2(dd),
-          drawdownPct: round2(ddPct),
-        });
+        equityCurve.push({ time: t.time, balance: round2(bal), drawdown: round2(dd), drawdownPct: round2(ddPct) });
+      }
+
+      // OLS linearity R^2 (signed: negative if slope < 0)
+      let r2 = 0;
+      if (equityCurve.length > 2) {
+        const n = equityCurve.length;
+        const ys = equityCurve.map(p => p.balance);
+        const mx = (n - 1) / 2;
+        const my = ys.reduce((a, b) => a + b, 0) / n;
+        let num = 0, dx2 = 0, dy2 = 0;
+        for (let i = 0; i < n; i++) {
+          const dx = i - mx, dy = ys[i] - my;
+          num += dx * dy; dx2 += dx * dx; dy2 += dy * dy;
+        }
+        if (dx2 > 0 && dy2 > 0) {
+          const r = num / Math.sqrt(dx2 * dy2);
+          r2 = r >= 0 ? r * r : -(r * r);
+        }
       }
 
       const denom = wins + losses;
       const winRate = denom > 0 ? (wins / denom) * 100 : 0;
       const netProfit = bal - initialBalance;
       const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss) : (grossProfit > 0 ? 999 : 0);
+      const calmar = maxDd > 0 ? (netProfit / maxDd) : (netProfit > 0 ? 99 : 0);
 
       return {
         equityCurve,
@@ -2071,74 +2119,364 @@
           netProfit: round2(netProfit),
           netProfitPct: initialBalance > 0 ? round2((netProfit / initialBalance) * 100) : 0,
           totalTrades: trades.length,
-          wins,
-          losses,
-          pending,
+          wins, losses, pending,
           winRate: round2(winRate),
           profitFactor: round2(profitFactor),
           maxDrawdown: round2(maxDd),
           maxDrawdownPct: round2(maxDdPct),
+          calmar: round2(calmar),
+          r2: Math.round(r2 * 1000) / 1000,
         },
       };
     }
 
-    function renderEquityChart() {
-      if (!currentBacktest || !eqChart) return;
+    function initEquityChart() {
+      const container = document.getElementById("tvEquityChart");
+      const ddContainer = document.getElementById("tvDrawdownChart");
+      if (eqChart) eqChart.remove();
+      if (ddChart) ddChart.remove();
+      eqOverlaySeries = [];
+      eqBaselineLine = null;
 
-      const filtered = getFilteredEquityData();
-      if (!filtered) return;
+      const commonLayout = {
+        layout: { background: { type: 'solid', color: '#0A0E14' }, textColor: '#9AA6B6', fontSize: 10, fontFamily: "ui-monospace, Menlo, monospace" },
+        grid: { vertLines: { color: '#141B24' }, horzLines: { color: '#141B24' } },
+        rightPriceScale: { borderColor: '#26303D', scaleMargins: { top: 0.1, bottom: 0.08 } },
+        timeScale: { borderColor: '#26303D', timeVisible: true, secondsVisible: false, rightOffset: 8 },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+      };
 
-      const raw = filtered.equityCurve || [];
-      const data = [];
-      let lastTime = -1;
+      eqChart = LightweightCharts.createChart(container, commonLayout);
+      eqSeries = eqChart.addAreaSeries({
+        topColor: 'rgba(0, 212, 222, 0.28)',
+        bottomColor: 'rgba(0, 212, 222, 0.0)',
+        lineColor: '#00D4DE',
+        lineWidth: 2.5,
+        crosshairMarkerVisible: true,
+      });
 
-      raw.forEach(p => {
+      if (ddContainer) {
+        ddChart = LightweightCharts.createChart(ddContainer, {
+          ...commonLayout,
+          rightPriceScale: { borderColor: '#26303D', scaleMargins: { top: 0.08, bottom: 0.02 } },
+          timeScale: { ...commonLayout.timeScale, visible: false },
+        });
+        ddSeries = ddChart.addAreaSeries({
+          topColor: 'rgba(255, 59, 92, 0.0)',
+          bottomColor: 'rgba(255, 59, 92, 0.35)',
+          lineColor: '#FF3B5C',
+          lineWidth: 1.5,
+          invertFilledArea: true,
+          priceFormat: { type: 'custom', formatter: v => `${Number(v).toFixed(1)}%` },
+        });
+      }
+
+      new ResizeObserver(() => resizeEquityChart()).observe(container);
+      if (ddContainer) new ResizeObserver(() => resizeEquityChart()).observe(ddContainer);
+    }
+
+    function resizeEquityChart() {
+      const c = document.getElementById("tvEquityChart");
+      if (eqChart && c && c.clientWidth > 0 && c.clientHeight > 0) {
+        eqChart.resize(c.clientWidth, c.clientHeight);
+      }
+      const d = document.getElementById("tvDrawdownChart");
+      if (ddChart && d && d.clientWidth > 0 && d.clientHeight > 0) {
+        ddChart.resize(d.clientWidth, d.clientHeight);
+      }
+    }
+
+    function getSameTfBacktests() {
+      const tf = currentBacktest?.timeframe || document.getElementById("cfgTimeframe")?.value;
+      if (!tf) return backtestsList;
+      const matched = backtestsList.filter(b => b.timeframe === tf);
+      return matched.length ? matched : backtestsList;
+    }
+
+    function renderEqSymbolsBar() {
+      const bar = document.getElementById("eqSymbolsBar");
+      if (!bar) return;
+      const show = eqViewMode === "combined";
+      bar.classList.toggle("hidden", !show);
+      bar.classList.toggle("flex", show);
+      const wrapSingles = document.getElementById("eqShowSinglesWrap");
+      if (wrapSingles) {
+        wrapSingles.classList.toggle("hidden", !show);
+        wrapSingles.classList.toggle("inline-flex", show);
+      }
+      const brk = document.getElementById("eqBreakdownWrap");
+      if (brk) {
+        brk.classList.toggle("hidden", !show);
+        brk.classList.toggle("flex", show);
+      }
+      if (!show) return;
+
+      const list = getSameTfBacktests();
+      if (eqSelectedFiles.size === 0 && list.length) {
+        list.forEach(b => eqSelectedFiles.add(b.file));
+      }
+      bar.innerHTML = "";
+      list.forEach((b, idx) => {
+        const active = eqSelectedFiles.has(b.file);
+        const col = EQ_PALETTE[idx % EQ_PALETTE.length];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono border cursor-pointer transition-all " +
+          (active ? "bg-[#192330] text-white" : "bg-[#11161D] text-gray-500 border-[#26303D] opacity-65 hover:opacity-100");
+        if (active) btn.style.borderColor = col;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${col};"></span><span>${b.symbol}</span><span class="text-[9px] text-gray-400">${b.timeframe}</span>`;
+        btn.addEventListener("click", async () => {
+          if (eqSelectedFiles.has(b.file)) {
+            if (eqSelectedFiles.size > 1) eqSelectedFiles.delete(b.file);
+          } else {
+            eqSelectedFiles.add(b.file);
+          }
+          renderEqSymbolsBar();
+          await renderEquityChart();
+        });
+        bar.appendChild(btn);
+      });
+
+      const mkUtil = (lbl, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "text-[9px] font-mono px-1.5 py-0.5 rounded border border-[#26303D] text-gray-400 hover:text-cyan-300 cursor-pointer ml-1";
+        b.textContent = lbl;
+        b.addEventListener("click", fn);
+        return b;
+      };
+      bar.appendChild(mkUtil("All", async () => {
+        list.forEach(b => eqSelectedFiles.add(b.file));
+        renderEqSymbolsBar();
+        await renderEquityChart();
+      }));
+    }
+
+    async function setEqViewMode(mode) {
+      eqViewMode = mode === "combined" ? "combined" : "single";
+      document.querySelectorAll(".eq-view-btn").forEach(btn => {
+        const on = btn.dataset.eqView === eqViewMode;
+        btn.className = on
+          ? "eq-view-btn px-2.5 py-1 rounded font-bold text-cyan-300 bg-[#1F2937] cursor-pointer"
+          : "eq-view-btn px-2.5 py-1 rounded font-medium text-gray-400 hover:text-white cursor-pointer";
+      });
+      renderEqSymbolsBar();
+      await renderEquityChart();
+    }
+
+    function getFilteredEquityData() {
+      if (!currentBacktest) return null;
+      const m = currentBacktest.metrics || {};
+      const initialBalance = Number(m.initialBalance ?? 1000);
+      const riskOpts = { riskType: m.riskType || "fixed", riskAmount: m.riskAmount };
+      const trades = filterTradesByDir(currentBacktest.trades || []);
+      return computeCurveFromTrades(trades, initialBalance, riskOpts);
+    }
+
+    async function buildCombinedData() {
+      const list = getSameTfBacktests().filter(b => eqSelectedFiles.has(b.file));
+      if (!list.length) return null;
+      const details = await Promise.all(list.map(b => fetchBacktestDetailCached(b.file)));
+      const valid = details.filter(d => d && !d.error);
+      if (!valid.length) return null;
+
+      const m0 = valid[0].metrics || {};
+      const initialBalance = Number(m0.initialBalance ?? 1000);
+      const riskOpts = { riskType: m0.riskType || "fixed", riskAmount: m0.riskAmount };
+      const allTrades = [];
+      const singles = [];
+
+      valid.forEach((d, idx) => {
+        const col = EQ_PALETTE[idx % EQ_PALETTE.length];
+        const md = d.metrics || {};
+        const singleRiskOpts = { riskType: md.riskType || "fixed", riskAmount: md.riskAmount };
+        const filtered = filterTradesByDir(d.trades || []);
+        const singleRes = computeCurveFromTrades(filtered, Number(md.initialBalance ?? initialBalance), singleRiskOpts);
+        singles.push({
+          symbol: d.symbol,
+          timeframe: d.timeframe,
+          color: col,
+          ...singleRes,
+        });
+        filtered.forEach(t => {
+          allTrades.push({ ...t, _sym: d.symbol, _ep: parseToEpoch(t.time) || 0 });
+        });
+      });
+
+      allTrades.sort((a, b) => a._ep - b._ep);
+      const combined = computeCurveFromTrades(allTrades, initialBalance, riskOpts);
+      return { ...combined, singles };
+    }
+
+    function toChartPoints(curve, valueKey = "balance") {
+      const pts = [];
+      let lastT = -1;
+      for (const p of (curve || [])) {
         let ep = parseToEpoch(p.time);
-        if (ep <= lastTime) ep = lastTime + 1;
-        data.push({ time: ep, value: p.balance });
-        lastTime = ep;
-      });
+        if (!Number.isFinite(ep) || ep <= 0) continue;
+        if (ep <= lastT) ep = lastT + 1;
+        pts.push({ time: ep, value: Number(p[valueKey]) || 0 });
+        lastT = ep;
+      }
+      return pts;
+    }
 
-      const finalBal = data.length > 0 ? data[data.length - 1].value : filtered.initialBalance;
-      const isProfit = finalBal >= filtered.initialBalance;
-      eqSeries.applyOptions({
-        topColor: isProfit ? 'rgba(0, 230, 118, 0.35)' : 'rgba(255, 23, 68, 0.35)',
-        lineColor: isProfit ? '#00E676' : '#FF1744',
-      });
-
-      eqSeries.setData(data);
-      eqChart.timeScale().fitContent();
+    function applyMetricsToSidebar(m, scopeLabel) {
+      const scopeEl = document.getElementById("eqMetricsScopeBadge");
+      if (scopeEl) scopeEl.textContent = scopeLabel;
+      const pnlEl = document.getElementById("mPnl");
+      const sign = m.netProfit >= 0 ? "+" : "";
+      pnlEl.textContent = `${sign}$${m.netProfit.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      pnlEl.className = `text-lg font-bold font-mono ${m.netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+      document.getElementById("mWinRate").textContent = `${m.winRate.toFixed(1)}%`;
+      document.getElementById("mProfitFactor").textContent = m.profitFactor > 50 ? "> 50" : m.profitFactor.toFixed(2);
+      const calEl = document.getElementById("mCalmar");
+      if (calEl) calEl.textContent = m.calmar > 50 ? "> 50" : m.calmar.toFixed(2);
+      const r2El = document.getElementById("mR2");
+      if (r2El) {
+        r2El.textContent = m.r2.toFixed(3);
+        r2El.className = `text-sm font-bold ${m.r2 >= 0.85 ? "text-emerald-400" : (m.r2 < 0 ? "text-rose-400" : "text-cyan-300")}`;
+      }
+      document.getElementById("mTotalTrades").textContent = m.totalTrades;
+      document.getElementById("mWinLoss").textContent = `${m.wins}W \u2022 ${m.losses}L \u2022 ${m.pending}N`;
+      document.getElementById("mDrawdown").textContent = `${m.maxDrawdownPct.toFixed(2)}%`;
+      document.getElementById("mDrawdownAmt").textContent = `-$${m.maxDrawdown.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      document.getElementById("mFinalBalance").textContent = `$${m.finalBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+      const ddHint = document.getElementById("eqDdPeakHint");
+      if (ddHint) ddHint.textContent = m.maxDrawdownPct > 0 ? `Max -${m.maxDrawdownPct.toFixed(2)}%` : "0.0%";
     }
 
     function updateMetricsSidebar() {
+      if (eqViewMode === "combined") return; // updated inside renderEquityChart
+      const filtered = getFilteredEquityData();
+      if (!filtered) return;
+      applyMetricsToSidebar(filtered.metrics, currentBacktest ? `${currentBacktest.symbol}` : "Single");
+    }
+
+    function clearEqOverlays() {
+      if (eqChart) {
+        eqOverlaySeries.forEach(s => { try { eqChart.removeSeries(s); } catch (e) {} });
+      }
+      eqOverlaySeries = [];
+      if (eqBaselineLine && eqSeries) {
+        try { eqSeries.removePriceLine(eqBaselineLine); } catch (e) {}
+        eqBaselineLine = null;
+      }
+    }
+
+    async function renderEquityChart() {
+      if (!eqChart || !eqSeries) return;
+      clearEqOverlays();
+
+      const eqTitle = document.getElementById("equityChartTitle");
+      const subEl = document.getElementById("eqModeSubtitle");
+
+      if (eqViewMode === "combined") {
+        const comb = await buildCombinedData();
+        if (!comb) {
+          eqSeries.setData([]);
+          if (ddSeries) ddSeries.setData([]);
+          return;
+        }
+        const eqPts = toChartPoints(comb.equityCurve, "balance");
+        const isProfit = comb.metrics.netProfit >= 0;
+        eqSeries.applyOptions({
+          topColor: isProfit ? 'rgba(0, 230, 118, 0.25)' : 'rgba(255, 59, 92, 0.25)',
+          bottomColor: 'rgba(0, 0, 0, 0.0)',
+          lineColor: isProfit ? '#00E676' : '#FF3B5C',
+          lineWidth: 3,
+          title: 'COMBINED',
+        });
+        eqSeries.setData(eqPts);
+
+        eqBaselineLine = eqSeries.createPriceLine({
+          price: comb.initialBalance, color: '#475569', lineWidth: 1,
+          lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false, title: '',
+        });
+
+        if (eqShowSingles) {
+          comb.singles.forEach(s => {
+            const ls = eqChart.addLineSeries({
+              color: s.color, lineWidth: 1.5, priceLineVisible: false,
+              lastValueVisible: true, title: s.symbol,
+            });
+            ls.setData(toChartPoints(s.equityCurve, "balance"));
+            eqOverlaySeries.push(ls);
+          });
+        }
+
+        if (ddSeries) {
+          const ddPts = toChartPoints(comb.equityCurve, "drawdownPct").map(p => ({ time: p.time, value: -p.value }));
+          ddSeries.setData(ddPts);
+          ddChart.timeScale().fitContent();
+        }
+        eqChart.timeScale().fitContent();
+
+        if (eqTitle) eqTitle.textContent = `COMBINED PORTFOLIO (${comb.singles.length} symbols)`;
+        if (subEl) subEl.textContent = eqShowSingles ? "Combined + individual overlays" : "Combined portfolio curve";
+        applyMetricsToSidebar(comb.metrics, `${comb.singles.length} sym`);
+
+        const brkEl = document.getElementById("eqBreakdownRows");
+        if (brkEl) {
+          brkEl.innerHTML = comb.singles.map(s => {
+            const np = s.metrics.netProfit;
+            return `<div class="flex items-center justify-between gap-1.5 px-1.5 py-1 rounded bg-[#11161D] border border-[#222B37]">` +
+              `<span class="inline-flex items-center gap-1.5 truncate"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${s.color};"></span><span class="truncate text-gray-200">${s.symbol}</span></span>` +
+              `<span class="flex items-center gap-1.5 flex-shrink-0"><span class="text-gray-500">${s.metrics.winRate.toFixed(0)}%</span><span class="font-bold ${np >= 0 ? "text-emerald-400" : "text-rose-400"}">${np >= 0 ? "+" : ""}$${np.toFixed(0)}</span></span>` +
+            `</div>`;
+          }).join("");
+        }
+        return;
+      }
+
+      // Single mode
       if (!currentBacktest) return;
       const filtered = getFilteredEquityData();
       if (!filtered) return;
-      const m = filtered.metrics;
 
-      const pnlEl = document.getElementById("mPnl");
-      const sign = m.netProfit >= 0 ? "+" : "";
-      pnlEl.textContent = `${sign}$${m.netProfit.toLocaleString()}`;
-      pnlEl.className = `text-base font-bold font-mono ${m.netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+      const eqPts = toChartPoints(filtered.equityCurve, "balance");
+      const isProfit = filtered.metrics.netProfit >= 0;
+      eqSeries.applyOptions({
+        topColor: isProfit ? 'rgba(0, 230, 118, 0.28)' : 'rgba(255, 59, 92, 0.28)',
+        bottomColor: 'rgba(0, 0, 0, 0.0)',
+        lineColor: isProfit ? '#00E676' : '#FF3B5C',
+        lineWidth: 2.5,
+        title: currentBacktest.symbol,
+      });
+      eqSeries.setData(eqPts);
 
-      document.getElementById("mWinRate").textContent = `${m.winRate}%`;
-      document.getElementById("mProfitFactor").textContent = m.profitFactor > 50 ? "> 50" : m.profitFactor.toFixed(2);
-      document.getElementById("mTotalTrades").textContent = m.totalTrades;
-      document.getElementById("mWinLoss").textContent = `${m.wins}W \u2022 ${m.losses}L \u2022 ${m.pending} Neither`;
-      document.getElementById("mDrawdown").textContent = `${m.maxDrawdownPct}%`;
-      document.getElementById("mDrawdownAmt").textContent = `-$${m.maxDrawdown.toLocaleString()}`;
-      document.getElementById("mFinalBalance").textContent = `$${m.finalBalance.toLocaleString()}`;
+      eqBaselineLine = eqSeries.createPriceLine({
+        price: filtered.initialBalance, color: '#475569', lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: false, title: '',
+      });
+
+      if (ddSeries) {
+        const ddPts = toChartPoints(filtered.equityCurve, "drawdownPct").map(p => ({ time: p.time, value: -p.value }));
+        ddSeries.setData(ddPts);
+        ddChart.timeScale().fitContent();
+      }
+      eqChart.timeScale().fitContent();
+      if (eqTitle) eqTitle.textContent = `${currentBacktest.symbol} (${currentBacktest.timeframe})`;
+      if (subEl) subEl.textContent = "Single symbol equity curve";
+      applyMetricsToSidebar(filtered.metrics, currentBacktest.symbol);
     }
 
+    document.querySelectorAll(".eq-view-btn").forEach(btn => {
+      btn.addEventListener("click", () => setEqViewMode(btn.dataset.eqView));
+    });
+    document.getElementById("eqShowSingles")?.addEventListener("change", async e => {
+      eqShowSingles = !!e.target.checked;
+      await renderEquityChart();
+    });
     document.querySelectorAll(".eq-filter").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         document.querySelectorAll(".eq-filter").forEach(b => {
-          b.className = "eq-filter py-1 rounded font-medium text-gray-400 hover:text-white";
+          b.className = "eq-filter py-1 rounded font-medium text-gray-400 hover:text-white cursor-pointer";
         });
-        btn.className = "eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#252525]";
+        btn.className = "eq-filter active py-1 rounded font-bold text-cyan-300 bg-[#1F2937] cursor-pointer";
         eqFilterMode = btn.dataset.eqFilter;
         updateMetricsSidebar();
-        renderEquityChart();
+        await renderEquityChart();
       });
     });
 
@@ -2251,9 +2589,9 @@
       } else if (f === "Sells") {
         filteredTradesList = allTradesList.filter(t => t.type === "SELL" || t.sl > t.entry);
       } else if (f === "Profits") {
-        filteredTradesList = allTradesList.filter(t => t.result === "TP");
+        filteredTradesList = allTradesList.filter(t => isTradeWin(t));
       } else if (f === "Losses") {
-        filteredTradesList = allTradesList.filter(t => t.result === "SL");
+        filteredTradesList = allTradesList.filter(t => isTradeLoss(t));
       } else {
         filteredTradesList = [...allTradesList];
       }
@@ -2284,17 +2622,20 @@
       const t = filteredTradesList[currentTradeIndex];
       if (!t) return;
 
-      // Update banner pill
-      document.getElementById("ptbIndex").textContent = `Trade #${t.id}`;
-      document.getElementById("ptbTime").textContent = `Time: ${t.time}`;
-      document.getElementById("ptbType").textContent = `${t.type} ${t.order_type || "LIMIT"}`;
-      document.getElementById("ptbType").className = t.type === "BUY" ? "text-emerald-400 font-bold" : "text-rose-400 font-bold";
-      document.getElementById("ptbEntry").textContent = `Entry: ${t.entry.toFixed(5)}`;
-      document.getElementById("ptbSl").textContent = `SL: ${t.sl.toFixed(5)}`;
-      document.getElementById("ptbTp").textContent = `TP: ${t.tp.toFixed(5)}`;
-      document.getElementById("ptbResult").textContent = `Result: ${t.result} (${t.pnl >= 0 ? "+" : ""}$${t.pnl})`;
-      document.getElementById("ptbResult").className = t.result === "TP" ? "font-bold text-emerald-400" : (t.result === "SL" ? "font-bold text-rose-400" : "font-bold text-cyan-300");
-      document.getElementById("ptbBalance").textContent = `Balance: $${t.balance.toLocaleString()}`;
+      // Update compact banner pill
+      document.getElementById("ptbIndex").textContent = `#${t.id}`;
+      document.getElementById("ptbTime").textContent = String(t.time || "").slice(0, 16);
+      document.getElementById("ptbType").textContent = `${t.type}`;
+      document.getElementById("ptbType").className = t.type === "BUY"
+        ? "px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/50 text-[10px] font-bold"
+        : "px-1.5 py-0.5 rounded bg-rose-950/70 text-rose-300 border border-rose-700/50 text-[10px] font-bold";
+      document.getElementById("ptbEntry").textContent = `E ${t.entry.toFixed(2)}`;
+      document.getElementById("ptbSl").textContent = `SL ${t.sl.toFixed(2)}`;
+      document.getElementById("ptbTp").textContent = `TP ${t.tp.toFixed(2)}`;
+      const isWinP = isTradeWin(t), isLossP = isTradeLoss(t);
+      document.getElementById("ptbResult").textContent = `${t.result} ${t.pnl >= 0 ? "+" : ""}$${t.pnl}`;
+      document.getElementById("ptbResult").className = isWinP ? "font-bold text-emerald-400" : (isLossP ? "font-bold text-rose-400" : "font-bold text-cyan-300");
+      document.getElementById("ptbBalance").textContent = `$${t.balance.toLocaleString()}`;
 
       // Remove prior price lines
       activePriceLines.forEach(l => patternCandleSeries.removePriceLine(l));
@@ -2374,11 +2715,11 @@
       if (t.exit_time) {
         const exitEpoch = parseToEpoch(t.exit_time);
         if (exitEpoch) {
-          const isTP = t.result === 'TP';
-          const exitP = t.exit_price || (isTP ? t.tp : t.sl);
+          const isTP = isTradeWin(t);
+          const exitP = t.exit_price || (t.result === 'TP' ? t.tp : t.sl);
           patternActiveVLines.push({
             time: exitEpoch,
-            color: isTP ? '#00E676' : '#FF1744', // Green for TP, Red for SL
+            color: isTP ? '#00E676' : '#FF1744', // Green for TP/profitable TSL, Red for SL
             label: `EXIT (${t.result}) @ ${Number(exitP).toFixed(2)}`,
             yOffset: 6
           });
@@ -2388,21 +2729,22 @@
       // Key swing points that caused this resulting trade setup
       patternActiveSwingPoints = t.swing_points || [];
 
-      // Update banner pill with Cause Swings sequence
+      // Update collapsible Swings disclosure cleanly (zero visual clutter)
       const swingsEl = document.getElementById("ptbSwings");
+      const swingsSum = document.querySelector("#ptbSwingsToggle > summary");
+      if (swingsSum) swingsSum.textContent = `Swings (${patternActiveSwingPoints.length})`;
       if (swingsEl) {
         if (patternActiveSwingPoints.length > 0) {
-          const swingSummary = patternActiveSwingPoints.map((sw, idx) => {
+          swingsEl.innerHTML = patternActiveSwingPoints.map((sw, idx) => {
             const ep = parseToEpoch(sw.time);
             const d = new Date(ep * 1000);
             const tStr = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
             const col = sw.type === 'High' ? 'text-rose-400' : 'text-emerald-400';
             const lbl = sw.role ? sw.role : `${sw.type} #${idx + 1}`;
-            return `<span class="${col} font-bold">✕ ${lbl}: ${Number(sw.price).toFixed(2)} <span class="text-gray-400 font-normal">(${tStr})</span></span>`;
-          }).join(' <span class="text-gray-600 font-bold">&rarr;</span> ');
-          swingsEl.innerHTML = `<span class="text-cyan-400 font-bold">Cause Swings:</span> ${swingSummary}`;
+            return `<span class="${col}">${lbl}: ${Number(sw.price).toFixed(2)} <span class="text-gray-500">${tStr}</span></span>`;
+          }).join(' <span class="text-gray-600">&rarr;</span> ');
         } else {
-          swingsEl.innerHTML = `<span class="text-cyan-400 font-bold">Cause Swings:</span> <span class="text-gray-500">None detected prior to breakout</span>`;
+          swingsEl.textContent = "None";
         }
       }
 
@@ -2650,7 +2992,7 @@
         marker.className = 'seek-marker';
         marker.style.left = pct + '%';
 
-        const isTP = t.result === 'TP';
+        const isTP = isTradeWin(t);
         marker.style.background = t.entryIdx !== -1 ? (isTP ? '#00E676' : '#FF1744') : '#00B0FF';
         marker.title = `${t.entryIdx !== -1 ? t.result : 'PENDING'} @ ${fmtR(t.entry)} (Click to jump)`;
 
@@ -3312,8 +3654,10 @@
       if (!labEls.labTestCtxBadge) return;
       const bal = document.getElementById("cfgBalance")?.value || "1000";
       const risk = document.getElementById("cfgRiskAmount")?.value || "25";
+      const rType = document.getElementById("cfgRiskType")?.value || "fixed";
       const rr = document.getElementById("cfgRr")?.value || "2.0";
-      labEls.labTestCtxBadge.textContent = `Bal $${bal} · Risk ${risk} · RR ${rr}`;
+      const riskStr = rType === "percentage" ? `${risk}%` : `$${risk}`;
+      labEls.labTestCtxBadge.textContent = `Bal $${bal} · Risk ${riskStr} · RR ${rr}`;
     }
 
     function renderLabHero(kind, name, metaOrDefn) {
@@ -5318,8 +5662,39 @@
       } catch (e) { showToast("Delete failed: " + e.message, "error"); }
     });
 
+    function updateRiskModeUI() {
+      const modeEl = document.getElementById("cfgRiskType");
+      const amtEl = document.getElementById("cfgRiskAmount");
+      const lblEl = document.getElementById("cfgRiskAmountLabel");
+      const hintEl = document.getElementById("cfgRiskHint");
+      const balEl = document.getElementById("cfgBalance");
+      if (!modeEl || !amtEl || !lblEl) return;
+      const isPct = modeEl.value === "percentage";
+      lblEl.textContent = isPct ? "Risk (%)" : "Risk ($)";
+      amtEl.step = isPct ? "0.5" : "5";
+      if (hintEl) {
+        const bal = parseFloat(balEl?.value) || 0;
+        const val = parseFloat(amtEl.value) || 0;
+        if (isPct && bal > 0 && val > 0) {
+          hintEl.textContent = `= $${((bal * val) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} initial · compounds`;
+          hintEl.classList.remove("hidden");
+        } else {
+          hintEl.classList.add("hidden");
+        }
+      }
+      updateLabTestCtxBadge();
+    }
+    ["cfgRiskType", "cfgRiskAmount", "cfgBalance"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("change", updateRiskModeUI);
+        el.addEventListener("input", updateRiskModeUI);
+      }
+    });
+
     // Initial setup
     restoreUiState();
+    updateRiskModeUI();
     updateActiveFiltersBadge();
     syncSidebarToLab();
     loadSetFilesList();

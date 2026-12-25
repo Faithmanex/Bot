@@ -1,0 +1,39 @@
+; Echelnet Trading Engine Preset (.set)
+; SNIPER LOW-DRAWDOWN REAL MARKETS H1 PORTFOLIO (NO JUMP RISK)
+; XAUUSD, BTCUSD, EURUSD, GBPUSD H1 | MTF_TrendBreakout | sl_atr=1.20 | min_liq_room_atr=999 (Blue Sky) | RR=5.0 | trail_1r
+; 1Y (max 1 open/sym, real spreads): +$1,275 (+$8.0/tr) | DD -$173 | Calmar 7.37 | PF 1.58 | R2d 0.888 | p=0.0146 | 3/3 stages | 4/4 Q
+symbol=XAUUSD, BTCUSD, EURUSD, GBPUSD
+timeframe=H1
+start_date=2025-12-22
+end_date=2026-12-22
+strategy=MTF_TrendBreakout
+initial_balance=1000.0
+risk_amount=25.0
+risk_type=fixed
+rr=5.0
+max_pending_bars=96
+direction=Both
+trend_filter=off
+htf_bias=off
+trailing_sl=trail_1r
+consolidation_filter=off
+allow_tight_sl=auto
+spread_points=
+param.lookback=15
+param.structure_lookback=0
+param.max_bar_atr=0.0
+param.max_breakout_pen_atr=0.0
+param.min_trend_bars_frac=0.0
+param.min_liq_room_atr=999.0
+param.liq_wing=3
+param.liq_lookback=250
+param.avoid_eq_ahead=0
+param.sl_atr=1.2
+param.sl_mode=atr
+param.chop_max=60.0
+param.htf1=H4
+param.htf1_fast=20
+param.htf1_slow=50
+param.htf2=D1
+param.htf2_fast=10
+param.htf2_slow=30

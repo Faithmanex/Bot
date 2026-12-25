@@ -1,2 +1,2 @@
 Symbol,Timeframe,Strategy,Total Trades,Wins,Losses,Neither,Final Balance,Win Rate (%)
-Volatility 100 Index,M5,MTF_TrendBreakout,709,107,597,5,-768.35,15.2
+XAUUSD,M5,MTF_TrendBreakout,538,241,297,0,2768.33,44.8

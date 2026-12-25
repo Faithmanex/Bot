@@ -47,6 +47,7 @@ active_stop_event = threading.Event()
 backtest_logs = []
 backtest_status = "idle"  # "idle", "running", "finished", "error"
 backtest_result_info = {}
+backtest_run_id = 0
 log_lock = threading.Lock()
 
 # Global Optimizer Execution State (Strategy Lab)
@@ -75,8 +76,8 @@ class LogCapture(io.TextIOBase):
         pass
 
 
-def run_backtest_worker(live_trading, config):
-    global backtest_status, backtest_result_info
+def run_backtest_worker(live_trading, config, run_id=None):
+    global backtest_status, backtest_result_info, _backtests_cache
     from currency.unified_trading import main as run_trading_logic
 
     old_stdout = sys.stdout
@@ -86,16 +87,14 @@ def run_backtest_worker(live_trading, config):
     sys.stderr = capture
 
     try:
-        backtest_status = "running"
         with log_lock:
+            if run_id is not None and run_id != backtest_run_id:
+                return
+            backtest_status = "running"
             backtest_logs.append(f"[INFO] Initializing system in {'Live Trading' if live_trading else 'Backtest'} mode...")
             backtest_logs.append(f"[INFO] Strategy: {config.get('strategy')}, Timeframe: {config.get('timeframe')}, Symbols: {config.get('symbols')}")
 
         run_trading_logic(live_trading, active_stop_event, config)
-
-        with log_lock:
-            backtest_logs.append("[INFO] Backtest execution completed successfully.")
-        backtest_status = "finished"
 
         sym = config.get("symbols", ["Volatility 100 Index"])
         if isinstance(sym, list):
@@ -111,15 +110,25 @@ def run_backtest_worker(live_trading, config):
         if not os.path.exists(os.path.join(SUMMARY_DIR, cand_filename)):
             cand_filename = f"detailed_results_{sym}.csv"
 
-        backtest_result_info = {
+        result_payload = {
             "symbol": sym,
             "timeframe": tf,
-            "file": cand_filename
+            "file": cand_filename,
+            "runId": run_id,
         }
+        with log_lock:
+            if run_id is not None and run_id != backtest_run_id:
+                return
+            _backtests_cache = None
+            backtest_result_info = result_payload
+            backtest_logs.append("[INFO] Backtest execution completed successfully.")
+            backtest_status = "finished"
     except Exception as e:
         with log_lock:
+            if run_id is not None and run_id != backtest_run_id:
+                return
             backtest_logs.append(f"[ERROR] Engine error: {str(e)}")
-        backtest_status = "error"
+            backtest_status = "error"
     finally:
         sys.stdout = old_stdout
         sys.stderr = old_stderr
@@ -173,8 +182,9 @@ def get_available_backtests():
     global _backtests_cache
     try:
         signature = tuple(
-            (os.path.basename(f), os.path.getmtime(f))
+            (os.path.basename(f), st.st_mtime_ns, st.st_size)
             for f in sorted(glob.glob(os.path.join(SUMMARY_DIR, "detailed_results_*.csv")))
+            for st in (os.stat(f),)
         )
     except OSError:
         signature = None
@@ -193,15 +203,27 @@ def get_available_backtests():
             if df.empty:
                 continue
 
-            wins = len(df[df["Result"] == "TP"])
-            losses = len(df[df["Result"] == "SL"])
-            pending = len(df[df["Result"] == "Pending"])
+            init_bal = 1000.0
+            if "Initial_Balance" in df.columns:
+                try:
+                    cand_init = float(pd.to_numeric(df["Initial_Balance"], errors="coerce").dropna().iloc[0])
+                    if np.isfinite(cand_init) and cand_init > 0:
+                        init_bal = cand_init
+                except Exception:
+                    pass
+            bal_series = pd.to_numeric(df["Balance"], errors="coerce").ffill().fillna(init_bal)
+            pnl_series = bal_series.diff().fillna(bal_series.iloc[0] - init_bal)
+            res_series = df["Result"].astype(str)
+            win_mask = (res_series == "TP") | ((res_series == "TSL") & (pnl_series > 1e-6))
+            loss_mask = (res_series == "SL") | ((res_series == "TSL") & (pnl_series < -1e-6))
+            wins = int(win_mask.sum())
+            losses = int(loss_mask.sum())
+            pending = int((res_series == "Pending").sum())
             total = len(df)
             denom = wins + losses
             win_rate = (wins / denom * 100.0) if denom > 0 else 0.0
 
-            init_bal = 1000.0
-            final_bal = float(df["Balance"].iloc[-1])
+            final_bal = float(bal_series.iloc[-1])
             profit = final_bal - init_bal
 
             results.append({
@@ -241,10 +263,33 @@ def get_backtest_detail(filename: str):
 
     symbol, tf = parse_symbol_and_tf(filename)
 
+    init_bal = 1000.0
+    if not df.empty and "Initial_Balance" in df.columns:
+        try:
+            cand_init = float(pd.to_numeric(df["Initial_Balance"], errors="coerce").dropna().iloc[0])
+            if np.isfinite(cand_init) and cand_init > 0:
+                init_bal = cand_init
+        except Exception:
+            pass
+    risk_type = "fixed"
+    if not df.empty and "Risk_Type" in df.columns:
+        rt_vals = df["Risk_Type"].dropna().astype(str)
+        if not rt_vals.empty:
+            rt_raw = rt_vals.iloc[0].strip().lower()
+            risk_type = "percentage" if rt_raw in ("percentage", "percent", "pct", "%") else "fixed"
+    risk_amount_meta = None
+    if not df.empty and "Risk_Amount" in df.columns:
+        try:
+            ra_vals = pd.to_numeric(df["Risk_Amount"], errors="coerce").dropna()
+            if not ra_vals.empty and np.isfinite(float(ra_vals.iloc[0])):
+                risk_amount_meta = float(ra_vals.iloc[0])
+        except Exception:
+            pass
+
     trades = []
     equity_curve = []
-    prev_balance = 1000.0
-    peak_balance = 1000.0
+    prev_balance = init_bal
+    peak_balance = init_bal
     max_dd_dollars = 0.0
     max_dd_pct = 0.0
     gross_profit = 0.0
@@ -252,7 +297,7 @@ def get_backtest_detail(filename: str):
 
     equity_curve.append({
         "time": str(df["Occurrence"].iloc[0]) if not df.empty else "Start",
-        "balance": 1000.0,
+        "balance": round(init_bal, 2),
         "drawdown": 0.0,
         "drawdownPct": 0.0
     })
@@ -285,7 +330,7 @@ def get_backtest_detail(filename: str):
 
         prev_balance = bal
 
-        trades.append({
+        trade_item = {
             "id": idx + 1,
             "time": t_str,
             "type": trade_type,
@@ -295,7 +340,22 @@ def get_backtest_detail(filename: str):
             "result": res,
             "pnl": round(pnl, 2),
             "balance": round(bal, 2)
-        })
+        }
+        if "Risk_Dollars" in df.columns:
+            try:
+                rd = float(row.get("Risk_Dollars"))
+                if np.isfinite(rd):
+                    trade_item["riskDollars"] = round(rd, 4)
+            except Exception:
+                pass
+        if "Pnl_R" in df.columns:
+            try:
+                pr = float(row.get("Pnl_R"))
+                if np.isfinite(pr):
+                    trade_item["pnlR"] = round(pr, 6)
+            except Exception:
+                pass
+        trades.append(trade_item)
 
         equity_curve.append({
             "time": t_str,
@@ -304,13 +364,14 @@ def get_backtest_detail(filename: str):
             "drawdownPct": round(dd_pct, 2)
         })
 
-    wins = len([t for t in trades if t["result"] == "TP"])
-    losses = len([t for t in trades if t["result"] == "SL"])
+    wins = len([t for t in trades if t["result"] == "TP" or (t["result"] == "TSL" and t["pnl"] > 1e-6)])
+    tsl_wins = len([t for t in trades if t["result"] == "TSL" and t["pnl"] > 1e-6])
+    losses = len([t for t in trades if t["result"] == "SL" or (t["result"] == "TSL" and t["pnl"] < -1e-6)])
     pending = len([t for t in trades if t["result"] == "Pending"])
     denom = wins + losses
     win_rate = (wins / denom * 100.0) if denom > 0 else 0.0
-    final_bal = trades[-1]["balance"] if trades else 1000.0
-    net_profit = final_bal - 1000.0
+    final_bal = trades[-1]["balance"] if trades else init_bal
+    net_profit = final_bal - init_bal
     profit_factor = (gross_profit / gross_loss) if gross_loss > 0 else (999.0 if gross_profit > 0 else 0.0)
 
     candles = []
@@ -596,10 +657,12 @@ def get_backtest_detail(filename: str):
         "filename": filename,
         "pivots": all_pivots,
         "metrics": {
-            "initialBalance": 1000.0,
+            "initialBalance": round(init_bal, 2),
             "finalBalance": round(final_bal, 2),
             "netProfit": round(net_profit, 2),
-            "netProfitPct": round((net_profit / 1000.0) * 100.0, 2),
+            "netProfitPct": round((net_profit / init_bal) * 100.0, 2) if init_bal > 0 else 0.0,
+            "riskType": risk_type,
+            "riskAmount": risk_amount_meta,
             "totalTrades": len(trades),
             "wins": wins,
             "losses": losses,
@@ -869,18 +932,21 @@ def parse_set_text(text):
 
 
 def apply_set_to_settings(data):
-    """Persist pivot & strategy_params from a loaded .set file into currency/settings.json."""
-    sym = str(data.get("symbol", "") or "").split(",")[0].strip()
+    """Persist pivot & strategy_params from a loaded .set file into currency/settings.json
+    for ALL symbols listed in the preset (comma-separated portfolios included)."""
+    syms = [s.strip() for s in str(data.get("symbol", "") or "").split(",") if s.strip()]
     tf = str(data.get("timeframe", "M5") or "M5").strip()
     strat = str(data.get("strategy", "") or "").strip()
-    if not sym:
+    if not syms:
         return
     settings = get_settings_raw()
     if not isinstance(settings, dict):
         settings = {}
-    targets = [sym]
-    if tf and tf != "All Timeframes" and "," not in tf:
-        targets.append(f"{sym}_{tf}")
+    targets = []
+    for sym in syms:
+        targets.append(sym)
+        if tf and tf != "All Timeframes" and "," not in tf:
+            targets.append(f"{sym}_{tf}")
     sp = data.get("strategy_params") or {}
     for tk in targets:
         if tk not in settings or not isinstance(settings[tk], dict):
@@ -962,11 +1028,15 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                 with log_lock:
                     new_logs = backtest_logs[since:]
                     next_idx = len(backtest_logs)
+                    cur_status = backtest_status
+                    cur_result = dict(backtest_result_info) if isinstance(backtest_result_info, dict) else {}
+                    cur_run_id = backtest_run_id
                 self.send_json({
-                    "status": backtest_status,
+                    "status": cur_status,
                     "logs": new_logs,
                     "nextIndex": next_idx,
-                    "result": backtest_result_info
+                    "result": cur_result,
+                    "runId": cur_run_id
                 })
             elif path == "/api/strategies":
                 self.send_json(get_strategies_payload())
@@ -1036,7 +1106,7 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
             req_data = json.loads(body) if body else {}
 
             if path == "/api/run-backtest":
-                global active_backtest_thread, active_stop_event, backtest_logs, backtest_status, backtest_result_info
+                global active_backtest_thread, active_stop_event, backtest_logs, backtest_status, backtest_result_info, backtest_run_id, _backtests_cache
 
                 symbols_str = req_data.get("symbols", "Volatility 100 Index")
                 symbols_list = [s.strip() for s in symbols_str.split(",") if s.strip()]
@@ -1099,19 +1169,23 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "end_time": end_dt
                 }
 
-                with log_lock:
-                    backtest_logs.clear()
                 active_stop_event.clear()
-                backtest_result_info = {}
+                with log_lock:
+                    backtest_run_id += 1
+                    this_run_id = backtest_run_id
+                    backtest_logs.clear()
+                    backtest_result_info = {}
+                    backtest_status = "running"
+                    _backtests_cache = None
 
                 active_backtest_thread = threading.Thread(
                     target=run_backtest_worker,
-                    args=(live_trading, config),
+                    args=(live_trading, config, this_run_id),
                     daemon=True
                 )
                 active_backtest_thread.start()
 
-                self.send_json({"status": "started", "message": "Backtest engine launched."})
+                self.send_json({"status": "started", "runId": this_run_id, "message": "Backtest engine launched."})
 
             elif path == "/api/stop-backtest":
                 active_stop_event.set()
@@ -1363,6 +1437,9 @@ class TerminalRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
